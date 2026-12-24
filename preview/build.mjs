@@ -1,4 +1,4 @@
-// Builds both apps in demo mode into preview/dist, as plain files that work from any folder.
+// Builds the three apps in demo mode into preview/dist, as plain files that work from any folder.
 import { spawn } from 'node:child_process'
 import { copyFileSync, globSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -13,14 +13,16 @@ const run = (command, cwd, env) =>
       .on('exit', (code) => (code ? reject(new Error(`${command} failed`)) : resolve()))
   })
 await Promise.all([
-  run(`npx expo export --platform web --output-dir "${out}/customer"`, '../apps/customer', {
-    EXPO_PUBLIC_DEMO: '1',
-  }),
+  ...['customer', 'cleaner'].map((app) =>
+    run(`npx expo export --platform web --output-dir "${out}/${app}"`, `../apps/${app}`, {
+      EXPO_PUBLIC_DEMO: '1',
+    }),
+  ),
   run(`npx vite build --outDir "${out}/admin"`, '../apps/admin', { VITE_DEMO: '1' }),
 ])
 
 // Expo writes addresses from the site root; make them relative to the page.
-for (const file of globSync(`${out}/customer/**/*.{html,js}`)) {
+for (const file of globSync(`${out}/{customer,cleaner}/**/*.{html,js}`)) {
   const text = readFileSync(file, 'utf8')
   writeFileSync(file, text.replace(/(["'`])\/(_expo\/|assets\/|favicon\.ico)/g, '$1$2'))
 }

@@ -1,37 +1,37 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { type Api, ApiError, type ErrorCode, type User } from './api'
+import {
+  type Api,
+  ApiError,
+  type Bucket,
+  DATABASE_ERRORS,
+  type ErrorCode,
+  type Photo,
+  type User,
+} from './api'
 import type {
   AdminUser,
   Booking,
   Category,
   CategoryCity,
   City,
+  Cleaner,
   HistoryEntry,
   PostalPrefix,
+  ServiceArea,
   Setting,
   Tax,
 } from './types'
 
-const DATABASE_ERRORS = new Set<string>([
-  'not_allowed',
-  'price_changed',
-  'service_not_open',
-  'postal_code_not_served',
-  'date_not_available',
-  'photo_missing',
-  'cannot_cancel',
-  'fee_changed',
-  'changed_by_someone_else',
-  'value_out_of_range',
-  'cleaner_share_above_fee',
-  'service_not_ready',
-])
-
 const BOOKING_COLUMNS = `id, reference, status, created_at, starts_at, language, contact_name,
   contact_phone, street, unit, postal_code, city_id, home_type, bedrooms, bathrooms, clean_type,
-  extras, has_pets, customer_has_supplies, access_method, notes, photo_paths, visit_date,
-  window_start, frequency, quote, total_cents, late_cancel_fee_cents,
-  late_cancel_cleaner_share_cents, free_cancel_hours, cancelled_at, cancellation_fee_cents`
+  extras, has_pets, customer_has_supplies, photo_consent, access_method, notes, photo_paths,
+  visit_date, window_start, frequency, quote, total_cents, late_cancel_fee_cents,
+  late_cancel_cleaner_share_cents, free_cancel_hours, cancelled_at, cancellation_fee_cents,
+  cancel_reason, cleaner_id, offers_until, tasks, tasks_done, finished_at, confirmed_at,
+  finish_photos, price_requests(id, extra_cents, reason, status),
+  problems(id, kind, details, photo_paths, created_at, resolved_at, resolution)`
+
+const CLEANER_COLUMNS = '*, documents:cleaner_documents(*)'
 
 interface Failure {
   message: string
@@ -40,7 +40,7 @@ interface Failure {
 }
 
 function toApiError(error: Failure): ApiError {
-  if (DATABASE_ERRORS.has(error.message)) return new ApiError(error.message as ErrorCode)
+  if ((DATABASE_ERRORS as readonly string[]).includes(error.message)) return new ApiError(error.message as ErrorCode)
   if (error.status === 429) return new ApiError('too_many_requests', error.message)
   if (/fetch|network/i.test(error.message)) return new ApiError('network', error.message)
   return new ApiError('unknown', error.message)
@@ -57,6 +57,23 @@ const toUser = (user: { id: string; email?: string } | null | undefined): User |
 
 export function createSupabaseApi(client: SupabaseClient): Api {
   const getUser = async () => toUser((await client.auth.getSession()).data.session?.user)
+  const requireUser = async () => {
+    const user = await getUser()
+    if (!user) throw new ApiError('not_allowed')
+    return user
+  }
+  const call = async (name: string, values?: Record<string, unknown>) => {
+    await run(client.rpc(name, values))
+  }
+  const upload = async (bucket: Bucket, path: string, photo: Photo) => {
+    const body = await (await fetch(photo.uri)).arrayBuffer()
+    const { error } = await client.storage
+      .from(bucket)
+      .upload(path, body, { contentType: photo.mimeType })
+    // Already there means an earlier attempt got this far.
+    if (error && !/already exists/i.test(error.message)) throw toApiError(error)
+    return path
+  }
 
   return {
     getUser,
@@ -82,31 +99,30 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     },
 
     async getCatalogue() {
-      const [cities, taxes, categories, categoryCities, postalPrefixes, settings] =
+      const [cities, taxes, categories, categoryCities, postalPrefixes, areas, settings] =
         await Promise.all([
           run<City[]>(client.from('cities').select('*').order('sort')),
           run<Tax[]>(client.from('province_taxes').select('*').order('sort')),
           run<Category[]>(client.from('categories').select('*').order('sort')),
           run<CategoryCity[]>(client.from('category_cities').select('*')),
           run<PostalPrefix[]>(client.from('postal_prefixes').select('*')),
+          run<ServiceArea[]>(client.from('service_areas').select('*').order('sort')),
           run<Setting[]>(
             client.from('settings').select('key, city_id, value').eq('category_id', 'home_cleaning'),
           ),
         ])
-      return { cities, taxes, categories, categoryCities, postalPrefixes, settings }
+      return { cities, taxes, categories, categoryCities, postalPrefixes, areas, settings }
     },
 
+    async fileUrl(bucket, path) {
+      const { signedUrl } = await run<{ signedUrl: string }>(
+        client.storage.from(bucket).createSignedUrl(path, 3600),
+      )
+      return signedUrl
+    },
     async uploadPhoto(requestId, photo) {
-      const user = await getUser()
-      if (!user) throw new ApiError('not_allowed')
-      const path = `${user.id}/${requestId}/${photo.id}`
-      const body = await (await fetch(photo.uri)).arrayBuffer()
-      const { error } = await client.storage
-        .from('booking-photos')
-        .upload(path, body, { contentType: photo.mimeType })
-      // Already there means an earlier attempt got this far.
-      if (error && !/already exists/i.test(error.message)) throw toApiError(error)
-      return path
+      const user = await requireUser()
+      return upload('booking-photos', `${user.id}/${requestId}/${photo.id}`, photo)
     },
     createBooking: (input, expectedTotal) =>
       run(client.rpc('create_booking', { p: input, p_expected_total: expectedTotal })),
@@ -122,6 +138,63 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     cancelBooking: (id, fee) =>
       run(client.rpc('cancel_booking', { p_booking: id, p_expected_fee: fee })),
 
+    getMyCleaner: (id) => run(client.rpc('get_my_cleaner', { p_booking: id })),
+    answerPrice: (id, approve) => call('answer_price', { p_request: id, p_approve: approve }),
+    chooseAnotherTime: (id, date, window) =>
+      call('choose_another_time', { p_booking: id, p_date: date, p_window: window }),
+    confirmJob: (id) => call('confirm_job', { p_booking: id }),
+    async reportProblem(id, kind, details, photos) {
+      const user = await requireUser()
+      const paths = await Promise.all(
+        photos.map((p) => upload('booking-photos', `${user.id}/${id}/${p.id}`, p)),
+      )
+      await call('report_problem', {
+        p_booking: id,
+        p_kind: kind,
+        p_details: details,
+        p_photos: paths,
+      })
+    },
+
+    async getCleaner() {
+      const user = await requireUser()
+      return run<Cleaner | null>(
+        client
+          .from('cleaners')
+          .select(CLEANER_COLUMNS)
+          .eq('user_id', user.id)
+          .order('uploaded_at', { referencedTable: 'documents', ascending: false })
+          .maybeSingle(),
+      )
+    },
+    startApplication: (language) => call('start_application', { p_language: language }),
+    saveCleanerDetails: (details) => call('save_cleaner_details', { p: details }),
+    saveCleanerAvailability: (availability) =>
+      call('save_cleaner_availability', { p: availability }),
+    async addCleanerDocument(kind, file, consent) {
+      const user = await requireUser()
+      const path = await upload('cleaner-documents', `${user.id}/${kind}/${file.id}`, file)
+      await call('add_cleaner_document', { p_kind: kind, p_path: path, p_consent: consent })
+    },
+    submitApplication: () => call('submit_application'),
+    getOffers: () => run(client.rpc('get_offers')),
+    answerOffer: (id, accept) => call('answer_offer', { p_booking: id, p_accept: accept }),
+    getJobs: () => run(client.rpc('get_jobs')),
+    cancelJob: (id) => call('cleaner_cancel', { p_booking: id }),
+    advanceJob: (id, to) => call('advance_job', { p_booking: id, p_to: to }),
+    setTask: (id, task, done) => call('set_task', { p_booking: id, p_task: task, p_done: done }),
+    async finishJob(id, photos) {
+      const paths = photos && {
+        kitchen: await upload('job-photos', `${id}/${photos.kitchen.id}`, photos.kitchen),
+        bathroom: await upload('job-photos', `${id}/${photos.bathroom.id}`, photos.bathroom),
+      }
+      await call('finish_job', { p_booking: id, p_photos: paths ?? {} })
+    },
+    reportNoAccess: (id) => call('report_no_access', { p_booking: id }),
+    leaveJob: (id, reason) => call('leave_job', { p_booking: id, p_reason: reason }),
+    requestPrice: (id, extraCents, reason) =>
+      call('request_price', { p_booking: id, p_extra_cents: extraCents, p_reason: reason }),
+
     async getAdmin() {
       const user = await getUser()
       if (!user) return null
@@ -129,18 +202,10 @@ export function createSupabaseApi(client: SupabaseClient): Api {
         client.from('admin_users').select('*').eq('user_id', user.id).maybeSingle(),
       )
     },
-    async saveSettings(categoryId, changes) {
-      await run(client.rpc('save_settings', { p_category: categoryId, p_changes: changes }))
-    },
-    async setServiceStatus(categoryId, cityId, status) {
-      await run(
-        client.rpc('set_service_status', {
-          p_category: categoryId,
-          p_city: cityId,
-          p_status: status,
-        }),
-      )
-    },
+    saveSettings: (categoryId, changes) =>
+      call('save_settings', { p_category: categoryId, p_changes: changes }),
+    setServiceStatus: (categoryId, cityId, status) =>
+      call('set_service_status', { p_category: categoryId, p_city: cityId, p_status: status }),
     async getHistory() {
       type Row = Omit<HistoryEntry, 'changed_by_email'> & { changed_by: string | null }
       const [rows, admins] = await Promise.all([
@@ -154,5 +219,31 @@ export function createSupabaseApi(client: SupabaseClient): Api {
         changed_by_email: admins.find((a) => a.user_id === changed_by)?.email ?? null,
       }))
     },
+    getApplications: () =>
+      run<Cleaner[]>(
+        client
+          .from('cleaners')
+          .select(CLEANER_COLUMNS)
+          .order('submitted_at', { ascending: true, nullsFirst: false })
+          .order('uploaded_at', { referencedTable: 'documents', ascending: false }),
+      ),
+    getCleanerSummaries: () => run(client.rpc('get_cleaner_summaries')),
+    reviewDocument: (id, decision) =>
+      call('review_document', {
+        p_document: id,
+        p_approve: decision.approve,
+        p_note: decision.note,
+        p_expires_on: decision.expiresOn,
+      }),
+    saveCleanerChecks: (id, referencesChecked, callDone) =>
+      call('save_cleaner_checks', {
+        p_cleaner: id,
+        p_references_checked: referencesChecked,
+        p_call_done: callDone,
+      }),
+    decideCleaner: (id, status, note) =>
+      call('decide_cleaner', { p_cleaner: id, p_status: status, p_note: note }),
+    resolveProblem: (id, resolution) =>
+      call('resolve_problem', { p_problem: id, p_resolution: resolution }),
   }
 }

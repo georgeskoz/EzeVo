@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useStrings } from '../store'
+import { useLanguage, useSharedStrings } from './language'
 
 const FOCUS = 'web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-offset-2 web:outline-sun'
 
@@ -21,7 +21,7 @@ export function Screen(props: {
   children: ReactNode
   footer?: ReactNode
 }) {
-  const { t } = useStrings()
+  const t = useSharedStrings()
   const insets = useSafeAreaInsets()
   return (
     <KeyboardAvoidingView
@@ -97,15 +97,17 @@ export function Button(props: {
   onPress: () => void
   kind?: keyof typeof BUTTONS
   busy?: boolean
+  disabled?: boolean
 }) {
   const kind = BUTTONS[props.kind ?? 'primary']
   return (
     <Pressable
       role="button"
       aria-busy={props.busy}
-      disabled={props.busy}
+      aria-disabled={props.disabled}
+      disabled={props.busy || props.disabled}
       onPress={props.onPress}
-      className={`min-h-[52px] flex-row items-center justify-center gap-3 rounded-xl px-4 py-3 ${kind.box} ${FOCUS}`}
+      className={`min-h-[52px] flex-row items-center justify-center gap-3 rounded-xl px-4 py-3 ${kind.box} ${props.disabled ? 'opacity-40' : ''} ${FOCUS}`}
     >
       {props.busy && <ActivityIndicator color={kind.spinner} />}
       <Text className={`text-center font-semibold text-base ${kind.text}`}>{props.label}</Text>
@@ -236,7 +238,7 @@ export function PriceRow(props: { label: string; amount: string; strong?: boolea
 
 /** Shown while a page's data loads, or in its place when loading fails. */
 export function Loading(props: { failed: boolean; onRetry: () => void }) {
-  const { t } = useStrings()
+  const t = useSharedStrings()
   return (
     <View className="flex-1 items-center justify-center gap-4 bg-ground p-8">
       {props.failed ? (
@@ -248,5 +250,32 @@ export function Loading(props: { failed: boolean; onRetry: () => void }) {
         <ActivityIndicator size="large" color="#1F4BD8" aria-label={t.loading} />
       )}
     </View>
+  )
+}
+
+/** The coloured block at the top of a page that says where things stand. */
+export function Banner(props: { title: string; quiet?: boolean; children?: ReactNode }) {
+  return (
+    <View className={`gap-1.5 rounded-[20px] p-[22px] ${props.quiet ? 'bg-line' : 'bg-sun'}`}>
+      <Text role="heading" className="font-display text-[26px] leading-[30px] text-ink">
+        {props.title}
+      </Text>
+      {props.children}
+    </View>
+  )
+}
+
+export function LanguageSwitch() {
+  const { lang, setLang } = useLanguage()
+  const other = lang === 'fr' ? 'English' : 'Français'
+  return (
+    <Pressable
+      role="button"
+      aria-label={other}
+      onPress={() => setLang(lang === 'fr' ? 'en' : 'fr')}
+      className={`min-h-[44px] justify-center rounded-lg px-2 ${FOCUS}`}
+    >
+      <Text className="font-semibold text-base text-brand">{other}</Text>
+    </Pressable>
   )
 }

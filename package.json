@@ -19,6 +19,7 @@
     "typecheck": "turbo run typecheck",
     "build": "turbo run build",
     "customer": "npm run web -w @marketplace/customer",
+    "cleaner": "npm run web -w @marketplace/cleaner",
     "admin": "npm run dev -w @marketplace/admin",
     "e2e": "npm run e2e -w @marketplace/e2e",
     "preview": "node preview/build.mjs"

@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ['./src/**/*.{ts,tsx}'],
+  content: ['./src/**/*.{ts,tsx}', '../../packages/mobile/src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset'), require('../../packages/core/tailwind-preset.cjs')],
   theme: {
     extend: {

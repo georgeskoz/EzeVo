@@ -1,71 +1,144 @@
-import { type Api, ApiError, type User } from '../api'
+import { type Api, ApiError, type Photo, type User } from '../api'
 import { addDays, today } from '../dates'
 import { cityForPostalCode, isOpen, serviceStatus } from '../places'
 import { quoteClean, settingValue } from '../pricing'
-import type { Booking, Catalogue, HistoryEntry } from '../types'
-import catalogueJson from './catalogue.json'
+import type { Cleaner, HistoryEntry, Job } from '../types'
+import {
+  type DemoBooking,
+  type DemoState,
+  changeState,
+  keepPhoto,
+  payFor,
+  readState,
+  tasksFor,
+} from './state'
 
-// A stand-in for the server, for previews and design work. Everything stays in the browser.
+export { demoCatalogue } from './state'
 
-export const demoCatalogue = catalogueJson as unknown as Catalogue
+const now = () => new Date().toISOString()
+const HOUR = 3_600_000
+const startsAt = (date: string, window: number) =>
+  new Date(`${date}T${String(window).padStart(2, '0')}:00:00-05:00`).toISOString()
+const offersUntil = () => new Date(Date.now() + 2 * HOUR).toISOString()
 
-interface DemoState {
-  catalogue: Catalogue
-  bookings: Booking[]
-  history: HistoryEntry[]
+const START_USER: Record<'customer' | 'cleaner' | 'admin', User | null> = {
+  customer: null,
+  cleaner: { id: 'demo-ana', email: 'ana@example.com' },
+  admin: { id: 'demo-admin', email: 'admin@example.com' },
 }
 
-const KEY = 'marketplace-demo-v1'
-const fresh = (): DemoState => structuredClone({ catalogue: demoCatalogue, bookings: [], history: [] })
-
-/** The customer and admin previews share one browser store, so a price saved in one shows in the other. */
-export function createDemoApi(role: 'customer' | 'admin'): Api {
-  let memory = fresh()
-  const read = (): DemoState => {
-    try {
-      const saved = localStorage.getItem(KEY)
-      if (saved) return JSON.parse(saved)
-    } catch {
-      // No browser storage here: keep going from memory.
-    }
-    return memory
-  }
-  const write = (state: DemoState) => {
-    memory = state
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state))
-    } catch {
-      // Same as above.
-    }
-  }
-
-  const demoUser: User = { id: `demo-${role}`, email: `${role}@example.com` }
-  let user: User | null = role === 'admin' ? demoUser : null
+/**
+ * A stand-in for the server, for previews and design work. Everything stays in the browser. The
+ * three previews share one browser store, so a booking made in one shows in the others.
+ */
+export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
+  let user = START_USER[role]
   const listeners = new Set<(user: User | null) => void>()
   const setUser = (next: User | null) => {
     user = next
     for (const listener of listeners) listener(user)
   }
 
-  const feeFor = (b: Booking) => {
-    const early = Date.parse(b.starts_at) - Date.now() >= b.free_cancel_hours * 3_600_000
+  const feeFor = (b: DemoBooking) => {
+    const early = Date.parse(b.starts_at) - Date.now() >= b.free_cancel_hours * HOUR
     const justBooked = Date.now() - Date.parse(b.created_at) <= 5 * 60_000
     return b.status === 'requested' || early || justBooked ? 0 : b.late_cancel_fee_cents
   }
-  const find = (state: DemoState, id: string) => {
-    const booking = state.bookings.find((b) => b.id === id)
-    if (!booking || !['requested', 'accepted'].includes(booking.status)) {
+  const booking = (state: DemoState, id: string, ...statuses: DemoBooking['status'][]) => {
+    const found = state.bookings.find((b) => b.id === id)
+    if (!found || !statuses.includes(found.status)) throw new ApiError('job_changed')
+    return found
+  }
+  const cancellable = (state: DemoState, id: string) => {
+    const found = state.bookings.find((b) => b.id === id)
+    if (!found || !['requested', 'accepted', 'on_the_way'].includes(found.status)) {
       throw new ApiError('cannot_cancel')
     }
-    return booking
+    return found
+  }
+  const cleaner = (state: DemoState, id = user?.id): Cleaner => {
+    const found = state.cleaners.find((c) => c.user_id === id)
+    if (!found) throw new ApiError('not_allowed')
+    return found
+  }
+  const areaOf = (state: DemoState, b: DemoBooking) =>
+    state.catalogue.areas.find(
+      (a) => a.city_id === b.city_id && a.prefixes.some((p) => b.postal_code.startsWith(p)),
+    )?.id ?? ''
+
+  const isOffered = (state: DemoState, c: Cleaner, b: DemoBooking) => {
+    const slot = new Date(`${b.visit_date}T12:00:00Z`).getUTCDay() * 100 + b.window_start
+    const busy = state.bookings.some(
+      (o) =>
+        o.cleaner_id === c.user_id &&
+        ['accepted', 'on_the_way', 'arrived', 'in_progress'].includes(o.status) &&
+        o.visit_date === b.visit_date &&
+        Math.abs(o.window_start - b.window_start) * 60 < 120 + Math.max(o.quote.minutes, b.quote.minutes),
+    )
+    return (
+      b.status === 'requested' &&
+      c.status === 'approved' &&
+      c.areas.includes(areaOf(state, b)) &&
+      c.slots.includes(slot) &&
+      (c.has_supplies || b.customer_has_supplies) &&
+      !b.refused_by.includes(c.user_id) &&
+      !busy
+    )
+  }
+  // The real search lasts two hours. Here it also ends as soon as everyone has said no.
+  const refuse = (state: DemoState, b: DemoBooking) => {
+    b.refused_by.push(cleaner(state).user_id)
+    b.status = 'requested'
+    b.cleaner_id = null
+    b.offers_until = offersUntil()
+    if (!state.cleaners.some((c) => isOffered(state, c, b))) b.status = 'no_match'
+  }
+  const cancelAs = (b: DemoBooking, reason: DemoBooking['cancel_reason'], fee: number) => {
+    b.status = 'cancelled'
+    b.cancelled_at = now()
+    b.cancel_reason = reason
+    b.cancellation_fee_cents = fee
   }
 
-  const log = (state: DemoState, entry: Omit<HistoryEntry, 'id' | 'changed_at' | 'changed_by_email'>) =>
+  const work = (state: DemoState, b: DemoBooking) => ({
+    area_id: areaOf(state, b),
+    city_id: b.city_id,
+    visit_date: b.visit_date,
+    window_start: b.window_start,
+    frequency: b.frequency,
+    home_type: b.home_type,
+    bedrooms: b.bedrooms,
+    bathrooms: b.bathrooms,
+    clean_type: b.clean_type,
+    extras: b.extras,
+    has_pets: b.has_pets,
+    customer_has_supplies: b.customer_has_supplies,
+    minutes: b.quote.minutes,
+    subtotal_cents: b.quote.subtotal,
+    commission_bps: b.commission_bps,
+    pay_cents: b.pay_cents,
+  })
+  const toJob = (state: DemoState, b: DemoBooking): Job => {
+    const live = ['accepted', 'on_the_way', 'arrived', 'in_progress'].includes(b.status)
+    const started = b.status !== 'accepted' || b.visit_date === today()
+    return {
+      ...b,
+      ...work(state, b),
+      contact_phone: live ? b.contact_phone : null,
+      access_code: live && started ? b.access_code || null : null,
+      price_request: b.price_requests[0] ?? null,
+    }
+  }
+
+  const log = (
+    state: DemoState,
+    entry: Omit<HistoryEntry, 'id' | 'changed_at' | 'changed_by_email'>,
+  ) =>
     state.history.unshift({
       ...entry,
       id: state.history.length + 1,
-      changed_at: new Date().toISOString(),
-      changed_by_email: demoUser.email,
+      changed_at: now(),
+      changed_by_email: user?.email ?? null,
     })
 
   return {
@@ -77,107 +150,390 @@ export function createDemoApi(role: 'customer' | 'admin'): Api {
     sendCode: async () => {},
     async verifyCode(email, code) {
       if (!/^\d{6}$/.test(code)) throw new ApiError('wrong_code')
-      setUser({ ...demoUser, email })
+      const known = readState().cleaners.find((c) => c.email === email)
+      setUser({ id: (role === 'cleaner' && known?.user_id) || `demo-${email}`, email })
     },
     signOut: async () => setUser(null),
 
-    getCatalogue: async () => read().catalogue,
-    uploadPhoto: async (requestId, photo) => `demo/${requestId}/${photo.id}`,
-    async createBooking(input, expectedTotal) {
-      const state = read()
-      const { catalogue } = state
-      const repeat = state.bookings.find((b) => b.id === input.request_id)
-      if (repeat) return { id: repeat.id, reference: repeat.reference }
-      if (cityForPostalCode(catalogue, input.postal_code) !== input.city_id) {
-        throw new ApiError('postal_code_not_served')
+    getCatalogue: async () => readState().catalogue,
+    // A photo's address here is the photo itself.
+    fileUrl: async (_bucket, path) => path,
+    uploadPhoto: async (_requestId, photo) => keepPhoto(photo.uri),
+    createBooking: async (input, expectedTotal) =>
+      changeState((state) => {
+        const { catalogue } = state
+        const repeat = state.bookings.find((b) => b.id === input.request_id)
+        if (repeat) return { id: repeat.id, reference: repeat.reference }
+        if (cityForPostalCode(catalogue, input.postal_code) !== input.city_id) {
+          throw new ApiError('postal_code_not_served')
+        }
+        if (!isOpen(serviceStatus(catalogue, 'home_cleaning', input.city_id))) {
+          throw new ApiError('service_not_open')
+        }
+        if (input.visit_date < addDays(today(), 1)) throw new ApiError('date_not_available')
+        const quote = quoteClean(catalogue, {
+          cityId: input.city_id,
+          bedrooms: input.bedrooms,
+          bathrooms: input.bathrooms,
+          cleanType: input.clean_type,
+          extras: input.extras,
+          frequency: input.frequency,
+        })
+        if (quote.total !== expectedTotal) throw new ApiError('price_changed')
+        const { request_id, ...rest } = input
+        const setting = (key: string) => settingValue(catalogue.settings, key, input.city_id)
+        const booking: DemoBooking = {
+          ...rest,
+          id: request_id,
+          reference: `HC-${request_id.replace(/-/g, '').slice(0, 8).toUpperCase()}`,
+          status: 'requested',
+          created_at: now(),
+          starts_at: startsAt(input.visit_date, input.window_start),
+          quote,
+          total_cents: quote.total,
+          late_cancel_fee_cents: setting('late_cancel_fee'),
+          late_cancel_cleaner_share_cents: setting('late_cancel_cleaner_share'),
+          free_cancel_hours: setting('free_cancel_hours'),
+          commission_bps: setting('commission'),
+          pay_cents: payFor(quote.subtotal, setting('commission')),
+          cancelled_at: null,
+          cancellation_fee_cents: null,
+          cancel_reason: null,
+          cleaner_id: null,
+          offers_until: offersUntil(),
+          tasks: tasksFor(input),
+          tasks_done: [],
+          arrived_at: null,
+          finished_at: null,
+          confirmed_at: null,
+          finish_photos: {},
+          price_requests: [],
+          problems: [],
+          refused_by: [],
+        }
+        state.bookings.unshift(booking)
+        return { id: booking.id, reference: booking.reference }
+      }),
+    getBookings: async () =>
+      changeState((state) => {
+        for (const b of state.bookings) {
+          if (b.status === 'requested' && b.offers_until <= now()) b.status = 'no_match'
+        }
+        return state.bookings
+      }),
+    previewCancellation: async (id) => feeFor(cancellable(readState(), id)),
+    cancelBooking: async (id) =>
+      changeState((state) => {
+        const b = cancellable(state, id)
+        const fee = feeFor(b)
+        cancelAs(b, 'customer', fee)
+        return fee
+      }),
+
+    async getMyCleaner(id) {
+      const state = readState()
+      const b = state.bookings.find((x) => x.id === id)
+      if (!b?.cleaner_id) return null
+      const c = cleaner(state, b.cleaner_id)
+      const approved = c.documents.filter((d) => d.status === 'approved')
+      return {
+        name: c.display_name ?? '',
+        languages: c.languages,
+        phone: b.status === 'finished' || b.status === 'cancelled' ? null : c.phone,
+        photo_path: approved.find((d) => d.kind === 'profile_photo')?.path ?? null,
+        checks: (['id', 'insurance', 'record_check'] as const).filter((k) =>
+          approved.some((d) => d.kind === k),
+        ),
       }
-      if (!isOpen(serviceStatus(catalogue, 'home_cleaning', input.city_id))) {
-        throw new ApiError('service_not_open')
-      }
-      if (input.visit_date < addDays(today(), 1)) throw new ApiError('date_not_available')
-      const quote = quoteClean(catalogue, {
-        cityId: input.city_id,
-        bedrooms: input.bedrooms,
-        bathrooms: input.bathrooms,
-        cleanType: input.clean_type,
-        extras: input.extras,
-        frequency: input.frequency,
-      })
-      if (quote.total !== expectedTotal) throw new ApiError('price_changed')
-      const { request_id, access_code: _hidden, ...rest } = input
-      const setting = (key: string) => settingValue(catalogue.settings, key, input.city_id)
-      const booking: Booking = {
-        ...rest,
-        id: request_id,
-        reference: `HC-${request_id.replace(/-/g, '').slice(0, 8).toUpperCase()}`,
-        status: 'requested',
-        created_at: new Date().toISOString(),
-        starts_at: new Date(
-          `${input.visit_date}T${String(input.window_start).padStart(2, '0')}:00:00-05:00`,
-        ).toISOString(),
-        quote,
-        total_cents: quote.total,
-        late_cancel_fee_cents: setting('late_cancel_fee'),
-        late_cancel_cleaner_share_cents: setting('late_cancel_cleaner_share'),
-        free_cancel_hours: setting('free_cancel_hours'),
-        cancelled_at: null,
-        cancellation_fee_cents: null,
-      }
-      state.bookings.unshift(booking)
-      write(state)
-      return { id: booking.id, reference: booking.reference }
     },
-    getBookings: async () => read().bookings,
-    previewCancellation: async (id) => feeFor(find(read(), id)),
-    async cancelBooking(id) {
-      const state = read()
-      const booking = find(state, id)
-      const fee = feeFor(booking)
-      booking.status = 'cancelled'
-      booking.cancelled_at = new Date().toISOString()
-      booking.cancellation_fee_cents = fee
-      write(state)
-      return fee
+    answerPrice: async (requestId, approve) =>
+      changeState((state) => {
+        const b = state.bookings.find((x) => x.price_requests.some((r) => r.id === requestId))
+        const request = b?.price_requests[0]
+        if (b?.status !== 'arrived' || request?.status !== 'pending') {
+          throw new ApiError('job_changed')
+        }
+        request.status = approve ? 'approved' : 'declined'
+        if (!approve) return
+        const province = state.catalogue.cities.find((c) => c.id === b.city_id)?.province
+        const subtotal = b.quote.subtotal + request.extra_cents
+        const taxes = state.catalogue.taxes
+          .filter((t) => t.province === province)
+          .map((t) => ({
+            code: t.code,
+            cents: Math.floor((subtotal * t.rate + 50_000) / 100_000),
+          }))
+        const total = taxes.reduce((sum, t) => sum + t.cents, subtotal)
+        const lines = [...b.quote.lines, { code: 'adjustment', cents: request.extra_cents }]
+        b.quote = { ...b.quote, lines, subtotal, taxes, total }
+        b.total_cents = total
+        b.pay_cents = payFor(subtotal, b.commission_bps)
+      }),
+    chooseAnotherTime: async (id, date, window) =>
+      changeState((state) => {
+        const b = booking(state, id, 'no_match')
+        b.status = 'requested'
+        b.visit_date = date
+        b.window_start = window as DemoBooking['window_start']
+        b.starts_at = startsAt(date, window)
+        b.offers_until = offersUntil()
+        b.refused_by = []
+      }),
+    confirmJob: async (id) =>
+      changeState((state) => {
+        booking(state, id, 'finished').confirmed_at = now()
+      }),
+    async reportProblem(id, kind, details, photos) {
+      const photo_paths = await Promise.all(photos.map((p) => keepPhoto(p.uri)))
+      changeState((state) => {
+        booking(state, id, 'finished').problems.push({
+          id: `${id}-${Date.now()}`,
+          kind,
+          details,
+          photo_paths,
+          created_at: now(),
+          resolved_at: null,
+          resolution: null,
+        })
+      })
     },
 
+    getCleaner: async () => readState().cleaners.find((c) => c.user_id === user?.id) ?? null,
+    startApplication: async () =>
+      changeState((state) => {
+        if (!user || state.cleaners.some((c) => c.user_id === user?.id)) return
+        state.cleaners.push({
+          user_id: user.id,
+          email: user.email,
+          status: 'draft',
+          display_name: null,
+          legal_name: null,
+          phone: null,
+          birth_date: null,
+          home_address: null,
+          hst_number: null,
+          reference_contacts: [],
+          languages: [],
+          has_supplies: false,
+          areas: [],
+          slots: [],
+          submitted_at: null,
+          references_checked: false,
+          call_done: false,
+          decision_note: null,
+          documents: [],
+        })
+      }),
+    saveCleanerDetails: async (details) =>
+      changeState((state) => {
+        const age = addDays(today(), -Math.round(18 * 365.25))
+        if (details.birth_date > age) throw new ApiError('too_young')
+        Object.assign(cleaner(state), details)
+      }),
+    saveCleanerAvailability: async (availability) =>
+      changeState((state) => {
+        Object.assign(cleaner(state), availability)
+      }),
+    async addCleanerDocument(kind, file) {
+      const path = await keepPhoto(file.uri)
+      changeState((state) => {
+        cleaner(state).documents.unshift({
+          id: file.id,
+          kind,
+          path,
+          uploaded_at: now(),
+          status: 'pending',
+          expires_on: null,
+          note: null,
+        })
+      })
+    },
+    submitApplication: async () =>
+      changeState((state) => {
+        const c = cleaner(state)
+        c.status = 'submitted'
+        c.submitted_at = now()
+        c.decision_note = null
+      }),
+    async getOffers() {
+      const state = readState()
+      const c = cleaner(state)
+      return state.bookings
+        .filter((b) => isOffered(state, c, b) && b.offers_until > now())
+        .map((b) => ({ ...work(state, b), booking_id: b.id, offers_until: b.offers_until }))
+        .sort((a, b) => a.visit_date.localeCompare(b.visit_date))
+    },
+    answerOffer: async (id, accept) =>
+      changeState((state) => {
+        const c = cleaner(state)
+        const b = state.bookings.find((x) => x.id === id)
+        if (!b || !isOffered(state, c, b)) throw new ApiError('offer_gone')
+        if (!accept) return refuse(state, b)
+        b.status = 'accepted'
+        b.cleaner_id = c.user_id
+      }),
+    async getJobs() {
+      const state = readState()
+      return state.bookings
+        .filter((b) => b.cleaner_id === user?.id)
+        .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+        .map((b) => toJob(state, b))
+    },
+    cancelJob: async (id) =>
+      changeState((state) => refuse(state, booking(state, id, 'accepted', 'on_the_way'))),
+    // Unlike the real app, a preview job can start before its day.
+    advanceJob: async (id, to) =>
+      changeState((state) => {
+        const from = { on_the_way: 'accepted', arrived: 'on_the_way', in_progress: 'arrived' } as const
+        const b = booking(state, id, from[to])
+        if (to === 'in_progress' && b.price_requests[0]?.status === 'pending') {
+          throw new ApiError('price_pending')
+        }
+        if (to === 'arrived') b.arrived_at = now()
+        b.status = to
+      }),
+    setTask: async (id, task, done) =>
+      changeState((state) => {
+        const b = booking(state, id, 'in_progress')
+        b.tasks_done = b.tasks_done.filter((t) => t !== task)
+        if (done) b.tasks_done.push(task)
+      }),
+    async finishJob(id, photos) {
+      const keep = async (p?: Photo) => (p ? keepPhoto(p.uri) : undefined)
+      const kept = { kitchen: await keep(photos?.kitchen), bathroom: await keep(photos?.bathroom) }
+      changeState((state) => {
+        const b = booking(state, id, 'in_progress')
+        if (b.tasks.some((t) => !b.tasks_done.includes(t))) throw new ApiError('tasks_left')
+        b.status = 'finished'
+        b.finished_at = now()
+        if (photos) b.finish_photos = kept
+      })
+    },
+    reportNoAccess: async (id) =>
+      changeState((state) => {
+        const b = booking(state, id, 'arrived')
+        const since = Date.now() - Date.parse(b.arrived_at ?? now())
+        if (since < 20 * 60_000) throw new ApiError('wait_longer')
+        cancelAs(b, 'no_access', b.late_cancel_fee_cents)
+      }),
+    leaveJob: async (id, reason) =>
+      changeState((state) => {
+        const b = booking(state, id, 'arrived', 'in_progress')
+        cancelAs(b, 'cleaner_left', 0)
+        b.problems.push({
+          id: `${id}-left`,
+          kind: 'left',
+          details: reason,
+          photo_paths: [],
+          created_at: now(),
+          resolved_at: null,
+          resolution: null,
+        })
+      }),
+    requestPrice: async (id, extra_cents, reason) =>
+      changeState((state) => {
+        const b = booking(state, id, 'arrived')
+        if (extra_cents > b.quote.subtotal) throw new ApiError('value_out_of_range')
+        if (b.price_requests.length) throw new ApiError('price_already_asked')
+        b.price_requests.push({ id: `${id}-price`, extra_cents, reason, status: 'pending' })
+      }),
+
     getAdmin: async () =>
-      user && { user_id: user.id, email: user.email, role: 'owner', can_edit_prices: true },
-    async saveSettings(category_id, changes) {
-      const state = read()
-      for (const change of changes) {
-        const row = state.catalogue.settings.find(
-          (s) => s.key === change.key && s.city_id === change.city_id,
+      user && {
+        user_id: user.id,
+        email: user.email,
+        role: 'owner',
+        can_edit_prices: true,
+        can_review_cleaners: true,
+      },
+    saveSettings: async (category_id, changes) =>
+      changeState((state) => {
+        for (const change of changes) {
+          const row = state.catalogue.settings.find(
+            (s) => s.key === change.key && s.city_id === change.city_id,
+          )
+          if (row?.value !== change.old) throw new ApiError('changed_by_someone_else')
+          row.value = change.value
+          log(state, {
+            category_id,
+            item: change.key,
+            city_id: change.city_id,
+            old_value: String(change.old),
+            new_value: String(change.value),
+          })
+        }
+      }),
+    setServiceStatus: async (category_id, city_id, status) =>
+      changeState((state) => {
+        const ready = state.catalogue.categories.find((c) => c.id === category_id)?.ready
+        if (isOpen(status) && !ready) throw new ApiError('service_not_ready')
+        const row = state.catalogue.categoryCities.find(
+          (c) => c.category_id === category_id && c.city_id === city_id,
         )
-        if (row?.value !== change.old) throw new ApiError('changed_by_someone_else')
-        row.value = change.value
+        if (!row) throw new ApiError('unknown')
         log(state, {
           category_id,
-          item: change.key,
-          city_id: change.city_id,
-          old_value: String(change.old),
-          new_value: String(change.value),
+          item: 'status',
+          city_id,
+          old_value: row.status,
+          new_value: status,
         })
-      }
-      write(state)
+        row.status = status
+      }),
+    getHistory: async () => readState().history,
+    getApplications: async () => readState().cleaners,
+    async getCleanerSummaries() {
+      const { cleaners, bookings } = readState()
+      return cleaners.map((c) => ({
+        user_id: c.user_id,
+        name: c.display_name ?? '',
+        status: c.status,
+        jobs_finished: bookings.filter(
+          (b) => b.cleaner_id === c.user_id && b.status === 'finished',
+        ).length,
+        recent_cancellations: 0,
+      }))
     },
-    async setServiceStatus(categoryId, cityId, status) {
-      const state = read()
-      const ready = state.catalogue.categories.find((c) => c.id === categoryId)?.ready
-      if (isOpen(status) && !ready) throw new ApiError('service_not_ready')
-      const row = state.catalogue.categoryCities.find(
-        (c) => c.category_id === categoryId && c.city_id === cityId,
-      )
-      if (!row) throw new ApiError('unknown')
-      log(state, {
-        category_id: categoryId,
-        item: 'status',
-        city_id: cityId,
-        old_value: row.status,
-        new_value: status,
-      })
-      row.status = status
-      write(state)
-    },
-    getHistory: async () => read().history,
+    reviewDocument: async (id, decision) =>
+      changeState((state) => {
+        const document = state.cleaners.flatMap((c) => c.documents).find((d) => d.id === id)
+        if (!document) throw new ApiError('unknown')
+        if (decision.approve && document.kind === 'insurance' && (decision.expiresOn ?? '') <= today()) {
+          throw new ApiError('expiry_required')
+        }
+        if (!decision.approve && !decision.note.trim()) throw new ApiError('reason_required')
+        document.status = decision.approve ? 'approved' : 'rejected'
+        document.expires_on = decision.expiresOn
+        document.note = decision.note.trim() || null
+      }),
+    saveCleanerChecks: async (id, referencesChecked, callDone) =>
+      changeState((state) => {
+        const c = cleaner(state, id)
+        c.references_checked = referencesChecked
+        c.call_done = callDone
+      }),
+    decideCleaner: async (id, status, note) =>
+      changeState((state) => {
+        const c = cleaner(state, id)
+        const approved = new Set(
+          c.documents.filter((d) => d.status === 'approved').map((d) => d.kind),
+        )
+        if (status === 'approved') {
+          if (!c.references_checked || !c.call_done || approved.size < 5) {
+            throw new ApiError('checks_incomplete')
+          }
+        } else if (!note.trim()) {
+          throw new ApiError('reason_required')
+        }
+        c.status = status
+        c.decision_note = note.trim() || null
+      }),
+    resolveProblem: async (id, resolution) =>
+      changeState((state) => {
+        const problem = state.bookings.flatMap((b) => b.problems).find((p) => p.id === id)
+        if (!problem || !resolution.trim()) throw new ApiError('reason_required')
+        problem.resolved_at = now()
+        problem.resolution = resolution.trim()
+      }),
   }
 }

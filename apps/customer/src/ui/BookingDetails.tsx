@@ -7,10 +7,9 @@ import {
   formatWindow,
   type Booking,
 } from '@marketplace/core'
+import { Body, Card, Heading, PriceRow, nameOf, useCatalogue } from '@marketplace/mobile'
 import { View } from 'react-native'
-import { nameOf, useCatalogue } from '../data'
 import { useStrings } from '../store'
-import { Body, Card, Heading, PriceRow } from '.'
 
 export type Details = Pick<
   Booking,

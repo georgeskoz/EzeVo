@@ -1,0 +1,13 @@
+import type { DocumentKind } from '@marketplace/core'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+
+export type Routes = {
+  Home: undefined
+  Details: undefined
+  Documents: { kinds: DocumentKind[] }
+  Availability: undefined
+  Offer: { id: string }
+  Job: { id: string }
+}
+
+export type ScreenProps<Name extends keyof Routes> = NativeStackScreenProps<Routes, Name>

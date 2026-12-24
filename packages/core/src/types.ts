@@ -25,6 +25,31 @@ export const ACCESS_METHODS: AccessMethod[] = ['home', 'concierge', 'lockbox', '
 export const WINDOWS: WindowStart[] = [9, 11, 13, 15]
 export const STATUSES: ServiceStatus[] = ['hidden', 'coming_soon', 'pilot', 'active', 'paused']
 
+export type CleanerStatus = 'draft' | 'submitted' | 'approved' | 'paused' | 'rejected'
+export type DocumentKind = 'id' | 'selfie' | 'record_check' | 'insurance' | 'profile_photo'
+export type Task =
+  | 'floors'
+  | 'dust'
+  | 'kitchen'
+  | 'appliances'
+  | 'bathroom'
+  | 'bins'
+  | 'baseboards'
+  | 'cabinet_fronts'
+  | 'under_furniture'
+  | 'walls'
+  | 'vents'
+  | 'behind_appliances'
+  | `extra_${Extra}`
+
+export const DOCUMENT_KINDS: DocumentKind[] = [
+  'id',
+  'selfie',
+  'record_check',
+  'insurance',
+  'profile_photo',
+]
+
 export interface City {
   id: string
   name_en: string
@@ -62,6 +87,16 @@ export interface PostalPrefix {
   city_id: string | null
 }
 
+/** The part of a city a cleaner chooses to work in. */
+export interface ServiceArea {
+  id: string
+  city_id: string
+  name_en: string
+  name_fr: string
+  prefixes: string[]
+  sort: number
+}
+
 /** Prices are in cents and percentages in basis points. Shared settings have no city. */
 export interface Setting {
   key: string
@@ -75,6 +110,7 @@ export interface Catalogue {
   categories: Category[]
   categoryCities: CategoryCity[]
   postalPrefixes: PostalPrefix[]
+  areas: ServiceArea[]
   settings: Setting[]
 }
 
@@ -114,6 +150,8 @@ export interface BookingInput {
   extras: Extra[]
   has_pets: boolean
   customer_has_supplies: boolean
+  /** May the cleaner photograph the finished kitchen and bathroom? */
+  photo_consent: boolean
   access_method: AccessMethod
   access_code: string
   notes: string
@@ -139,6 +177,157 @@ export interface Booking
   free_cancel_hours: number
   cancelled_at: string | null
   cancellation_fee_cents: number | null
+  cancel_reason: CancelReason | null
+  cleaner_id: string | null
+  offers_until: string
+  tasks: Task[]
+  tasks_done: Task[]
+  finished_at: string | null
+  confirmed_at: string | null
+  finish_photos: FinishPhotos
+  price_requests: PriceRequest[]
+  problems: Problem[]
+}
+
+export type CancelReason = 'customer' | 'no_access' | 'cleaner_left'
+export type FinishPhotos = { kitchen?: string; bathroom?: string }
+
+export interface PriceRequest {
+  id: string
+  extra_cents: number
+  reason: string
+  status: 'pending' | 'approved' | 'declined'
+}
+
+export interface Problem {
+  id: string
+  kind: 'missed' | 'damage' | 'left'
+  details: string
+  photo_paths: string[]
+  created_at: string
+  resolved_at: string | null
+  resolution: string | null
+}
+
+/** Who is coming, as the customer sees them. */
+export interface MyCleaner {
+  name: string
+  languages: Lang[]
+  phone: string | null
+  photo_path: string | null
+  checks: DocumentKind[]
+}
+
+export interface CleanerDetails {
+  display_name: string
+  legal_name: string
+  phone: string
+  birth_date: string
+  home_address: string
+  hst_number: string | null
+  reference_contacts: { name: string; phone: string }[]
+}
+
+export interface CleanerAvailability {
+  languages: Lang[]
+  has_supplies: boolean
+  areas: string[]
+  /** Weekday (0 is Sunday) * 100 + arrival hour: 109 is Monday at 9:00. */
+  slots: number[]
+}
+
+export interface CleanerDocument {
+  id: string
+  kind: DocumentKind
+  path: string
+  uploaded_at: string
+  status: 'pending' | 'approved' | 'rejected'
+  expires_on: string | null
+  note: string | null
+}
+
+type Unfilled<T> = { [K in keyof T]: T[K] | null }
+
+export interface Cleaner
+  extends Unfilled<Omit<CleanerDetails, 'reference_contacts'>>,
+    Pick<CleanerDetails, 'reference_contacts'>,
+    CleanerAvailability {
+  user_id: string
+  email: string
+  status: CleanerStatus
+  submitted_at: string | null
+  references_checked: boolean
+  call_done: boolean
+  decision_note: string | null
+  /** Newest first. */
+  documents: CleanerDocument[]
+}
+
+export interface CleanerSummary {
+  user_id: string
+  name: string
+  status: CleanerStatus
+  jobs_finished: number
+  recent_cancellations: number
+}
+
+interface Work
+  extends Pick<
+    Booking,
+    | 'city_id'
+    | 'visit_date'
+    | 'window_start'
+    | 'frequency'
+    | 'home_type'
+    | 'bedrooms'
+    | 'bathrooms'
+    | 'clean_type'
+    | 'extras'
+    | 'has_pets'
+    | 'customer_has_supplies'
+  > {
+  area_id: string
+  minutes: number
+  subtotal_cents: number
+  commission_bps: number
+  pay_cents: number
+}
+
+/** What a cleaner sees before accepting: no name, phone or address. */
+export interface Offer extends Work {
+  booking_id: string
+  offers_until: string
+}
+
+export interface Job
+  extends Work,
+    Pick<
+      Booking,
+      | 'id'
+      | 'reference'
+      | 'status'
+      | 'cancel_reason'
+      | 'starts_at'
+      | 'photo_consent'
+      | 'street'
+      | 'unit'
+      | 'postal_code'
+      | 'contact_name'
+      | 'access_method'
+      | 'notes'
+      | 'photo_paths'
+      | 'tasks'
+      | 'tasks_done'
+      | 'finish_photos'
+      | 'late_cancel_cleaner_share_cents'
+      | 'cancellation_fee_cents'
+    > {
+  /** Until the job is over. */
+  contact_phone: string | null
+  /** On the day only. */
+  access_code: string | null
+  arrived_at: string | null
+  price_request: Omit<PriceRequest, 'id'> | null
 }
 
 export interface AdminUser {
@@ -146,6 +335,7 @@ export interface AdminUser {
   email: string
   role: 'owner' | 'operator'
   can_edit_prices: boolean
+  can_review_cleaners: boolean
 }
 
 export interface SettingChange {

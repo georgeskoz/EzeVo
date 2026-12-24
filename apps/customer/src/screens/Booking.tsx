@@ -1,12 +1,28 @@
-import { type Booking, formatMoney } from '@marketplace/core'
+import { type Booking, type CancelReason, formatMoney } from '@marketplace/core'
+import {
+  Banner,
+  Body,
+  Button,
+  Card,
+  ErrorText,
+  Heading,
+  Loading,
+  Screen,
+  api,
+  errorText,
+  queryClient,
+  useUser,
+} from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
-import { Text, View } from 'react-native'
-import { api } from '../api'
-import { errorText, queryClient, useBookingsQuery, useUser } from '../data'
+import { View } from 'react-native'
+import { useBookingsQuery } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useStrings } from '../store'
-import { Body, Button, Card, ErrorText, Heading, Loading, Screen } from '../ui'
+import { AnotherTime } from '../ui/AnotherTime'
 import { BookingDetails } from '../ui/BookingDetails'
+import { Finish } from '../ui/Finish'
+import { NewPrice } from '../ui/NewPrice'
+import { YourCleaner } from '../ui/YourCleaner'
 
 /** Shows what cancelling costs right now, before anything is cancelled. */
 function Cancel({ booking }: { booking: Booking }) {
@@ -61,22 +77,36 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
   }
 
   const fee = booking.cancellation_fee_cents
+  const { status } = booking
+  const ended: Record<CancelReason, string | null> = {
+    customer: null,
+    no_access: t.noAccessText,
+    cleaner_left: t.cleanerLeftText,
+  }
   return (
     <Screen title={t.yourBooking} onBack={navigation.goBack}>
-      <View
-        className={`gap-1.5 rounded-[20px] p-[22px] ${booking.status === 'cancelled' ? 'bg-line' : 'bg-sun'}`}
-      >
-        <Text role="heading" className="font-display text-[26px] leading-[30px] text-ink">
-          {t.statuses[booking.status]}
-        </Text>
-        {booking.status === 'requested' && <Body>{t.requestedText}</Body>}
-        {booking.status === 'cancelled' && (
-          <Body>{fee ? t.cancelledFee(formatMoney(fee, lang)) : t.cancelledFree}</Body>
+      <Banner title={t.statuses[status]} quiet={status === 'cancelled'}>
+        {status === 'requested' && <Body>{t.requestedText}</Body>}
+        {status === 'no_match' && <Body>{t.noMatchText}</Body>}
+        {status === 'in_progress' && (
+          <Body>{t.progress(booking.tasks_done.length, booking.tasks.length)}</Body>
+        )}
+        {status === 'cancelled' && (
+          <>
+            {booking.cancel_reason && ended[booking.cancel_reason] && (
+              <Body>{ended[booking.cancel_reason]}</Body>
+            )}
+            <Body>{fee ? t.cancelledFee(formatMoney(fee, lang)) : t.cancelledFree}</Body>
+          </>
         )}
         <Body>{t.reference(booking.reference)}</Body>
-      </View>
+      </Banner>
+      {status === 'no_match' && <AnotherTime booking={booking} />}
+      {status === 'arrived' && <NewPrice booking={booking} />}
+      {status === 'finished' && <Finish booking={booking} />}
+      {booking.cleaner_id && status !== 'cancelled' && <YourCleaner booking={booking} />}
       <BookingDetails booking={booking} quote={booking.quote} />
-      {(booking.status === 'requested' || booking.status === 'accepted') && (
+      {(status === 'requested' || status === 'accepted' || status === 'on_the_way') && (
         <Cancel booking={booking} />
       )}
     </Screen>

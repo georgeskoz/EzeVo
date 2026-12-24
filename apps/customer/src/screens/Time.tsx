@@ -2,7 +2,6 @@ import {
   ACCESS_METHODS,
   FREQUENCIES,
   HOME_TYPES,
-  type Photo,
   WINDOWS,
   cityForPostalCode,
   formatWindow,
@@ -12,74 +11,31 @@ import {
   serviceStatus,
   settingValue,
 } from '@marketplace/core'
-import { randomUUID } from 'expo-crypto'
-import * as ImagePicker from 'expo-image-picker'
+import {
+  Body,
+  Button,
+  Check,
+  Choices,
+  ErrorText,
+  Field,
+  Heading,
+  PhotoPicker,
+  Screen,
+  nameOf,
+  useCatalogue,
+} from '@marketplace/mobile'
 import { useState } from 'react'
-import { Image, Pressable, Text, View } from 'react-native'
-import { nameOf, useCatalogue } from '../data'
+import { View } from 'react-native'
 import type { ScreenProps } from '../navigation'
 import { useDraft, usePreferences, useStrings } from '../store'
-import { Body, Button, Check, Choices, ErrorText, Field, Heading, Screen } from '../ui'
 import { Calendar } from '../ui/Calendar'
 import { PriceSoFar } from './Clean'
 
 const MAX_PHOTOS = 6
 
-function Photos({ error }: { error?: string | false }) {
-  const { t } = useStrings()
-  const { draft, update } = useDraft()
-
-  async function pick() {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: MAX_PHOTOS - draft.photos.length,
-      quality: 0.7,
-    })
-    if (result.canceled) return
-    const added = result.assets.map(
-      (a): Photo => ({ id: randomUUID(), uri: a.uri, mimeType: a.mimeType ?? 'image/jpeg' }),
-    )
-    update({ photos: [...draft.photos, ...added].slice(0, MAX_PHOTOS) })
-  }
-
-  return (
-    <View className="gap-2.5">
-      <Heading>{t.photos}</Heading>
-      <Body muted>{t.photosHelp}</Body>
-      {draft.photos.length > 0 && (
-        <View className="flex-row flex-wrap gap-2.5">
-          {draft.photos.map((photo, i) => (
-            <View key={photo.id}>
-              <Image
-                source={{ uri: photo.uri }}
-                alt={t.photo(i + 1)}
-                className="h-24 w-24 rounded-xl"
-              />
-              <Pressable
-                role="button"
-                aria-label={t.removePhoto(i + 1)}
-                hitSlop={8}
-                onPress={() => update({ photos: draft.photos.filter((p) => p !== photo) })}
-                className="absolute right-1 top-1 h-7 w-7 items-center justify-center rounded-full bg-ink"
-              >
-                <Text className="font-bold text-sm text-white">×</Text>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      )}
-      {draft.photos.length < MAX_PHOTOS && (
-        <Button kind="plain" label={t.addPhotos} onPress={pick} />
-      )}
-      <ErrorText>{error}</ErrorText>
-    </View>
-  )
-}
-
 export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
   const { lang, t } = useStrings()
-  const { cityId, set } = usePreferences()
+  const { cityId, setCity } = usePreferences()
   const { draft, update } = useDraft()
   const catalogue = useCatalogue()
   const [tried, setTried] = useState(false)
@@ -116,7 +72,7 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
     const code = normalizePostalCode(text)
     const next = code && cityForPostalCode(catalogue, code)
     if (next && next !== cityId && isOpen(serviceStatus(catalogue, 'home_cleaning', next))) {
-      set({ cityId: next })
+      setCity(next)
       setMovedTo(next)
     }
   }
@@ -231,7 +187,18 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
           />
         )}
       </View>
-      {draft.cleanType === 'move' && <Photos error={show(errors.photos)} />}
+      {draft.cleanType === 'move' && (
+        <View className="gap-2.5">
+          <Heading>{t.photos}</Heading>
+          <Body muted>{t.photosHelp}</Body>
+          <PhotoPicker
+            photos={draft.photos}
+            max={MAX_PHOTOS}
+            onChange={(photos) => update({ photos })}
+          />
+          <ErrorText>{show(errors.photos)}</ErrorText>
+        </View>
+      )}
       <View>
         <Check
           label={t.pets}
@@ -242,6 +209,11 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
           label={t.supplies}
           checked={draft.hasSupplies}
           onChange={(hasSupplies) => update({ hasSupplies })}
+        />
+        <Check
+          label={t.photoConsent}
+          checked={draft.photoConsent}
+          onChange={(photoConsent) => update({ photoConsent })}
         />
       </View>
       <Field

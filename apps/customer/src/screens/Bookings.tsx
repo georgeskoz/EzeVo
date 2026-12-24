@@ -1,19 +1,29 @@
 import { formatDate, formatWindow } from '@marketplace/core'
+import {
+  Body,
+  Button,
+  ErrorText,
+  Heading,
+  Loading,
+  Screen,
+  SignIn,
+  api,
+  errorText,
+  queryClient,
+  useUser,
+} from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
 import { Pressable, Text } from 'react-native'
-import { api } from '../api'
-import { errorText, queryClient, useBookingsQuery, useUser } from '../data'
+import { useBookingsQuery } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useStrings } from '../store'
-import { Body, Button, ErrorText, Heading, Loading, Screen } from '../ui'
-import { SignIn } from '../ui/SignIn'
 
 export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
   const { lang, t } = useStrings()
   const user = useUser()
   const bookings = useBookingsQuery(user)
   const signOut = useMutation({
-    mutationFn: api.signOut,
+    mutationFn: () => api.signOut(),
     onSuccess: () => queryClient.removeQueries({ queryKey: ['bookings'] }),
   })
 

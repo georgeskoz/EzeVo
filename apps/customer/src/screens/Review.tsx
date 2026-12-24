@@ -5,16 +5,27 @@ import {
   normalizePostalCode,
   settingValue,
 } from '@marketplace/core'
+import {
+  Body,
+  Button,
+  Card,
+  ErrorText,
+  Heading,
+  Screen,
+  SignIn,
+  api,
+  errorText,
+  queryClient,
+  useCatalogue,
+  useUser,
+} from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { api } from '../api'
-import { errorText, queryClient, quoteDraft, useCatalogue, useQuote, useUser } from '../data'
+import { quoteDraft, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useDraft, usePreferences, useStrings } from '../store'
-import { Body, Button, Card, ErrorText, Heading, Screen } from '../ui'
 import { BookingDetails } from '../ui/BookingDetails'
-import { SignIn } from '../ui/SignIn'
 
 export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const { lang, t } = useStrings()
@@ -50,6 +61,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           extras: draft.extras,
           has_pets: draft.hasPets,
           customer_has_supplies: draft.hasSupplies,
+          photo_consent: draft.photoConsent,
           access_method: draft.accessMethod,
           access_code: draft.accessCode.trim(),
           notes: draft.notes.trim(),
@@ -71,7 +83,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
       // Show the new price, and let the customer decide again.
       const fresh = await queryClient.fetchQuery({
         queryKey: ['catalogue'],
-        queryFn: api.getCatalogue,
+        queryFn: () => api.getCatalogue(),
         staleTime: 0,
       })
       const total = quoteDraft(fresh, draft, cityId).total

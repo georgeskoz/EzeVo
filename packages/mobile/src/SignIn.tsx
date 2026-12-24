@@ -1,14 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { api, isDemo } from '../api'
-import { errorText } from '../data'
-import { useStrings } from '../store'
-import { Body, Button, Card, ErrorText, Field, Heading } from '.'
+import { api, isDemo } from './connect'
+import { errorText } from './data'
+import { useSharedStrings } from './language'
+import { Body, Button, Card, ErrorText, Field, Heading } from './ui'
 
 /** Email, then the code that was sent to it. */
 export function SignIn() {
-  const { t } = useStrings()
+  const t = useSharedStrings()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [problem, setProblem] = useState<string | null>(null)

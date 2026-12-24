@@ -5,11 +5,19 @@ import {
   formatMoney,
   settingValue,
 } from '@marketplace/core'
+import {
+  Body,
+  Button,
+  Check,
+  Choices,
+  Heading,
+  Screen,
+  useCatalogue,
+} from '@marketplace/mobile'
 import { Text, View } from 'react-native'
-import { useCatalogue, useQuote } from '../data'
+import { useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useDraft, usePreferences, useStrings } from '../store'
-import { Body, Button, Check, Choices, Heading, Screen } from '../ui'
 
 export function PriceSoFar() {
   const { lang, t } = useStrings()

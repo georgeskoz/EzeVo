@@ -1,8 +1,14 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "tasks": {
-    "build": { "outputs": ["dist/**"], "env": ["EXPO_PUBLIC_*", "VITE_*"] },
-    "test": {},
-    "typecheck": {}
+    // Does nothing itself: it makes a change in a shared package count as a change in every app.
+    "shared": { "dependsOn": ["^shared"] },
+    "build": {
+      "dependsOn": ["shared"],
+      "outputs": ["dist/**"],
+      "env": ["EXPO_PUBLIC_*", "VITE_*"]
+    },
+    "test": { "dependsOn": ["shared"] },
+    "typecheck": { "dependsOn": ["shared"] }
   }
 }

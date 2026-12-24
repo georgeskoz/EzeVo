@@ -15,6 +15,7 @@ export default defineConfig({
       command: 'npx vite preview ../apps/customer --port 4101 --strictPort',
       port: 4101,
     },
+    { command: 'npx vite preview ../apps/cleaner --port 4103 --strictPort', port: 4103 },
     { command: 'npx vite preview ../apps/admin --port 4102 --strictPort', port: 4102 },
   ],
 })

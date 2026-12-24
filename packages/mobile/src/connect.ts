@@ -5,16 +5,19 @@ import { sessionStorage } from './session-storage'
 
 export const isDemo = process.env.EXPO_PUBLIC_DEMO === '1'
 
-function connect(): Api {
+export let api: Api
+
+/** Called once, before anything is shown. */
+export function connect(role: 'customer' | 'cleaner') {
   if (process.env.EXPO_PUBLIC_DEMO === '1') {
-    return (require('@marketplace/core/demo') as typeof import('@marketplace/core/demo')).createDemoApi(
-      'customer',
-    )
+    const demo = require('@marketplace/core/demo') as typeof import('@marketplace/core/demo')
+    api = demo.createDemoApi(role)
+    return
   }
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL
   const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   if (!url || !key) throw new Error('Copy .env.example to .env and fill it in.')
-  return createSupabaseApi(
+  api = createSupabaseApi(
     createClient(url, key, {
       auth: {
         storage: Platform.OS === 'web' ? undefined : sessionStorage,
@@ -23,5 +26,3 @@ function connect(): Api {
     }),
   )
 }
-
-export const api = connect()

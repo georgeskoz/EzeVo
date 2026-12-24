@@ -1,12 +1,18 @@
 import {
+  type AdminUser,
+  type Booking,
   type BookingStatus,
+  type CancelReason,
   type Catalogue,
   formatDate,
   formatMoney,
   formatWindow,
+  type Problem,
 } from '@marketplace/core'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { api, errorText } from '../api'
+import { Files } from '../Files'
 
 const STATUS: Record<BookingStatus, string> = {
   requested: 'Looking for a cleaner',
@@ -20,8 +26,82 @@ const STATUS: Record<BookingStatus, string> = {
 }
 const TYPE = { standard: 'Standard', deep: 'Deep', move: 'Move-out' }
 
-export function Bookings({ catalogue }: { catalogue: Catalogue }) {
+const CANCELLED: Record<CancelReason, string> = {
+  customer: 'By the customer',
+  no_access: 'Cleaner could not get in',
+  cleaner_left: 'Cleaner left the home',
+}
+const PROBLEM: Record<Problem['kind'], string> = {
+  missed: 'Something was missed',
+  damage: 'Damage or missing item',
+  left: 'The cleaner left the home',
+}
+const when = new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short' })
+
+function Report(props: { booking: Booking; problem: Problem; cleaner: string; admin: AdminUser }) {
+  const { booking, problem, admin } = props
+  const queryClient = useQueryClient()
+  const [answer, setAnswer] = useState('')
+  const settle = useMutation({
+    mutationFn: () => api.resolveProblem(problem.id, answer),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['bookings'] }),
+  })
+  return (
+    <li className="flex flex-col gap-3 rounded-[14px] border border-line bg-white p-5">
+      <div>
+        <h3 className="text-lg font-semibold">{PROBLEM[problem.kind]}</h3>
+        <p className="text-sm text-muted">
+          {booking.reference}, {when.format(new Date(problem.created_at))}. Customer{' '}
+          {booking.contact_name}, {booking.contact_phone}. Cleaner {props.cleaner || 'unknown'}.
+        </p>
+      </div>
+      <p className="whitespace-pre-wrap">{problem.details}</p>
+      <Files bucket="booking-photos" paths={problem.photo_paths} label="Photo from the customer" />
+      <Files
+        bucket="job-photos"
+        paths={Object.values(booking.finish_photos)}
+        label="Photo of the finished work"
+      />
+      {admin.role === 'owner' && (
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault()
+            settle.mutate()
+          }}
+        >
+          <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
+            Your answer{problem.kind === 'left' ? '' : ', shown to the customer'}
+            <input
+              className="input font-normal"
+              value={answer}
+              maxLength={1000}
+              onChange={(e) => setAnswer(e.target.value)}
+            />
+          </label>
+          <button type="submit" className="button" disabled={!answer.trim() || settle.isPending}>
+            Settle
+          </button>
+        </form>
+      )}
+      {settle.error && (
+        <p role="alert" className="text-danger">
+          {errorText(settle.error)}
+        </p>
+      )}
+    </li>
+  )
+}
+
+export function Bookings({ catalogue, admin }: { catalogue: Catalogue; admin: AdminUser }) {
   const bookings = useQuery({ queryKey: ['bookings'], queryFn: api.getBookings })
+  const cleaners = useQuery({ queryKey: ['cleaner-summaries'], queryFn: api.getCleanerSummaries })
+  const cleanerName = (id: string | null) =>
+    cleaners.data?.find((c) => c.user_id === id)?.name ?? ''
+  const open = (bookings.data ?? []).flatMap((booking) =>
+    booking.problems.filter((p) => !p.resolved_at).map((problem) => ({ booking, problem })),
+  )
+  const unmatched = bookings.data?.filter((b) => b.status === 'no_match') ?? []
   return (
     <div className="flex max-w-6xl flex-col gap-6">
       <header>
@@ -29,6 +109,32 @@ export function Bookings({ catalogue }: { catalogue: Catalogue }) {
         <p className="mt-1 text-muted">The latest 200 requests, newest first.</p>
       </header>
       {bookings.error && <p role="alert">{errorText(bookings.error)}</p>}
+      {(open.length > 0 || unmatched.length > 0) && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">Waiting for a person</h2>
+          <ul className="flex flex-col gap-3">
+            {open.map(({ booking, problem }) => (
+              <Report
+                key={problem.id}
+                booking={booking}
+                problem={problem}
+                cleaner={cleanerName(booking.cleaner_id)}
+                admin={admin}
+              />
+            ))}
+            {unmatched.map((b) => (
+              <li key={b.id} className="rounded-[14px] border border-line bg-white p-5">
+                <h3 className="text-lg font-semibold">Nobody accepted {b.reference}</h3>
+                <p className="text-sm text-muted">
+                  {formatDate(b.visit_date, 'en')}, {formatWindow(b.window_start, 'en')},{' '}
+                  {b.postal_code}. The customer has been offered other times: {b.contact_name},{' '}
+                  {b.contact_phone}.
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {bookings.data?.length === 0 && <p className="text-muted">There are no bookings yet.</p>}
       {!!bookings.data?.length && (
         <div className="table-card">
@@ -68,6 +174,14 @@ export function Bookings({ catalogue }: { catalogue: Catalogue }) {
                   <td>{formatMoney(b.total_cents, 'en', true)}</td>
                   <td>
                     {STATUS[b.status]}
+                    {b.cleaner_id && (
+                      <span className="block text-sm text-muted">
+                        Cleaner: {cleanerName(b.cleaner_id)}
+                      </span>
+                    )}
+                    {b.cancel_reason && (
+                      <span className="block text-sm text-muted">{CANCELLED[b.cancel_reason]}</span>
+                    )}
                     {!!b.cancellation_fee_cents && (
                       <span className="block text-sm text-muted">
                         Fee owed: {formatMoney(b.cancellation_fee_cents, 'en')}

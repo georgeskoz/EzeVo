@@ -1,4 +1,147 @@
 {
+    "areas": [
+        {
+            "id": "gatineau",
+            "sort": 1,
+            "city_id": "gatineau",
+            "name_en": "Gatineau",
+            "name_fr": "Gatineau",
+            "prefixes": [
+                "J8",
+                "J9"
+            ]
+        },
+        {
+            "id": "montreal_central",
+            "sort": 1,
+            "city_id": "montreal",
+            "name_en": "Central",
+            "name_fr": "Centre",
+            "prefixes": [
+                "H2",
+                "H3",
+                "H5"
+            ]
+        },
+        {
+            "id": "montreal_east",
+            "sort": 2,
+            "city_id": "montreal",
+            "name_en": "East",
+            "name_fr": "Est",
+            "prefixes": [
+                "H1"
+            ]
+        },
+        {
+            "id": "montreal_west",
+            "sort": 3,
+            "city_id": "montreal",
+            "name_en": "West",
+            "name_fr": "Ouest",
+            "prefixes": [
+                "H4"
+            ]
+        },
+        {
+            "id": "montreal_west_island",
+            "sort": 4,
+            "city_id": "montreal",
+            "name_en": "West Island",
+            "name_fr": "Ouest-de-l’Île",
+            "prefixes": [
+                "H8",
+                "H9"
+            ]
+        },
+        {
+            "id": "ottawa_east",
+            "sort": 1,
+            "city_id": "ottawa",
+            "name_en": "Central and east",
+            "name_fr": "Centre et est",
+            "prefixes": [
+                "K1",
+                "K4A",
+                "K4C"
+            ]
+        },
+        {
+            "id": "ottawa_west",
+            "sort": 2,
+            "city_id": "ottawa",
+            "name_en": "West and south",
+            "name_fr": "Ouest et sud",
+            "prefixes": [
+                "K2",
+                "K4M",
+                "K4P"
+            ]
+        },
+        {
+            "id": "toronto_downtown",
+            "sort": 1,
+            "city_id": "toronto",
+            "name_en": "Downtown",
+            "name_fr": "Centre-ville",
+            "prefixes": [
+                "M5",
+                "M7"
+            ]
+        },
+        {
+            "id": "toronto_west",
+            "sort": 2,
+            "city_id": "toronto",
+            "name_en": "West end and Liberty Village",
+            "name_fr": "Ouest et Liberty Village",
+            "prefixes": [
+                "M6"
+            ]
+        },
+        {
+            "id": "toronto_east",
+            "sort": 3,
+            "city_id": "toronto",
+            "name_en": "East end and midtown",
+            "name_fr": "Est et Midtown",
+            "prefixes": [
+                "M4"
+            ]
+        },
+        {
+            "id": "toronto_north",
+            "sort": 4,
+            "city_id": "toronto",
+            "name_en": "North York",
+            "name_fr": "North York",
+            "prefixes": [
+                "M2",
+                "M3"
+            ]
+        },
+        {
+            "id": "toronto_etobicoke",
+            "sort": 5,
+            "city_id": "toronto",
+            "name_en": "Etobicoke",
+            "name_fr": "Etobicoke",
+            "prefixes": [
+                "M8",
+                "M9"
+            ]
+        },
+        {
+            "id": "toronto_scarborough",
+            "sort": 6,
+            "city_id": "toronto",
+            "name_en": "Scarborough",
+            "name_fr": "Scarborough",
+            "prefixes": [
+                "M1"
+            ]
+        }
+    ],
     "taxes": [
         {
             "code": "hst",

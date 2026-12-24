@@ -1,0 +1,105 @@
+import {
+  type Cleaner,
+  type CleanerDocument,
+  type DocumentKind,
+  type Lang,
+  type User,
+  isOpen,
+  serviceStatus,
+  today,
+} from '@marketplace/core'
+import {
+  LIVE,
+  api,
+  nameOf,
+  queryClient,
+  shared,
+  useCatalogue,
+  useLanguage,
+  useUser,
+} from '@marketplace/mobile'
+import { useQuery } from '@tanstack/react-query'
+import { strings } from './strings'
+
+const all = {
+  en: { ...shared.en, ...strings.en },
+  fr: { ...shared.fr, ...strings.fr },
+}
+
+export function useStrings() {
+  const lang = useLanguage((s) => s.lang)
+  return { lang, t: all[lang] }
+}
+
+/** The signed-in person's application, started the first time they sign in. */
+export function useCleanerQuery(user: User | null | undefined) {
+  const lang = useLanguage((s) => s.lang)
+  return useQuery({
+    queryKey: ['cleaner', user?.id],
+    queryFn: async () => {
+      const found = await api.getCleaner()
+      if (found) return found
+      await api.startApplication(lang)
+      const started = await api.getCleaner()
+      if (!started) throw new Error('The application did not start')
+      return started
+    },
+    enabled: !!user,
+    ...LIVE,
+    refetchInterval: (query) =>
+      query.state.data?.status === 'submitted' ? LIVE.refetchInterval : false,
+  })
+}
+
+export function useCleaner(): Cleaner | undefined {
+  return useCleanerQuery(useUser()).data
+}
+
+export const useOffersQuery = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['offers'],
+    queryFn: () => api.getOffers(),
+    enabled,
+    ...LIVE,
+  })
+
+export const useJobsQuery = (enabled = true) =>
+  useQuery({
+    queryKey: ['jobs'],
+    queryFn: () => api.getJobs(),
+    enabled,
+    ...LIVE,
+  })
+
+export const refreshCleaner = () => queryClient.invalidateQueries({ queryKey: ['cleaner'] })
+export const refreshWork = () =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['offers'] }),
+    queryClient.invalidateQueries({ queryKey: ['jobs'] }),
+  ])
+
+export const latest = (cleaner: Cleaner, kind: DocumentKind): CleanerDocument | undefined =>
+  cleaner.documents.find((d) => d.kind === kind)
+
+/** Uploaded, not refused, and not out of date. */
+export function isInPlace(cleaner: Cleaner, kind: DocumentKind): boolean {
+  const document = latest(cleaner, kind)
+  return (
+    !!document &&
+    document.status !== 'rejected' &&
+    (!document.expires_on || document.expires_on >= today())
+  )
+}
+
+export function useArea(areaId: string, lang: Lang): string {
+  const area = useCatalogue().areas.find((a) => a.id === areaId)
+  return area ? nameOf(area, lang) : ''
+}
+
+/** Cities where home cleaning is open now or announced. */
+export function useCities() {
+  const catalogue = useCatalogue()
+  return catalogue.cities
+    .map((city) => ({ ...city, status: serviceStatus(catalogue, 'home_cleaning', city.id) }))
+    .filter((city) => isOpen(city.status) || city.status === 'coming_soon')
+}

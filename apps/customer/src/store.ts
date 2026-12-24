@@ -4,38 +4,40 @@ import type {
   Extra,
   Frequency,
   HomeType,
-  Lang,
   Photo,
   WindowStart,
 } from '@marketplace/core'
 import { includedBathrooms } from '@marketplace/core'
+import { shared, useLanguage } from '@marketplace/mobile'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { randomUUID } from 'expo-crypto'
-import { getLocales } from 'expo-localization'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { strings } from './strings'
 
 interface Preferences {
-  lang: Lang
   cityId: string
-  set(values: Partial<Pick<Preferences, 'lang' | 'cityId'>>): void
+  setCity(cityId: string): void
 }
 
 export const usePreferences = create<Preferences>()(
   persist(
     (set) => ({
-      lang: getLocales()[0]?.languageCode === 'fr' ? 'fr' : 'en',
       cityId: 'toronto',
-      set: (values) => set(values),
+      setCity: (cityId) => set({ cityId }),
     }),
     { name: 'preferences', storage: createJSONStorage(() => AsyncStorage) },
   ),
 )
 
+const all = {
+  en: { ...shared.en, ...strings.en },
+  fr: { ...shared.fr, ...strings.fr },
+}
+
 export function useStrings() {
-  const lang = usePreferences((s) => s.lang)
-  return { lang, t: strings[lang] }
+  const lang = useLanguage((s) => s.lang)
+  return { lang, t: all[lang] }
 }
 
 export interface Draft {
@@ -56,6 +58,7 @@ export interface Draft {
   accessCode: string
   hasPets: boolean
   hasSupplies: boolean
+  photoConsent: boolean
   notes: string
   photos: Photo[]
   name: string
@@ -79,6 +82,7 @@ const emptyDraft = (): Draft => ({
   accessCode: '',
   hasPets: false,
   hasSupplies: false,
+  photoConsent: false,
   notes: '',
   photos: [],
   name: '',

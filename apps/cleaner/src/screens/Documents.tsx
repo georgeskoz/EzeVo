@@ -1,0 +1,105 @@
+import { type DocumentKind, type Photo, formatDate } from '@marketplace/core'
+import {
+  Body,
+  Button,
+  Card,
+  Check,
+  ErrorText,
+  Heading,
+  Loading,
+  Screen,
+  api,
+  errorText,
+  pickPhotos,
+} from '@marketplace/mobile'
+import { useMutation } from '@tanstack/react-query'
+import { randomUUID } from 'expo-crypto'
+import * as DocumentPicker from 'expo-document-picker'
+import { useState } from 'react'
+import { isInPlace, latest, refreshCleaner, useCleaner, useStrings } from '../data'
+import type { ScreenProps } from '../navigation'
+
+async function pickPdf(): Promise<Photo | undefined> {
+  const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf' })
+  const file = result.assets?.[0]
+  return file && { id: randomUUID(), uri: file.uri, mimeType: 'application/pdf' }
+}
+
+function DocumentCard({ kind }: { kind: DocumentKind }) {
+  const { lang, t } = useStrings()
+  const cleaner = useCleaner()
+  const [agreed, setAgreed] = useState(false)
+  const [tried, setTried] = useState(false)
+  const needsConsent = kind === 'record_check'
+  const add = useMutation({
+    mutationFn: async (pick: () => Promise<Photo | undefined>) => {
+      const file = await pick()
+      if (file) await api.addCleanerDocument(kind, file, agreed)
+    },
+    onSuccess: refreshCleaner,
+  })
+  if (!cleaner) return null
+  const document = latest(cleaner, kind)
+
+  function choose(pick: () => Promise<Photo | undefined>) {
+    setTried(true)
+    if (!needsConsent || agreed) add.mutate(pick)
+  }
+
+  return (
+    <Card>
+      <Heading>{t.documents[kind]}</Heading>
+      <Body muted>{t.documentHelp[kind]}</Body>
+      {document?.status === 'pending' && <Body>✓ {t.received}</Body>}
+      {document?.status === 'approved' && (
+        <Body>
+          ✓ {isInPlace(cleaner, kind) ? t.approved : t.expired}
+          {document.expires_on && `. ${t.validUntil(formatDate(document.expires_on, lang))}`}
+        </Body>
+      )}
+      {document?.status === 'rejected' && (
+        <ErrorText>{`${t.toFix}. ${t.reason(document.note ?? '')}`}</ErrorText>
+      )}
+      {needsConsent && (
+        <>
+          <Body muted>{t.recordNote}</Body>
+          <Check label={t.consent} checked={agreed} onChange={setAgreed} />
+        </>
+      )}
+      <ErrorText>
+        {(tried && needsConsent && !agreed && t.consentRequired) ||
+          (add.error && errorText(add.error, t))}
+      </ErrorText>
+      <Button
+        kind={document ? 'plain' : 'primary'}
+        label={document ? t.replacePhoto : t.choosePhoto}
+        busy={add.isPending}
+        onPress={() => choose(async () => (await pickPhotos(1))[0])}
+      />
+      {(kind === 'record_check' || kind === 'insurance') && (
+        <Button
+          kind="plain"
+          label={document ? t.replaceFile : t.chooseFile}
+          disabled={add.isPending}
+          onPress={() => choose(pickPdf)}
+        />
+      )}
+    </Card>
+  )
+}
+
+export function DocumentsScreen({ navigation, route }: ScreenProps<'Documents'>) {
+  const { t } = useStrings()
+  const { kinds } = route.params
+  if (!useCleaner()) return <Loading failed={false} onRetry={refreshCleaner} />
+  return (
+    <Screen
+      title={kinds.includes('id') ? t.steps.identity : t.documents[kinds[0] ?? 'id']}
+      onBack={navigation.goBack}
+    >
+      {kinds.map((kind) => (
+        <DocumentCard key={kind} kind={kind} />
+      ))}
+    </Screen>
+  )
+}

@@ -7,10 +7,12 @@ change it in `packages/core/src/brand.json` and in the two email subjects in
 | Folder | What it is |
 | --- | --- |
 | `apps/customer` | Customer app for iOS, Android and web (Expo, React Native, NativeWind) |
-| `apps/admin` | Admin website: prices and fees, services and cities, bookings |
+| `apps/cleaner` | Cleaner app: sign-up, job offers, and running a job |
+| `apps/admin` | Admin website: prices and fees, services and cities, bookings, cleaners |
 | `packages/core` | Shared types, prices, dates and server access |
+| `packages/mobile` | What the two apps share: look, sign-in, photos, shared wording |
 | `supabase` | Database, access rules, sign-in email and database tests |
-| `e2e` | Browser tests that drive both apps against the local database |
+| `e2e` | Browser tests that drive the three apps against the local database |
 | `preview` | Builds a clickable preview that needs no server |
 
 ## Run it
@@ -21,8 +23,10 @@ You need Node 22 and Docker.
 npm install
 npm run db:start          # prints the local address and publishable key
 cp apps/customer/.env.example apps/customer/.env
-cp apps/admin/.env.example apps/admin/.env   # put the key in both files
+cp apps/cleaner/.env.example apps/cleaner/.env
+cp apps/admin/.env.example apps/admin/.env   # put the key in all three files
 npm run customer          # customer app in a browser
+npm run cleaner           # cleaner app in a browser
 npm run admin             # admin website
 ```
 
@@ -57,10 +61,20 @@ npm run db:reset && npm run build && npm run e2e
 - A service can open in a city only when `categories.ready` is true. A migration sets that once
   the service is finished.
 
+## How jobs work
+
+- A booking is offered to up to five approved cleaners who work in that area at that hour, are
+  free, and are insured on the day. The first to accept gets it. `private.check_requests()` runs
+  every minute: it fills empty places, and after two hours tells the customer nobody was free.
+- Cleaners read jobs only through `get_offers()` and `get_jobs()`. Those decide what is shown:
+  no address before accepting, and door codes only on the day.
+- Identity documents and record checks are in the private `cleaner-documents` folder. Only the
+  cleaner, the owner, and admins with `can_review_cleaners` can open them.
+- Every approval, refusal and pause is made by a person and needs a reason, except an approval.
+
 ## Not built yet
 
-- Payments, on purpose: they wait for a payments lawyer's answer. A late-cancellation fee is
-  recorded on the booking and never charged.
-- The cleaner app, offering jobs to cleaners, and the 2-hour "nobody accepted" step.
+- Payments. A cleaner's pay and any late-cancellation fee are recorded, never charged or paid.
 - Booking the later visits of a repeat clean. The first visit and the discount are stored.
-- Booking emails and push notifications. Only sign-in codes are sent.
+- Booking emails, push notifications and live location. Open apps check for news every 15 seconds.
+- Ratings and reviews, chat, and deleting old identity documents automatically.

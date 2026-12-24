@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { api, errorText } from './api'
 import { Bookings } from './pages/Bookings'
+import { Cleaners } from './pages/Cleaners'
 import { Prices } from './pages/Prices'
 import { Services } from './pages/Services'
 import { SignIn } from './pages/SignIn'
@@ -11,6 +12,7 @@ const PAGES = {
   prices: 'Prices and fees',
   services: 'Services and cities',
   bookings: 'Bookings',
+  cleaners: 'Cleaners',
 }
 type Page = keyof typeof PAGES
 
@@ -115,7 +117,8 @@ export function App() {
           <Prices catalogue={catalogue.data} admin={admin.data} onUnsaved={setUnsaved} />
         </div>
         {page === 'services' && <Services catalogue={catalogue.data} admin={admin.data} />}
-        {page === 'bookings' && <Bookings catalogue={catalogue.data} />}
+        {page === 'bookings' && <Bookings catalogue={catalogue.data} admin={admin.data} />}
+        {page === 'cleaners' && <Cleaners catalogue={catalogue.data} admin={admin.data} />}
       </main>
     </div>
   )

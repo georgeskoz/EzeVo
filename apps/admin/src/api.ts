@@ -24,6 +24,11 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
     'Someone else changed one of these settings after you opened this page. Nothing was saved. Undo your changes to load the latest values.',
   value_out_of_range: 'One of the values is not allowed. Nothing was saved.',
   cleaner_share_above_fee: 'The cleaner’s part cannot be higher than the fee. Nothing was saved.',
+  expiry_required: 'Enter the date the insurance ends. It must be in the future.',
+  reason_required: 'Write a reason. The person will read it.',
+  checks_incomplete:
+    'Approve all five documents, call both references and hold the video call first.',
+  job_changed: 'Someone else has just changed this. Reload the page to see the latest.',
   service_not_ready: 'This service is not built yet, so it cannot be opened.',
 }
 

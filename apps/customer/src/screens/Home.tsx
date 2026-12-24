@@ -1,13 +1,20 @@
 import { APP_NAME, isOpen, serviceStatus, settingValue } from '@marketplace/core'
-import { Pressable, Text, View } from 'react-native'
-import { nameOf, useCatalogue } from '../data'
+import {
+  Button,
+  Choices,
+  Heading,
+  LanguageSwitch,
+  Screen,
+  nameOf,
+  useCatalogue,
+} from '@marketplace/mobile'
+import { Text, View } from 'react-native'
 import type { ScreenProps } from '../navigation'
 import { usePreferences, useStrings } from '../store'
-import { Button, Choices, Heading, Screen } from '../ui'
 
 export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const { lang, t } = useStrings()
-  const { cityId, set } = usePreferences()
+  const { cityId, setCity } = usePreferences()
   const catalogue = useCatalogue()
   const city = catalogue.cities.find((c) => c.id === cityId)
   const cityName = city ? nameOf(city, lang) : ''
@@ -24,23 +31,14 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     >
       <View className="flex-row items-center justify-between">
         <Text className="font-display text-2xl text-brand">{APP_NAME}</Text>
-        <Pressable
-          role="button"
-          aria-label={lang === 'fr' ? 'English' : 'Français'}
-          onPress={() => set({ lang: lang === 'fr' ? 'en' : 'fr' })}
-          className="min-h-[44px] justify-center rounded-lg px-2"
-        >
-          <Text className="font-semibold text-base text-brand">
-            {lang === 'fr' ? 'English' : 'Français'}
-          </Text>
-        </Pressable>
+        <LanguageSwitch />
       </View>
 
       <Choices
         label={t.yourCity}
         columns={2}
         value={cityId}
-        onChange={(id) => set({ cityId: id })}
+        onChange={setCity}
         options={catalogue.cities.map((c) => ({
           value: c.id,
           label: nameOf(c, lang),

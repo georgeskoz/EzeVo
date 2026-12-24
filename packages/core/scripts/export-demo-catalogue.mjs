@@ -9,6 +9,7 @@ const sql = `select jsonb_pretty(jsonb_build_object(
   'categories', (select jsonb_agg(t order by sort) from categories t),
   'categoryCities', (select jsonb_agg(t order by category_id, city_id) from category_cities t),
   'postalPrefixes', (select jsonb_agg(t order by prefix) from postal_prefixes t),
+  'areas', (select jsonb_agg(t order by city_id, sort) from service_areas t),
   'settings', (select jsonb_agg(jsonb_build_object('key', key, 'city_id', city_id, 'value', value)
     order by key, city_id) from settings)))`
 const url = process.env.DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'

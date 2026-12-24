@@ -2,20 +2,14 @@ import {
   type AccessMethod,
   type BookingStatus,
   type CleanType,
-  type ErrorCode,
-  type Extra,
+  type DocumentKind,
   type Frequency,
-  type HomeType,
   type Lang,
   formatPercent,
 } from '@marketplace/core'
+import { shared } from '@marketplace/mobile'
 
 const en = {
-  back: 'Back',
-  loading: 'Loading',
-  loadFailed: 'We could not load this. Check your connection.',
-  retry: 'Try again',
-
   yourCity: 'Your city',
   heroTitle: 'Get your home cleaned',
   heroText: (hours: number) =>
@@ -29,10 +23,8 @@ const en = {
 
   yourClean: 'Your clean',
   bedrooms: 'Bedrooms',
-  bedroomOptions: ['Studio or 1', '2', '3', '4'],
   bathrooms: 'Bathrooms',
   typeOfClean: 'Type of clean',
-  types: { standard: 'Standard', deep: 'Deep', move: 'Move-out' } as Record<CleanType, string>,
   included: 'What is included',
   includes: {
     standard: 'Floors, dusting, kitchen surfaces, bathrooms and bins.',
@@ -40,16 +32,9 @@ const en = {
     move: 'Everything in deep, plus walls spot-cleaned, vents and behind appliances.',
   } as Record<CleanType, string>,
   extrasTitle: 'Extras',
-  extras: {
-    oven: 'Inside oven',
-    fridge: 'Inside fridge',
-    cabinets: 'Inside cabinets',
-    windows: 'Interior windows',
-  } as Record<Extra, string>,
   notIncluded:
     'We never do exterior windows, mould, pests, hazardous waste, heavy lifting or work above a small step stool.',
   beforeTax: 'Before tax',
-  about: (time: string) => `About ${time}`,
   chooseTime: 'Choose a time',
 
   timeAndAccess: 'Time and access',
@@ -61,18 +46,11 @@ const en = {
   postalSoon: (city: string) => `This is in ${city}, where cleaning is not open yet.`,
   postalMoved: (city: string) => `Prices are now for ${city}.`,
   homeType: 'Home type',
-  homeTypes: { condo: 'Condo', apartment: 'Apartment', house: 'House' } as Record<HomeType, string>,
   date: 'Date',
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
   arrivalWindow: 'Arrival window',
   howOften: 'How often',
-  frequencies: {
-    once: 'Just once',
-    weekly: 'Every week',
-    biweekly: 'Every 2 weeks',
-    monthly: 'Every month',
-  } as Record<Frequency, string>,
   repeatOffer: (percent: number) => `${formatPercent(percent, 'en')} off from visit 2`,
   access: 'How will the cleaner get in?',
   accessMethods: {
@@ -88,21 +66,13 @@ const en = {
   notes: 'Parking or anything else',
   photos: 'Photos of the home',
   photosHelp: 'A move-out clean needs at least one photo. You can add up to 6.',
-  addPhotos: 'Add photos',
-  removePhoto: (n: number) => `Remove photo ${n}`,
-  photo: (n: number) => `Photo ${n}`,
   name: 'Your name',
   phone: 'Phone number',
   phoneHelp: 'So your cleaner can reach you on the day.',
-  required: 'Please fill this in.',
-  phoneInvalid: 'Enter a 10-digit phone number.',
   dateRequired: 'Choose a date.',
   photoRequired: 'Add at least one photo.',
   review: 'Review booking',
 
-  summary: (type: CleanType, bedrooms: number, bathrooms: number) =>
-    `${en.types[type]} clean, ${bedrooms === 1 ? 'studio or 1 bedroom' : `${bedrooms} bedrooms`}, ${bathrooms} ${bathrooms === 1 ? 'bathroom' : 'bathrooms'}`,
-  arriving: (date: string, window: string) => `${date}, arriving ${window}`,
   lines: {
     base: 'Standard clean',
     type_deep: 'Deep clean',
@@ -112,10 +82,11 @@ const en = {
     extra_fridge: 'Inside fridge',
     extra_cabinets: 'Inside cabinets',
     extra_windows: 'Interior windows',
+    adjustment: 'Added at your home, approved by you',
   } as Record<string, string>,
   total: 'Total',
   fromVisit2: (frequency: Frequency, total: string) =>
-    `${en.frequencies[frequency]}, ${total} from visit 2`,
+    `${shared.en.frequencies[frequency]}, ${total} from visit 2`,
   plansChange: 'If plans change',
   cancelRule: (hours: number, fee: string, share: string) =>
     `Cancel free until ${hours} hours before, or within 5 minutes of booking. After that it costs ${fee}, and ${share} of it goes to the cleaner.`,
@@ -126,18 +97,7 @@ const en = {
   priceChanged: (total: string) =>
     `Our price changed while you were booking. The total is now ${total}. Request again if you agree.`,
 
-  signIn: 'Confirm your email',
   signInFirst: 'Last step: confirm your email above, then send your request.',
-  signInText: 'We send a 6-digit code. There is no password to remember.',
-  email: 'Email',
-  emailInvalid: 'Enter a valid email address.',
-  sendCode: 'Send the code',
-  code: '6-digit code',
-  codeSent: (email: string) => `Enter the code we sent to ${email}.`,
-  confirm: 'Confirm',
-  otherEmail: 'Use another email',
-  signOut: 'Sign out',
-  signedInAs: (email: string) => `Signed in as ${email}`,
 
   noBookings: 'You have no bookings yet.',
   signInForBookings: 'Sign in to see your bookings.',
@@ -162,31 +122,52 @@ const en = {
   cancelledFree: 'Cancelled free of charge.',
   cancelledFee: (fee: string) => `Late-cancellation fee: ${fee}.`,
 
-  demoCode: 'Preview: no email is sent. Type any 6 digits.',
+  photoConsent: 'The cleaner may take a photo of the finished kitchen and bathroom',
 
-  errors: {
-    network: 'We could not reach the server. Check your connection and try again.',
-    unknown: 'Something went wrong. Please try again.',
-    wrong_code: 'That code is wrong or has expired.',
-    too_many_requests: 'Too many tries. Wait a minute, then try again.',
-    not_allowed: 'Please sign in again.',
-    service_not_open: 'Home cleaning is not open in this city right now.',
-    postal_code_not_served: 'We do not serve this area yet.',
-    date_not_available: 'That date is no longer available. Go back and choose another.',
-    photo_missing: 'A photo did not upload. Please try again.',
-    cannot_cancel: 'This booking can no longer be cancelled here.',
-    fee_changed: 'The cancellation cost has just changed. Please check it again.',
-  } as Partial<Record<ErrorCode, string>>,
+  noMatchText: 'Nobody could come at the time you asked for. You pay nothing.',
+  tryAnotherTime: 'Try another time',
+  samePrice: 'Your price stays the same.',
+  askAgain: 'Ask cleaners again',
+  noAccessText: 'The cleaner waited but could not get in.',
+  cleanerLeftText: 'The cleaner had to leave. A person on our team will contact you.',
+
+  yourCleaner: 'Your cleaner',
+  speaks: (languages: string) => `Speaks ${languages}`,
+  call: (name: string) => `Call ${name}`,
+  checked: 'What we checked',
+  checks: {
+    id: 'Identity document',
+    record_check: 'Criminal record check',
+    insurance: 'Insurance, valid on your date',
+  } as Partial<Record<DocumentKind, string>>,
+
+  newPrice: 'Your cleaner asks for a new price',
+  newPriceText: (extra: string) =>
+    `They ask to add ${extra} before tax. Work starts only after you answer.`,
+  approvePrice: 'Approve the new price',
+  declinePrice: 'Keep the original price',
+  priceDeclined: 'You kept the original price. You and your cleaner can agree on what to leave out.',
+
+  progress: (done: number, all: number) => `${done} of ${all} tasks done`,
+
+  howDidItGo: 'How did it go?',
+  reviewWindow: 'Tell us within 24 hours if something was missed.',
+  finishPhoto: { kitchen: 'Finished kitchen', bathroom: 'Finished bathroom' },
+  allGood: 'Everything looks good',
+  confirmed: 'You confirmed that everything looks good. Thank you.',
+  somethingMissed: 'Something was missed',
+  somethingDamaged: 'Something is damaged or missing',
+  tellUs: 'Tell us what happened',
+  missedHelp: 'We can arrange a free return visit within 7 days.',
+  damageHelp: 'You can report damage or theft for 7 days. Photos help.',
+  sendReport: 'Send the report',
+  reportSent: 'We received your report. A person will answer within 2 business days.',
+  reportAnswer: (text: string) => `Our answer: ${text}`,
 }
 
 export type Strings = typeof en
 
 const fr: Strings = {
-  back: 'Retour',
-  loading: 'Chargement',
-  loadFailed: 'Impossible de charger la page. Vérifiez votre connexion.',
-  retry: 'Réessayer',
-
   yourCity: 'Votre ville',
   heroTitle: 'Faites nettoyer votre logement',
   heroText: (hours) =>
@@ -200,10 +181,8 @@ const fr: Strings = {
 
   yourClean: 'Votre ménage',
   bedrooms: 'Taille du logement',
-  bedroomOptions: ['3½ ou moins', '4½', '5½', '4 ch.'],
   bathrooms: 'Salles de bain',
   typeOfClean: 'Type de ménage',
-  types: { standard: 'Régulier', deep: 'Grand', move: 'Départ' },
   included: 'Ce qui est inclus',
   includes: {
     standard: 'Planchers, époussetage, surfaces de cuisine, salles de bain et poubelles.',
@@ -211,16 +190,9 @@ const fr: Strings = {
     move: 'Le grand ménage, plus les taches sur les murs, les bouches d’air et l’arrière des électroménagers.',
   },
   extrasTitle: 'Options',
-  extras: {
-    oven: 'Intérieur du four',
-    fridge: 'Intérieur du frigo',
-    cabinets: 'Intérieur des armoires',
-    windows: 'Fenêtres (intérieur)',
-  },
   notIncluded:
     'Jamais inclus : fenêtres extérieures, moisissures, insectes et rongeurs, matières dangereuses, objets lourds et travaux plus hauts qu’un petit escabeau.',
   beforeTax: 'Avant taxes',
-  about: (time) => `Environ ${time}`,
   chooseTime: 'Choisir l’heure',
 
   timeAndAccess: 'Heure et accès',
@@ -232,18 +204,11 @@ const fr: Strings = {
   postalSoon: (city) => `Cette adresse est à ${city}, où le ménage n’est pas encore offert.`,
   postalMoved: (city) => `Les prix sont maintenant ceux de ${city}.`,
   homeType: 'Type de logement',
-  homeTypes: { condo: 'Condo', apartment: 'Appartement', house: 'Maison' },
   date: 'Date',
   previousMonth: 'Mois précédent',
   nextMonth: 'Mois suivant',
   arrivalWindow: 'Heure d’arrivée',
   howOften: 'Fréquence',
-  frequencies: {
-    once: 'Une seule fois',
-    weekly: 'Chaque semaine',
-    biweekly: 'Toutes les 2 semaines',
-    monthly: 'Chaque mois',
-  },
   repeatOffer: (percent) => `${formatPercent(percent, 'fr')} de rabais dès la 2e visite`,
   access: 'Comment entrer chez vous?',
   accessMethods: {
@@ -259,24 +224,13 @@ const fr: Strings = {
   notes: 'Stationnement ou autre précision',
   photos: 'Photos du logement',
   photosHelp: 'Un ménage de départ demande au moins une photo. Vous pouvez en ajouter 6.',
-  addPhotos: 'Ajouter des photos',
-  removePhoto: (n) => `Retirer la photo ${n}`,
-  photo: (n) => `Photo ${n}`,
   name: 'Votre nom',
   phone: 'Numéro de téléphone',
   phoneHelp: 'Pour vous joindre le jour du ménage.',
-  required: 'Veuillez remplir ce champ.',
-  phoneInvalid: 'Entrez un numéro de téléphone à 10 chiffres.',
   dateRequired: 'Choisissez une date.',
   photoRequired: 'Ajoutez au moins une photo.',
   review: 'Vérifier la réservation',
 
-  summary: (type, bedrooms, bathrooms) => {
-    const kind = { standard: 'Ménage régulier', deep: 'Grand ménage', move: 'Ménage de départ' }
-    const size = ['3½ ou moins', '4½', '5½', '4 chambres'][bedrooms - 1]
-    return `${kind[type]}, ${size}, ${bathrooms} ${bathrooms === 1 ? 'salle' : 'salles'} de bain`
-  },
-  arriving: (date, window) => `${date}, arrivée de ${window}`,
   lines: {
     base: 'Ménage régulier',
     type_deep: 'Grand ménage',
@@ -286,9 +240,10 @@ const fr: Strings = {
     extra_fridge: 'Intérieur du frigo',
     extra_cabinets: 'Intérieur des armoires',
     extra_windows: 'Fenêtres (intérieur)',
+    adjustment: 'Ajout sur place, approuvé par vous',
   },
   total: 'Total',
-  fromVisit2: (frequency, total) => `${fr.frequencies[frequency]}, ${total} dès la 2e visite`,
+  fromVisit2: (frequency, total) => `${shared.fr.frequencies[frequency]}, ${total} dès la 2e visite`,
   plansChange: 'Si vos plans changent',
   cancelRule: (hours, fee, share) =>
     `Annulation gratuite jusqu’à ${hours} heures avant, ou dans les 5 minutes suivant la réservation. Ensuite, elle coûte ${fee}, dont ${share} vont à la personne qui fait le ménage.`,
@@ -300,18 +255,7 @@ const fr: Strings = {
   priceChanged: (total) =>
     `Notre prix a changé pendant votre réservation. Le total est maintenant de ${total}. Faites la demande de nouveau si vous êtes d’accord.`,
 
-  signIn: 'Confirmez votre courriel',
   signInFirst: 'Dernière étape : confirmez votre courriel ci-dessus, puis envoyez votre demande.',
-  signInText: 'Nous envoyons un code à 6 chiffres. Aucun mot de passe à retenir.',
-  email: 'Courriel',
-  emailInvalid: 'Entrez une adresse courriel valide.',
-  sendCode: 'Envoyer le code',
-  code: 'Code à 6 chiffres',
-  codeSent: (email) => `Entrez le code envoyé à ${email}.`,
-  confirm: 'Confirmer',
-  otherEmail: 'Utiliser un autre courriel',
-  signOut: 'Se déconnecter',
-  signedInAs: (email) => `Session ouverte : ${email}`,
 
   noBookings: 'Vous n’avez pas encore de réservation.',
   signInForBookings: 'Connectez-vous pour voir vos réservations.',
@@ -336,21 +280,50 @@ const fr: Strings = {
   cancelledFree: 'Annulée sans frais.',
   cancelledFee: (fee) => `Frais d’annulation tardive : ${fee}.`,
 
-  demoCode: 'Aperçu : aucun courriel n’est envoyé. Tapez 6 chiffres au choix.',
+  photoConsent:
+    'La cuisine et la salle de bain peuvent être prises en photo une fois le ménage terminé',
 
-  errors: {
-    network: 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.',
-    unknown: 'Une erreur est survenue. Veuillez réessayer.',
-    wrong_code: 'Ce code est erroné ou expiré.',
-    too_many_requests: 'Trop d’essais. Attendez une minute, puis réessayez.',
-    not_allowed: 'Veuillez vous reconnecter.',
-    service_not_open: 'Le ménage à domicile n’est pas offert dans cette ville en ce moment.',
-    postal_code_not_served: 'Nous ne desservons pas encore ce secteur.',
-    date_not_available: 'Cette date n’est plus disponible. Revenez en arrière et choisissez-en une autre.',
-    photo_missing: 'Une photo n’a pas été envoyée. Veuillez réessayer.',
-    cannot_cancel: 'Cette réservation ne peut plus être annulée ici.',
-    fee_changed: 'Le coût d’annulation vient de changer. Veuillez le vérifier de nouveau.',
+  noMatchText: 'Personne ne pouvait venir au moment demandé. Vous ne payez rien.',
+  tryAnotherTime: 'Essayer un autre moment',
+  samePrice: 'Votre prix reste le même.',
+  askAgain: 'Relancer la recherche',
+  noAccessText: 'Quelqu’un est venu et a attendu, mais n’a pas pu entrer.',
+  cleanerLeftText:
+    'La personne a dû quitter votre logement. Un membre de notre équipe vous contactera.',
+
+  yourCleaner: 'Qui fait votre ménage',
+  speaks: (languages) => `Langues : ${languages}`,
+  call: (name) => `Appeler ${name}`,
+  checked: 'Ce que nous avons vérifié',
+  checks: {
+    id: 'Pièce d’identité',
+    record_check: 'Vérification du casier judiciaire',
+    insurance: 'Assurance, valide à votre date',
   },
+
+  newPrice: 'On vous propose un nouveau prix',
+  newPriceText: (extra) =>
+    `On vous demande d’ajouter ${extra} avant taxes. Le ménage commence seulement après votre réponse.`,
+  approvePrice: 'Approuver le nouveau prix',
+  declinePrice: 'Garder le prix de départ',
+  priceDeclined:
+    'Vous avez gardé le prix de départ. Entendez-vous sur place sur ce qui sera laissé de côté.',
+
+  progress: (done, all) => `${done} tâches sur ${all} terminées`,
+
+  howDidItGo: 'Comment ça s’est passé?',
+  reviewWindow: 'Dites-nous dans les 24 heures si quelque chose a été oublié.',
+  finishPhoto: { kitchen: 'Cuisine terminée', bathroom: 'Salle de bain terminée' },
+  allGood: 'Tout est beau',
+  confirmed: 'Vous avez confirmé que tout est beau. Merci.',
+  somethingMissed: 'Quelque chose a été oublié',
+  somethingDamaged: 'Un objet est brisé ou manquant',
+  tellUs: 'Dites-nous ce qui s’est passé',
+  missedHelp: 'Nous pouvons organiser une visite de retour gratuite dans les 7 jours.',
+  damageHelp: 'Vous avez 7 jours pour signaler un bris ou un vol. Les photos aident.',
+  sendReport: 'Envoyer le signalement',
+  reportSent: 'Nous avons reçu votre signalement. Une personne vous répondra d’ici 2 jours ouvrables.',
+  reportAnswer: (text) => `Notre réponse : ${text}`,
 }
 
 export const strings: Record<Lang, Strings> = { en, fr }
