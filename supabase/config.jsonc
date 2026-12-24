@@ -509,6 +509,11 @@
 
   "functions": {
     // Called by the database with its own key, not by signed-in people.
-    "send-messages": { "verify_jwt": false }
+    "send-messages": { "verify_jwt": false },
+    "run-payments": { "verify_jwt": false },
+    // Checks the signed-in person itself, because Stripe also sends people back through it.
+    "pay": { "verify_jwt": false },
+    // Checks Stripe's signature.
+    "stripe-webhook": { "verify_jwt": false }
   }
 }

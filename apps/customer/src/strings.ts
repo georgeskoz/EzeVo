@@ -154,6 +154,28 @@ const en = {
   stopRepeatConfirm: 'Yes, stop them',
   cancelOneVisit: 'This cancels one visit, and we book the next one. To end them all, also stop the repeat visits.',
 
+  card: 'Payment card',
+  cardHelp: (hours: number) =>
+    `Nothing is charged now. The price is held ${hours} hours before the visit, and taken when it is finished.`,
+  addCard: 'Add a card',
+  changeCard: 'Use another card',
+  cardEnds: (brand: string, last4: string) => `${brand} ending in ${last4}`,
+  cardFirst: 'Add a card above, then send your request.',
+  cardRefused: 'Your card was refused',
+  cardRefusedText: 'Add another card so this visit can go ahead. We try it within a minute.',
+  payment: 'Payment',
+  paymentHeld: (amount: string) => `${amount} is held on your card.`,
+  paymentPaid: (amount: string) => `${amount} paid.`,
+  paymentRefunded: (amount: string) => `${amount} refunded.`,
+  paymentLater: (hours: number) => `Your card is held ${hours} hours before the visit.`,
+  paymentSoon: 'The payment is going through.',
+  tipTitle: (name: string) => `Leave a tip for ${name}`,
+  tipHelp: 'All of it goes to them.',
+  tipSend: (amount: string) => `Send a ${amount} tip`,
+  tipSent: (amount: string) => `You left a ${amount} tip. Thank you.`,
+  tipFailed: 'Your card was refused for the tip.',
+  paymentFailedText: 'Your card did not work, so the visit could not go ahead.',
+
   rateCleaner: 'Rate your cleaner',
   cleanerReview: 'What your cleaner wrote',
 
@@ -331,6 +353,29 @@ const fr: Strings = {
   stopRepeatConfirm: 'Oui, les arrêter',
   cancelOneVisit:
     'Ceci annule une visite, et nous réservons la suivante. Pour tout arrêter, arrêtez aussi les visites régulières.',
+
+  card: 'Carte de paiement',
+  cardHelp: (hours) =>
+    `Rien n’est débité maintenant. Le prix est réservé ${hours} heures avant la visite et débité à la fin.`,
+  addCard: 'Ajouter une carte',
+  changeCard: 'Utiliser une autre carte',
+  cardEnds: (brand, last4) => `${brand} se terminant par ${last4}`,
+  cardFirst: 'Ajoutez une carte ci-dessus, puis envoyez votre demande.',
+  cardRefused: 'Votre carte a été refusée',
+  cardRefusedText:
+    'Ajoutez une autre carte pour que la visite ait lieu. Nous l’essayons dans la minute.',
+  payment: 'Paiement',
+  paymentHeld: (amount) => `${amount} sont réservés sur votre carte.`,
+  paymentPaid: (amount) => `${amount} payés.`,
+  paymentRefunded: (amount) => `${amount} remboursés.`,
+  paymentLater: (hours) => `Le montant est réservé sur votre carte ${hours} heures avant la visite.`,
+  paymentSoon: 'Le paiement est en cours.',
+  tipTitle: (name) => `Laisser un pourboire à ${name}`,
+  tipHelp: 'Le montant lui revient en entier.',
+  tipSend: (amount) => `Envoyer un pourboire de ${amount}`,
+  tipSent: (amount) => `Vous avez laissé un pourboire de ${amount}. Merci.`,
+  tipFailed: 'Votre carte a été refusée pour le pourboire.',
+  paymentFailedText: 'Votre carte n’a pas fonctionné et la visite n’a pas pu avoir lieu.',
 
   rateCleaner: 'Évaluez le ménage',
   cleanerReview: 'L’avis de la personne venue chez vous',

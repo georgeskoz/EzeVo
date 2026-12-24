@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { api, errorText } from './api'
 import { Bookings } from './pages/Bookings'
 import { Cleaners } from './pages/Cleaners'
+import { Payments } from './pages/Payments'
 import { Prices } from './pages/Prices'
 import { Reviews } from './pages/Reviews'
 import { Services } from './pages/Services'
@@ -15,6 +16,7 @@ const PAGES = {
   bookings: 'Bookings',
   cleaners: 'Cleaners',
   reviews: 'Reviews',
+  payments: 'Payments',
 }
 type Page = keyof typeof PAGES
 
@@ -121,6 +123,9 @@ export function App() {
         {page === 'services' && <Services catalogue={catalogue.data} admin={admin.data} />}
         {page === 'bookings' && <Bookings catalogue={catalogue.data} admin={admin.data} />}
         {page === 'cleaners' && <Cleaners catalogue={catalogue.data} admin={admin.data} />}
+        {page === 'payments' && (
+          <Payments mode={catalogue.data.paymentMode} admin={admin.data} />
+        )}
         {page === 'reviews' && <Reviews admin={admin.data} />}
       </main>
     </div>

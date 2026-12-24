@@ -1,4 +1,5 @@
 import type {
+  AdminPayment,
   AdminReview,
   AdminUser,
   ApplicationWarning,
@@ -14,12 +15,16 @@ import type {
   DocumentKind,
   HistoryEntry,
   Job,
+  JobPayment,
   Lang,
   MyCleaner,
   Offer,
+  PaymentMode,
+  PayoutStatus,
   Position,
   Rating,
   Review,
+  SavedCard,
   ServiceStatus,
   SettingChange,
   Task,
@@ -67,6 +72,8 @@ export const DATABASE_ERRORS = [
   'reason_required',
   'checks_incomplete',
   'chat_closed',
+  'card_needed',
+  'payment_waiting',
 ] as const
 
 export type ErrorCode =
@@ -123,6 +130,13 @@ export interface Api {
   /** Where the cleaner is, while they are on the way and share it. */
   getPosition(bookingId: string): Promise<Position | null>
 
+  getMyCard(): Promise<SavedCard | null>
+  /** The address of a Stripe page for typing a card. `back` is where it returns to. */
+  cardPage(language: Lang, back: string): Promise<string>
+  /** Asks Stripe whether the card was saved. */
+  checkCard(): Promise<void>
+  addTip(bookingId: string, cents: number): Promise<void>
+
   // Both sides of a booking
   getReviews(bookingId: string): Promise<BookingReviews>
   leaveReview(bookingId: string, rating: number, comment: string): Promise<void>
@@ -154,6 +168,13 @@ export interface Api {
   sharePosition(bookingId: string, latitude: number, longitude: number): Promise<void>
   stopSharingPosition(bookingId: string): Promise<void>
 
+  getPayoutStatus(): Promise<PayoutStatus>
+  /** Stripe's page for bank details, or for the cleaner's payouts once those are in. */
+  payoutPage(back: string): Promise<string>
+  checkPayouts(): Promise<void>
+  /** By booking. Only bookings made while payments are on. */
+  getJobPayments(): Promise<Record<string, JobPayment>>
+
   getAdmin(): Promise<AdminUser | null>
   saveSettings(categoryId: string, changes: SettingChange[]): Promise<void>
   setServiceStatus(categoryId: string, cityId: string, status: ServiceStatus): Promise<void>
@@ -173,6 +194,9 @@ export interface Api {
     note: string,
   ): Promise<void>
   resolveProblem(problemId: string, resolution: string): Promise<void>
+  getPayments(): Promise<AdminPayment[]>
+  refundPayment(paymentId: string, cents: number, reason: string): Promise<void>
+  setPaymentMode(mode: PaymentMode): Promise<void>
   /** Signs that an applicant may already have, or have had, an account. */
   getApplicationWarnings(cleanerId: string): Promise<ApplicationWarning[]>
   getAllReviews(): Promise<AdminReview[]>

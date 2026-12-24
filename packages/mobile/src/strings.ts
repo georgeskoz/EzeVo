@@ -77,6 +77,8 @@ const en = {
   arriving: (date: string, window: string) => `${date}, arriving ${window}`,
   about: (time: string) => `About ${time}`,
 
+  testPayments: 'Test payments. No real card is charged.',
+
   messages: 'Messages',
   messagesWaiting: (n: number) => `Messages (${n} new)`,
   noMessages: 'Write here instead of sharing your phone number.',
@@ -121,6 +123,9 @@ const en = {
     wait_longer: 'Please wait 20 minutes from your arrival or the start of the window, and call the customer.',
     too_late: 'The time for this has passed. Write to us and we will still look at it.',
     chat_closed: 'This conversation is closed.',
+    card_needed: 'Add a card first.',
+    payment_waiting:
+      'The customer’s card has not gone through yet. We asked them for another one. Please wait.',
   } as Partial<Record<ErrorCode, string>>,
 }
 
@@ -196,6 +201,8 @@ const fr: SharedStrings = {
   arriving: (date, window) => `${date}, arrivée de ${window}`,
   about: (time) => `Environ ${time}`,
 
+  testPayments: 'Paiements d’essai. Aucune vraie carte n’est débitée.',
+
   messages: 'Messages',
   messagesWaiting: (n) => `Messages (${n} ${n === 1 ? 'nouveau' : 'nouveaux'})`,
   noMessages: 'Écrivez ici plutôt que de donner votre numéro.',
@@ -241,6 +248,9 @@ const fr: SharedStrings = {
       'Attendez 20 minutes après votre arrivée ou le début de la plage prévue, et appelez à la maison.',
     too_late: 'Le délai est passé. Écrivez-nous et nous regarderons quand même.',
     chat_closed: 'Cette conversation est fermée.',
+    card_needed: 'Ajoutez d’abord une carte.',
+    payment_waiting:
+      'Le paiement n’est pas encore passé. Nous avons demandé une autre carte. Veuillez attendre.',
   },
 }
 

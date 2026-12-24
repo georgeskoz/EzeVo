@@ -17,6 +17,7 @@ import type {
   City,
   Cleaner,
   HistoryEntry,
+  PaymentMode,
   PostalPrefix,
   ServiceArea,
   Setting,
@@ -31,7 +32,8 @@ const BOOKING_COLUMNS = `id, reference, status, created_at, starts_at, language,
   cancel_reason, cleaner_id, offers_until, tasks, tasks_done, finished_at, confirmed_at,
   finish_photos, price_requests(id, extra_cents, reason, status),
   problems(id, kind, details, photo_paths, created_at, resolved_at, resolution),
-  plan:repeat_plans(id, stopped_at)`
+  plan:repeat_plans(id, stopped_at), payment_required,
+  payments(id, kind, status, amount_cents, captured_cents, refunded_cents, created_at)`
 
 const CLEANER_COLUMNS = '*, documents:cleaner_documents(*)'
 
@@ -66,6 +68,11 @@ export function createSupabaseApi(client: SupabaseClient): Api {
   }
   const call = async (name: string, values?: Record<string, unknown>) => {
     await run(client.rpc(name, values))
+  }
+  const pay = async (action: string, values?: Record<string, unknown>): Promise<{ url: string }> => {
+    const { data, error } = await client.functions.invoke('pay', { body: { action, ...values } })
+    if (error) throw toApiError(error)
+    return data
   }
   const upload = async (bucket: Bucket, path: string, photo: Photo) => {
     const body = await (await fetch(photo.uri)).arrayBuffer()
@@ -104,7 +111,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     removePushToken: (token) => call('remove_push_token', { p_token: token }),
 
     async getCatalogue() {
-      const [cities, taxes, categories, categoryCities, postalPrefixes, areas, settings] =
+      const [cities, taxes, categories, categoryCities, postalPrefixes, areas, settings, payment] =
         await Promise.all([
           run<City[]>(client.from('cities').select('*').order('sort')),
           run<Tax[]>(client.from('province_taxes').select('*').order('sort')),
@@ -115,8 +122,9 @@ export function createSupabaseApi(client: SupabaseClient): Api {
           run<Setting[]>(
             client.from('settings').select('key, city_id, value').eq('category_id', 'home_cleaning'),
           ),
+          run<{ mode: PaymentMode }>(client.from('payment_mode').select('mode').single()),
         ])
-      return { cities, taxes, categories, categoryCities, postalPrefixes, areas, settings }
+      return { cities, taxes, categories, categoryCities, postalPrefixes, areas, settings, paymentMode: payment.mode }
     },
 
     async fileUrl(bucket, path) {
@@ -163,6 +171,13 @@ export function createSupabaseApi(client: SupabaseClient): Api {
 
     stopRepeating: (planId) => call('stop_repeating', { p_plan: planId }),
     getPosition: (id) => run(client.rpc('get_position', { p_booking: id })),
+
+    getMyCard: () => run(client.rpc('get_my_card')),
+    cardPage: async (language, back) => (await pay('card_page', { language, back })).url,
+    async checkCard() {
+      await pay('check_card')
+    },
+    addTip: (id, cents) => call('add_tip', { p_booking: id, p_cents: cents }),
 
     getReviews: (id) => run(client.rpc('get_reviews', { p_booking: id })),
     leaveReview: (id, rating, comment) =>
@@ -216,6 +231,13 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       call('share_position', { p_booking: id, p_latitude: latitude, p_longitude: longitude }),
     stopSharingPosition: (id) => call('stop_sharing_position', { p_booking: id }),
 
+    getPayoutStatus: () => run(client.rpc('get_my_payout_status')),
+    payoutPage: async (back) => (await pay('payout_page', { back })).url,
+    async checkPayouts() {
+      await pay('check_payouts')
+    },
+    getJobPayments: () => run(client.rpc('get_job_payments')),
+
     async getAdmin() {
       const user = await getUser()
       if (!user) return null
@@ -266,6 +288,10 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       call('decide_cleaner', { p_cleaner: id, p_status: status, p_note: note }),
     resolveProblem: (id, resolution) =>
       call('resolve_problem', { p_problem: id, p_resolution: resolution }),
+    getPayments: () => run(client.rpc('get_payments')),
+    refundPayment: (id, cents, reason) =>
+      call('refund_payment', { p_payment: id, p_cents: cents, p_reason: reason }),
+    setPaymentMode: (mode) => call('set_payment_mode', { p_mode: mode }),
     getApplicationWarnings: (id) =>
       run(client.rpc('get_application_warnings', { p_cleaner: id })),
     async getAllReviews() {

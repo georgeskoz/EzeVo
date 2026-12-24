@@ -201,6 +201,17 @@ const en = {
   cancelledShare: (amount: string) => `Your part of the late-cancellation fee: ${amount}.`,
   noPayYet: 'Payouts are not switched on yet.',
 
+  getPaid: 'Getting paid',
+  getPaidNone: 'Add your bank details to get job offers. Stripe asks for them on its own page.',
+  getPaidStarted: 'Stripe still needs something from you before you can get job offers.',
+  getPaidReady: 'Payouts go to your bank account 7 days after each job.',
+  addBank: 'Add bank details',
+  finishBank: 'Finish the bank details',
+  openPayouts: 'See my payouts',
+  cardWaiting: 'The customer’s card has not gone through yet. Do not set off until it has.',
+  tipReceived: (amount: string) => `You got a ${amount} tip.`,
+  tip: 'tip',
+
   sharePosition: 'Share my location until I arrive',
   sharePositionHelp:
     'Only this customer sees it. It works while this app is open, and is deleted when you arrive.',
@@ -412,6 +423,18 @@ const fr: Strings = {
   finishedText: 'Merci. La personne qui a réservé a 24 heures pour donner son avis.',
   cancelledShare: (amount) => `Votre part des frais d’annulation tardive : ${amount}.`,
   noPayYet: 'Les versements ne sont pas encore activés.',
+
+  getPaid: 'Vos versements',
+  getPaidNone:
+    'Ajoutez vos coordonnées bancaires pour recevoir des offres. Stripe les demande sur sa propre page.',
+  getPaidStarted: 'Stripe a encore besoin d’une information avant que vous receviez des offres.',
+  getPaidReady: 'L’argent arrive dans votre compte bancaire 7 jours après chaque ménage.',
+  addBank: 'Ajouter mes coordonnées bancaires',
+  finishBank: 'Terminer les coordonnées bancaires',
+  openPayouts: 'Voir mes versements',
+  cardWaiting: 'Le paiement n’est pas encore passé. Attendez avant de partir.',
+  tipReceived: (amount) => `Vous avez reçu un pourboire de ${amount}.`,
+  tip: 'pourboire',
 
   sharePosition: 'Partager ma position jusqu’à mon arrivée',
   sharePositionHelp:

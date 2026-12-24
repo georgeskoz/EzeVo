@@ -26,6 +26,7 @@ import { quoteDraft, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useDraft, usePreferences, useStrings } from '../store'
 import { BookingDetails } from '../ui/BookingDetails'
+import { PaymentCard, useCard } from '../ui/PaymentCard'
 
 export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const { lang, t } = useStrings()
@@ -35,6 +36,8 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const quote = useQuote()
   const user = useUser()
   const [priceNote, setPriceNote] = useState<string | null>(null)
+  const needsCard = catalogue.paymentMode !== 'off'
+  const card = useCard(needsCard ? user : null)
   const setting = (key: string) => settingValue(catalogue.settings, key, cityId)
 
   const request = useMutation({
@@ -104,9 +107,14 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
             <ErrorText>
               {priceNote ?? (request.error && !priceChanged && errorText(request.error, t))}
             </ErrorText>
-            <Button label={t.request} busy={request.isPending} onPress={() => request.mutate()} />
+            <Button
+              label={t.request}
+              busy={request.isPending}
+              disabled={needsCard && !card.data}
+              onPress={() => request.mutate()}
+            />
             <View className="items-center">
-              <Body muted>{t.priceOnlyChanges}</Body>
+              <Body muted>{needsCard && !card.data ? t.cardFirst : t.priceOnlyChanges}</Body>
             </View>
           </>
         ) : (
@@ -141,6 +149,9 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
         <Body>{t.nobodyRule}</Body>
       </Card>
       {user === null && <SignIn />}
+      {user && needsCard && (
+        <PaymentCard user={user} help={t.cardHelp(setting('free_cancel_hours'))} />
+      )}
     </Screen>
   )
 }

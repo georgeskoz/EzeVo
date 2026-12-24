@@ -21,6 +21,8 @@ export interface Message {
     extra_cents?: number
     reason?: string
     from?: string
+    refund_cents?: number
+    tip_cents?: number
   }
   booking: MessageBooking | null
 }
@@ -273,6 +275,39 @@ export function write(message: Message): Written {
       )
     case 'customer:cancelled':
       return email(say('Your booking is cancelled', 'Votre réservation est annulée'), [fee], visit())
+    case 'customer:payment_failed':
+      return email(
+        say('Your booking is cancelled', 'Votre réservation est annulée'),
+        [
+          say(
+            'Your card did not work, so the visit could not go ahead. You pay nothing.',
+            'Votre carte n’a pas fonctionné et la visite ne pouvait pas avoir lieu. Vous ne payez rien.',
+          ),
+        ],
+        visit(),
+      )
+    case 'customer:card_declined':
+      return email(
+        say('Your card was refused', 'Votre carte a été refusée'),
+        [
+          say(
+            'Open your booking in the app and add another card, so the payment can go through.',
+            'Ouvrez votre réservation dans l’application et ajoutez une autre carte pour que le paiement passe.',
+          ),
+        ],
+        visit(),
+      )
+    case 'customer:refunded':
+      return email(
+        say(`We refunded ${cash(data.refund_cents)}`, `Remboursement de ${cash(data.refund_cents)}`),
+        [
+          say(
+            'It goes back to the card you paid with, usually within 10 business days.',
+            'Le montant retourne sur la carte utilisée, habituellement dans les 10 jours ouvrables.',
+          ),
+        ],
+        visit(),
+      )
     case 'customer:no_access':
       return email(
         say('Your cleaner could not get in', 'Personne n’a pu entrer chez vous'),
@@ -408,6 +443,22 @@ export function write(message: Message): Written {
             : say('This time is free again.', 'Cette plage est de nouveau libre.'),
         ],
         visit(),
+      )
+    case 'cleaner:job_payment_failed':
+      return email(
+        say('This job is cancelled', 'Ce ménage est annulé'),
+        [
+          say(
+            'The customer’s card did not work. Please do not go. This time is free again.',
+            'Le paiement n’a pas fonctionné. Ne vous déplacez pas. Cette plage est de nouveau libre.',
+          ),
+        ],
+        visit(),
+      )
+    case 'cleaner:tip':
+      return quick(
+        say(`You got a ${cash(data.tip_cents)} tip`, `Pourboire reçu : ${cash(data.tip_cents)}`),
+        say(`For booking ${b?.reference}. All of it is yours.`, `Pour la réservation ${b?.reference}. Il vous revient en entier.`),
       )
     case 'cleaner:job_price_approved':
       return quick(

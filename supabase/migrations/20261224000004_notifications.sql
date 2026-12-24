@@ -60,7 +60,7 @@ begin
   select * into b from public.bookings where id = new.booking_id;
   if new.kind in ('requested', 'repeat_booked', 'accepted', 'no_match', 'on_the_way', 'arrived', 'in_progress',
     'finished', 'cleaner_cancelled', 'cleaner_paused', 'no_access', 'cleaner_left', 'cancelled',
-    'price_requested') then
+    'payment_failed', 'price_requested') then
     perform private.queue_message(b.customer_id, 'customer',
       case new.kind when 'cleaner_paused' then 'cleaner_cancelled' else new.kind end, b.id,
       case when new.kind = 'price_requested' then (
@@ -68,7 +68,7 @@ begin
         from public.price_requests r where r.booking_id = b.id order by r.created_at desc limit 1)
       else '{}' end);
   end if;
-  if new.kind in ('cancelled', 'price_approved', 'price_declined', 'confirmed') then
+  if new.kind in ('cancelled', 'payment_failed', 'price_approved', 'price_declined', 'confirmed') then
     perform private.queue_message(b.cleaner_id, 'cleaner', 'job_' || new.kind, b.id);
   end if;
   return null;

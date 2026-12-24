@@ -42,6 +42,7 @@ import {
   useStrings,
 } from '../data'
 import type { ScreenProps } from '../navigation'
+import { Payouts } from '../ui/Payouts'
 
 type Navigation = ScreenProps<'Home'>['navigation']
 
@@ -195,6 +196,7 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
           {cleaner.decision_note && <Body>“{cleaner.decision_note}”</Body>}
         </Banner>
       )}
+      {cleaner.status === 'approved' && <Payouts onlyWhenMissing />}
       {insuranceEnd && insuranceEnd <= addDays(today(), 30) && !replaced && (
         <Banner title={t.steps.insurance}>
           <Body>{t.insuranceEnds(formatDate(insuranceEnd, lang))}</Body>

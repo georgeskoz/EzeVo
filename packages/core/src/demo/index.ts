@@ -111,6 +111,33 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
   const chatIsOpen = (b: DemoBooking | undefined) =>
     !!b?.cleaner_id && b.status !== 'requested' && b.status !== 'no_match'
 
+  // The preview takes the money at once. The real server holds it first, the day before.
+  const charge = (
+    state: DemoState,
+    b: DemoBooking,
+    kind: 'visit' | 'late_fee' | 'tip',
+    amount: number,
+    platform: number,
+  ) => {
+    if (!b.payment_required || !amount) return
+    state.payments.unshift({
+      id: crypto.randomUUID(),
+      booking_id: b.id,
+      reference: b.reference,
+      kind,
+      status: 'captured',
+      amount_cents: amount,
+      captured_cents: amount,
+      refunded_cents: 0,
+      platform_cents: platform,
+      refund_pending_cents: 0,
+      disputed_at: null,
+      created_at: now(),
+      last_error: null,
+      stuck: false,
+    })
+  }
+
   /** The next visit of a weekly or monthly clean, at the repeat price. */
   const bookNext = (state: DemoState, last: DemoBooking) => {
     if (!last.plan || last.plan.stopped_at) return
@@ -174,6 +201,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     b.cancelled_at = now()
     b.cancel_reason = reason
     b.cancellation_fee_cents = fee
+    charge(state, b, 'late_fee', fee, fee - b.late_cancel_cleaner_share_cents)
     bookNext(state, b)
   }
 
@@ -251,6 +279,10 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           throw new ApiError('service_not_open')
         }
         if (input.visit_date < addDays(today(), 1)) throw new ApiError('date_not_available')
+        const payment_required = catalogue.paymentMode === 'test'
+        if (payment_required && !state.cards.includes(user?.id ?? '')) {
+          throw new ApiError('card_needed')
+        }
         const quote = quoteClean(catalogue, {
           cityId: input.city_id,
           bedrooms: input.bedrooms,
@@ -290,6 +322,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           price_requests: [],
           problems: [],
           refused_by: [],
+          payment_required,
+          payments: [],
           plan: input.frequency === 'once' ? null : { id: request_id, stopped_at: null },
         }
         state.bookings.unshift(booking)
@@ -300,7 +334,10 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         for (const b of state.bookings) {
           if (b.status === 'requested' && b.offers_until <= now()) b.status = 'no_match'
         }
-        return state.bookings
+        return state.bookings.map((b) => ({
+          ...b,
+          payments: state.payments.filter((p) => p.booking_id === b.id),
+        }))
       }),
     previewCancellation: async (id) => feeFor(cancellable(readState(), id)),
     cancelBooking: async (id) =>
@@ -379,6 +416,19 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       }),
     getPosition: async (id) => readState().positions[id] ?? null,
 
+    async getMyCard() {
+      return readState().cards.includes(user?.id ?? '') ? { brand: 'visa', last4: '4242' } : null
+    },
+    // No Stripe page here: asking for it adds the sample card.
+    cardPage: async () =>
+      changeState((state) => {
+        if (user) state.cards.push(user.id)
+        return ''
+      }),
+    checkCard: async () => {},
+    addTip: async (id, cents) =>
+      changeState((state) => charge(state, booking(state, id, 'finished'), 'tip', cents, 0)),
+
     async getReviews(id) {
       const state = readState()
       const reviews = state.reviews.filter((r) => r.booking_id === id)
@@ -433,6 +483,27 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         if (m.sender !== side && !m.read) unread[m.booking_id] = (unread[m.booking_id] ?? 0) + 1
       }
       return unread
+    },
+    getPayoutStatus: async () => 'ready',
+    payoutPage: async () => '',
+    checkPayouts: async () => {},
+    async getJobPayments() {
+      const { bookings, payments } = readState()
+      return Object.fromEntries(
+        bookings
+          .filter((b) => b.cleaner_id === user?.id && b.payment_required)
+          .map((b) => {
+            const own = payments.filter((p) => p.booking_id === b.id)
+            return [
+              b.id,
+              {
+                waiting: false,
+                paid: own.some((p) => p.kind !== 'tip'),
+                tip_cents: own.find((p) => p.kind === 'tip')?.captured_cents ?? 0,
+              },
+            ]
+          }),
+      )
     },
     async getMyRating() {
       const state = readState()
@@ -564,6 +635,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         b.status = 'finished'
         b.finished_at = now()
         if (photos) b.finish_photos = kept
+        charge(state, b, 'visit', b.total_cents, b.total_cents - b.pay_cents)
         bookNext(state, b)
       })
     },
@@ -692,6 +764,27 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         if (!problem || !resolution.trim()) throw new ApiError('reason_required')
         problem.resolved_at = now()
         problem.resolution = resolution.trim()
+      }),
+    getPayments: async () => readState().payments,
+    refundPayment: async (id, cents, reason) =>
+      changeState((state) => {
+        if (!reason.trim()) throw new ApiError('reason_required')
+        const payment = state.payments.find((p) => p.id === id)
+        if (!payment || !(cents > 0) || cents > payment.captured_cents - payment.refunded_cents) {
+          throw new ApiError('value_out_of_range')
+        }
+        payment.refunded_cents += cents
+      }),
+    setPaymentMode: async (mode) =>
+      changeState((state) => {
+        log(state, {
+          category_id: 'home_cleaning',
+          item: 'payments',
+          city_id: null,
+          old_value: state.catalogue.paymentMode,
+          new_value: mode,
+        })
+        state.catalogue.paymentMode = mode
       }),
     async getApplicationWarnings(id) {
       const { cleaners } = readState()

@@ -30,6 +30,7 @@ const CANCELLED: Record<CancelReason, string> = {
   customer: 'By the customer',
   no_access: 'Cleaner could not get in',
   cleaner_left: 'Cleaner left the home',
+  payment_failed: 'The card did not work',
 }
 const PROBLEM: Record<Problem['kind'], string> = {
   missed: 'Something was missed',

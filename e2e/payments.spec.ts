@@ -1,0 +1,136 @@
+import { type Page, expect, test } from '@playwright/test'
+import { ADMIN, CLEANER, CUSTOMER, comeBack, fillTime, signIn, sql, unique } from './helpers'
+
+test.use({ viewport: { width: 390, height: 844 } })
+test.beforeAll(() => void sql(`update payment_mode set mode = 'test'`))
+test.afterAll(() => void sql(`update payment_mode set mode = 'off'`))
+
+/** Presses a button that opens a Stripe page in a new tab, does something there, and comes back. */
+async function atStripe(page: Page, button: string, act: (tab: Page) => Promise<void>) {
+  const opened = page.waitForEvent('popup')
+  await page.getByRole('button', { name: button }).click()
+  const tab = await opened
+  await act(tab)
+  await tab.waitForURL(/localhost:410[13]/)
+  await tab.close()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+}
+
+test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => {
+  test.setTimeout(150_000)
+  const cleanerEmail = unique('paid-cleaner')
+  const cleaner = await (
+    await browser.newContext({ viewport: { width: 390, height: 844 } })
+  ).newPage()
+  await cleaner.goto(CLEANER)
+  await signIn(cleaner, cleanerEmail, 'Confirm')
+  await expect(cleaner.getByText('0 of 6 steps done')).toBeVisible()
+  sql(`update cleaners set status = 'approved', display_name = 'Bea', phone = '+14165550188',
+         languages = '{en}', has_supplies = true, areas = '{toronto_west}',
+         slots = array(select (d * 100 + 11)::smallint from generate_series(0, 6) d)
+       where email = '${cleanerEmail}';
+       insert into cleaner_documents (cleaner_id, kind, path, status, expires_on)
+       select user_id, 'insurance', user_id || '/insurance', 'approved', current_date + 300
+       from cleaners where email = '${cleanerEmail}'`)
+  await cleaner.reload()
+  await atStripe(cleaner, 'Add bank details', async () => {})
+  await expect(cleaner.getByRole('button', { name: 'Add bank details' })).toHaveCount(0)
+
+  // A card is needed before the request. This one will be refused later.
+  await page.goto(CUSTOMER)
+  await page.getByRole('button', { name: 'Book a clean' }).click()
+  await page.getByRole('button', { name: 'Choose a time' }).click()
+  await fillTime(page)
+  await page.getByRole('button', { name: 'Review booking' }).click()
+  await signIn(page, unique('payer'), 'Confirm')
+  await expect(page.getByRole('button', { name: 'Request this clean' })).toBeDisabled()
+  await atStripe(page, 'Add a card', (tab) =>
+    tab.getByRole('link', { name: 'Use card 0002' }).click(),
+  )
+  await expect(page.getByText('Visa ending in 0002')).toBeVisible()
+  await page.getByRole('button', { name: 'Request this clean' }).click()
+  await expect(page.getByText('Looking for a cleaner')).toBeVisible()
+  await comeBack(cleaner)
+  await cleaner.getByRole('button', { name: /Liberty Village.*\$159\.90/ }).first().click()
+  await cleaner.getByRole('button', { name: 'Accept job' }).click()
+  await expect(cleaner.getByText('1204 - 1 Example Street, M6K 3P6')).toBeVisible()
+  await comeBack(page)
+  await expect(page.getByText('Your card is held 24 hours before the visit.')).toBeVisible()
+
+  // The day comes, and the bank says no
+  sql(`update bookings set visit_date = (now() at time zone 'America/Toronto')::date,
+         starts_at = now() + interval '5 minutes'
+       where id = (select id from bookings order by created_at desc limit 1)`)
+  await expect(async () => {
+    await comeBack(page)
+    await expect(page.getByText('Your card was refused')).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 30_000 })
+  await cleaner.getByRole('button', { name: 'I am on my way' }).click()
+  await expect(cleaner.getByRole('alert')).toContainText('has not gone through yet')
+  await atStripe(page, 'Use another card', (tab) =>
+    tab.getByRole('link', { name: 'Use card 4242' }).click(),
+  )
+  await expect(async () => {
+    await comeBack(page)
+    await expect(page.getByText('$220.35 is held on your card.')).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 30_000 })
+
+  // The work, and then the money
+  for (const step of ['I am on my way', 'I have arrived', 'Start cleaning']) {
+    await cleaner.getByRole('button', { name: step }).click()
+  }
+  await expect(cleaner.getByText('0 of 6 done')).toBeVisible()
+  for (const box of await cleaner.getByRole('checkbox').all()) await box.click()
+  await cleaner.getByRole('button', { name: 'Finish job' }).click()
+  await expect(cleaner.getByText('Thank you. The customer has 24 hours')).toBeVisible()
+  await expect(async () => {
+    await comeBack(page)
+    await expect(page.getByText('$220.35 paid.')).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 30_000 })
+  await page.getByRole('radio', { name: '$30', exact: true }).click()
+  await page.getByRole('button', { name: 'Send a $30 tip' }).click()
+  await expect(page.getByText('You left a $30 tip. Thank you.')).toBeVisible()
+  await expect(async () => {
+    await comeBack(cleaner)
+    await expect(cleaner.getByText('You got a $30 tip.')).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 30_000 })
+
+  // The owner refunds a part
+  const owner = unique('payer-owner')
+  const admin = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
+  await admin.goto(`${ADMIN}#payments`)
+  await signIn(admin, owner, 'Sign in')
+  await expect(admin.getByText('is not an admin account')).toBeVisible()
+  sql(`select private.make_owner('${owner}')`)
+  await admin.reload()
+  await expect(admin.getByRole('heading', { name: 'Test payments are on' })).toBeVisible()
+  const visit = admin.getByRole('row', { name: /Clean.*\$220\.35.*Paid/ })
+  await expect(visit).toContainText('$60.45')
+  await visit.getByRole('button', { name: /Refund/ }).click()
+  await admin.getByLabel('Amount in dollars').fill('50')
+  await admin.getByLabel('Reason, for our records').fill('The tub was missed')
+  await admin.getByRole('button', { name: 'Refund $50.00' }).click()
+  await expect(async () => {
+    await comeBack(page)
+    await expect(page.getByText('$50.00 refunded.')).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 30_000 })
+
+  // What Stripe was asked for: every payment on the cleaner's own account
+  const log = await (await fetch('http://localhost:4110/log')).json()
+  expect(log.filter((x: { invalid?: string }) => x.invalid)).toEqual([])
+  const sent = (end: string) =>
+    log.filter((x: { path: string; status: number }) => x.path.endsWith(end) && x.status === 200)
+  const account = sql(`select stripe_account from cleaner_accounts a join cleaners c
+    on c.user_id = a.cleaner_id where c.email = '${cleanerEmail}'`)
+  expect(sent('/capture').at(-1)).toMatchObject({
+    account,
+    form: { amount_to_capture: '22035', application_fee_amount: '6045' },
+  })
+  const tip = sent('payment_intents').at(-1)
+  expect(tip).toMatchObject({ account, form: { amount: '3000', capture_method: 'automatic' } })
+  expect(tip.form).not.toHaveProperty('application_fee_amount')
+  expect(sent('refunds').at(-1)).toMatchObject({
+    account,
+    form: { amount: '5000', refund_application_fee: 'true' },
+  })
+})

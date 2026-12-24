@@ -1,28 +1,10 @@
 // Delivers what is waiting in private.outbox. The database calls this every 10 seconds while
 // something is waiting. Emails go through Resend and phone notifications through Expo.
+import { env, isDatabase, post, rpc } from '../_shared/server.ts'
 import { APP_NAME, type Message, toHtml, toText, write } from '../_shared/messages.ts'
 
-const env = (name: string) => Deno.env.get(name) ?? ''
 const FROM = env('EMAIL_FROM') || `${APP_NAME} <hello@example.com>`
 const REPLY_TO = env('EMAIL_REPLY_TO')
-
-const post = async (url: string, body: unknown, headers: Record<string, string> = {}) => {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...headers },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(10_000),
-  })
-  const text = await response.text()
-  if (!response.ok) throw new Error(`${new URL(url).host} ${response.status}: ${text.slice(0, 200)}`)
-  return text ? JSON.parse(text) : null
-}
-
-const database = (name: string, values: Record<string, unknown> = {}) =>
-  post(`${env('SUPABASE_URL')}/rest/v1/rpc/${name}`, values, {
-    apikey: env('SUPABASE_SERVICE_ROLE_KEY'),
-    Authorization: `Bearer ${env('SUPABASE_SERVICE_ROLE_KEY')}`,
-  })
 
 async function sendEmail(message: Message, subject: string, html: string, text: string) {
   if (env('RESEND_API_KEY')) {
@@ -64,10 +46,9 @@ async function sendPush(message: Message, title: string, body: string): Promise<
 }
 
 Deno.serve(async (request) => {
-  const key = env('SEND_MESSAGES_KEY')
-  if (!key || request.headers.get('x-send-key') !== key) return new Response(null, { status: 401 })
+  if (!isDatabase(request)) return new Response(null, { status: 401 })
 
-  const messages: Message[] = await database('take_messages')
+  const messages: Message[] = await rpc('take_messages')
   await Promise.all(
     messages.map(async (message) => {
       let dead: string[] = []
@@ -90,7 +71,7 @@ Deno.serve(async (request) => {
       } catch (e) {
         failure = e instanceof Error ? e.message : String(e)
       }
-      await database('report_message', {
+      await rpc('report_message', {
         p_id: message.id,
         p_error: failure,
         p_dead_tokens: dead,

@@ -71,11 +71,15 @@ export const useJobsQuery = (enabled = true) =>
     ...LIVE,
   })
 
+export const useJobPayments = () =>
+  useQuery({ queryKey: ['job-payments'], queryFn: () => api.getJobPayments(), ...LIVE }).data
+
 export const refreshCleaner = () => queryClient.invalidateQueries({ queryKey: ['cleaner'] })
 export const refreshWork = () =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: ['offers'] }),
     queryClient.invalidateQueries({ queryKey: ['jobs'] }),
+    queryClient.invalidateQueries({ queryKey: ['job-payments'] }),
   ])
 
 export const latest = (cleaner: Cleaner, kind: DocumentKind): CleanerDocument | undefined =>

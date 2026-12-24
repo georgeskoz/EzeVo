@@ -1,4 +1,5 @@
 import type {
+  AdminPayment,
   AdminReview,
   Booking,
   Catalogue,
@@ -11,7 +12,7 @@ import type {
 import { DOCUMENT_KINDS } from '../types'
 import catalogueJson from './catalogue.json'
 
-export const demoCatalogue = catalogueJson as unknown as Catalogue
+export const demoCatalogue = { ...catalogueJson, paymentMode: 'test' } as unknown as Catalogue
 
 export interface DemoBooking extends Booking {
   commission_bps: number
@@ -38,6 +39,9 @@ export interface DemoState {
   reviews: Omit<AdminReview, 'reference'>[]
   chats: DemoMessage[]
   positions: Record<string, Position>
+  /** People who added the sample card. */
+  cards: string[]
+  payments: AdminPayment[]
   cleaners: Cleaner[]
 }
 
@@ -96,13 +100,15 @@ const fresh = (): DemoState =>
     reviews: [],
     chats: [],
     positions: {},
+    cards: [],
+    payments: [],
     cleaners: [
       sampleCleaner('demo-ana', 'Ana', 'Ana Example', true),
       sampleCleaner('demo-marc', 'Marc', 'Marc Sample', false),
     ],
   })
 
-const KEY = 'marketplace-demo-v3'
+const KEY = 'marketplace-demo-v4'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

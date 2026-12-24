@@ -1,4 +1,4 @@
-import { type Job, type Photo, type Task, formatMoney } from '@marketplace/core'
+import { type Job, type Photo, type Task, formatMoney, today } from '@marketplace/core'
 import {
   Banner,
   Body,
@@ -21,7 +21,7 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { Linking, View } from 'react-native'
-import { refreshWork, useJobsQuery, useStrings } from '../data'
+import { refreshWork, useJobPayments, useJobsQuery, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
 import { SharePosition } from '../ui/SharePosition'
 import { WorkDetails } from '../ui/WorkDetails'
@@ -204,6 +204,7 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
   const { lang, t } = useStrings()
   const { id } = route.params
   const jobs = useJobsQuery()
+  const payments = useJobPayments()
   const job = jobs.data?.find((j) => j.id === id)
   const step = useStep()
   const giveBack = useMutation({
@@ -243,6 +244,8 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
     (status === 'arrived' && priceWaits) ||
     (status === 'in_progress' && !(allDone && (photos || !job.photo_consent)))
 
+  const payment = payments?.[id]
+  const dueSoon = job.visit_date <= today()
   return (
     <Screen
       title={t.job}
@@ -270,6 +273,16 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
         )}
         <Body>{job.reference}</Body>
       </Banner>
+      {payment?.waiting && dueSoon && (
+        <Card>
+          <Body>{t.cardWaiting}</Body>
+        </Card>
+      )}
+      {!!payment?.tip_cents && (
+        <Card>
+          <Body>{t.tipReceived(formatMoney(payment.tip_cents, lang))}</Body>
+        </Card>
+      )}
       {status === 'arrived' && <NewPrice job={job} step={step} />}
       {status === 'in_progress' && (
         <>
@@ -291,7 +304,7 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
       <ChatButton bookingId={id} onPress={() => navigation.navigate('Chat', { id })} />
       {live && <Access job={job} />}
       <WorkDetails work={job} />
-      {!live && <Body muted>{t.noPayYet}</Body>}
+      {!live && !payment && <Body muted>{t.noPayYet}</Body>}
       {(status === 'accepted' || status === 'on_the_way') && (
         <Aside
           label={t.cancelJob}

@@ -24,7 +24,9 @@ import { AnotherTime } from '../ui/AnotherTime'
 import { BookingDetails } from '../ui/BookingDetails'
 import { Finish } from '../ui/Finish'
 import { NewPrice } from '../ui/NewPrice'
+import { PaymentState } from '../ui/PaymentState'
 import { Repeat } from '../ui/Repeat'
+import { Tip } from '../ui/Tip'
 import { YourCleaner } from '../ui/YourCleaner'
 
 /** Shows what cancelling costs right now, before anything is cancelled. */
@@ -87,6 +89,7 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
     customer: null,
     no_access: t.noAccessText,
     cleaner_left: t.cleanerLeftText,
+    payment_failed: t.paymentFailedText,
   }
   return (
     <Screen title={t.yourBooking} onBack={navigation.goBack}>
@@ -112,6 +115,7 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
       {status === 'finished' && (
         <Reviews bookingId={booking.id} ask={t.rateCleaner} theirs={t.cleanerReview} />
       )}
+      {status === 'finished' && booking.payment_required && <Tip booking={booking} />}
       {booking.cleaner_id && status !== 'cancelled' && (
         <YourCleaner
           booking={booking}
@@ -119,6 +123,7 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
         />
       )}
       <BookingDetails booking={booking} quote={booking.quote} />
+      <PaymentState booking={booking} />
       <Repeat booking={booking} />
       {(status === 'requested' || status === 'accepted' || status === 'on_the_way') && (
         <Cancel booking={booking} />

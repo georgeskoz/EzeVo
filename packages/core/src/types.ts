@@ -112,7 +112,11 @@ export interface Catalogue {
   postalPrefixes: PostalPrefix[]
   areas: ServiceArea[]
   settings: Setting[]
+  /** 'test' uses Stripe's test cards. There is no real mode yet. */
+  paymentMode: PaymentMode
 }
+
+export type PaymentMode = 'off' | 'test'
 
 export interface QuoteInput {
   cityId: string
@@ -189,9 +193,48 @@ export interface Booking
   problems: Problem[]
   /** For repeat cleans: the series this visit belongs to. */
   plan: { id: string; stopped_at: string | null } | null
+  /** Was the booking made while payments were on? */
+  payment_required: boolean
+  payments: Payment[]
 }
 
-export type CancelReason = 'customer' | 'no_access' | 'cleaner_left'
+export interface Payment {
+  id: string
+  kind: 'visit' | 'late_fee' | 'tip'
+  /** 'held' is reserved on the card; 'captured' is paid. */
+  status: 'pending' | 'held' | 'captured' | 'released' | 'failed'
+  amount_cents: number
+  captured_cents: number
+  refunded_cents: number
+  created_at: string
+}
+
+export interface AdminPayment extends Payment {
+  booking_id: string
+  reference: string
+  platform_cents: number
+  refund_pending_cents: number
+  disputed_at: string | null
+  last_error: string | null
+  /** We stopped trying: a person has to look. */
+  stuck: boolean
+}
+
+export interface SavedCard {
+  brand: string
+  last4: string
+}
+
+export type PayoutStatus = 'none' | 'started' | 'ready'
+
+export interface JobPayment {
+  /** The customer's card has not worked yet. */
+  waiting: boolean
+  paid: boolean
+  tip_cents: number
+}
+
+export type CancelReason = 'customer' | 'no_access' | 'cleaner_left' | 'payment_failed'
 export type FinishPhotos = { kitchen?: string; bathroom?: string }
 
 export interface PriceRequest {
