@@ -5,7 +5,7 @@ import { Platform } from 'react-native'
 import { api, isDemo } from './connect'
 
 const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId
-const available = Platform.OS !== 'web' && !isDemo && !!projectId
+const available = !isDemo && !!projectId
 let token: string | null = null
 
 if (available) {
