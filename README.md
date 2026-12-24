@@ -44,7 +44,9 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
 
 1. **Database.** Make a hosted Supabase project in Canada. In GitHub, under Settings, Secrets and
    variables, Actions, add `SUPABASE_PROJECT_REF` (the 20 letters before `.supabase.co`),
-   `SUPABASE_DB_PASSWORD`, and `SUPABASE_ACCESS_TOKEN`: a token limited to this one project. Then
+   `SUPABASE_DB_PASSWORD`, and `SUPABASE_ACCESS_TOKEN`: a token limited to this one project, that
+   may read and write Project settings, Auth config, Database, Edge Functions and Edge function
+   secrets, and read API keys and API key secrets. Then
    open Actions, Deploy, Run workflow: once to see what would change, once with the box unticked.
    It refuses a project that holds another app.
 2. **Email.** A Resend account with the domain verified. Add `RESEND_API_KEY`, and if wanted
