@@ -35,6 +35,17 @@ export const save = (table: string, values: Record<string, unknown>) =>
     Prefer: 'resolution=merge-duplicates,return=minimal',
   })
 
+/** Deletes files from a storage folder. Files already gone are fine. */
+export async function deleteFiles(bucket: string, names: string[]) {
+  const response = await fetch(`${env('SUPABASE_URL')}/storage/v1/object/${bucket}`, {
+    method: 'DELETE',
+    headers: { ...asServer(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prefixes: names }),
+    signal: AbortSignal.timeout(20_000),
+  })
+  if (!response.ok) throw new Error(`${bucket} ${response.status}: ${await response.text()}`)
+}
+
 export async function signedInUser(
   request: Request,
 ): Promise<{ id: string; email: string } | null> {

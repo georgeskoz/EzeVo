@@ -10,6 +10,7 @@ import {
   today,
 } from '@marketplace/core'
 import {
+  Account,
   Banner,
   Body,
   Button,
@@ -22,8 +23,6 @@ import {
   SignIn,
   api,
   errorText,
-  queryClient,
-  signOut as leave,
   usePhoneNotifications,
   useTappedNotification,
   useUser,
@@ -246,26 +245,6 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
   )
 }
 
-function SignOut({ email }: { email: string }) {
-  const { t } = useStrings()
-  const signOut = useMutation({
-    mutationFn: leave,
-    onSuccess: () => queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'catalogue' }),
-  })
-  return (
-    <View className="gap-3">
-      <Body muted>{t.signedInAs(email)}</Body>
-      <ErrorText>{signOut.error && errorText(signOut.error, t)}</ErrorText>
-      <Button
-        kind="plain"
-        label={t.signOut}
-        busy={signOut.isPending}
-        onPress={() => signOut.mutate()}
-      />
-    </View>
-  )
-}
-
 function Frame({ children }: { children: ReactNode }) {
   return (
     <Screen>
@@ -316,7 +295,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       {(status === 'approved' || status === 'paused') && (
         <Work cleaner={cleaner.data} navigation={navigation} />
       )}
-      <SignOut email={user.email} />
+      <Account email={user.email} app="cleaner" />
     </Frame>
   )
 }

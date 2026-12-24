@@ -64,6 +64,7 @@ function sampleCleaner(id: string, name: string, legalName: string, approved: bo
       status: approved ? 'approved' : 'pending',
       expires_on: approved && kind === 'insurance' ? nextYear : null,
       note: null,
+      file_deleted_at: null,
     }),
   )
   return {

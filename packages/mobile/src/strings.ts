@@ -27,6 +27,18 @@ const en = {
   otherEmail: 'Use another email',
   signOut: 'Sign out',
   signedInAs: (email: string) => `Signed in as ${email}`,
+  continueWith: { apple: 'Continue with Apple', google: 'Continue with Google' },
+  orWithEmail: 'Or use your email.',
+  deleteAccount: 'Delete my account',
+  deleteAccountTitle: 'Delete your account?',
+  deleteAccountText:
+    'This cannot be undone. Your details, photos, messages and saved card are deleted, and you are signed out everywhere.',
+  keptForCustomers:
+    'We keep the dates and amounts of past visits, without your name, address or phone number.',
+  keptForCleaners:
+    'If you have worked with us, we keep your name, contact details and income records for 7 years, because tax rules ask for them. If you were refused or paused, we keep your details for at least 2 years.',
+  deleteAccountConfirm: 'Yes, delete it',
+  keepAccount: 'Keep my account',
   demoCode: 'Preview: no email is sent. Type any 6 digits.',
 
   addPhotos: 'Add photos',
@@ -126,6 +138,8 @@ const en = {
     card_needed: 'Add a card first.',
     payment_waiting:
       'The customer’s card has not gone through yet. We asked them for another one. Please wait.',
+    account_busy:
+      'Something is still open: a visit, a payment or a reported problem. Cancel or finish it, then try again.',
   } as Partial<Record<ErrorCode, string>>,
 }
 
@@ -148,6 +162,18 @@ const fr: SharedStrings = {
   otherEmail: 'Utiliser un autre courriel',
   signOut: 'Se déconnecter',
   signedInAs: (email) => `Session ouverte : ${email}`,
+  continueWith: { apple: 'Continuer avec Apple', google: 'Continuer avec Google' },
+  orWithEmail: 'Ou utilisez votre courriel.',
+  deleteAccount: 'Supprimer mon compte',
+  deleteAccountTitle: 'Supprimer votre compte ?',
+  deleteAccountText:
+    'Cette action est définitive. Vos renseignements, photos, messages et carte enregistrée sont supprimés, et vous êtes déconnecté partout.',
+  keptForCustomers:
+    'Nous gardons les dates et les montants des visites passées, sans votre nom, votre adresse ni votre téléphone.',
+  keptForCleaners:
+    'Si vous avez travaillé avec nous, nous gardons votre nom, vos coordonnées et vos revenus pendant 7 ans, car les règles fiscales le demandent. Si vous avez été refusé ou mis en pause, nous gardons vos renseignements au moins 2 ans.',
+  deleteAccountConfirm: 'Oui, le supprimer',
+  keepAccount: 'Garder mon compte',
   demoCode: 'Aperçu : aucun courriel n’est envoyé. Tapez 6 chiffres au choix.',
 
   addPhotos: 'Ajouter des photos',
@@ -251,6 +277,8 @@ const fr: SharedStrings = {
     card_needed: 'Ajoutez d’abord une carte.',
     payment_waiting:
       'Le paiement n’est pas encore passé. Nous avons demandé une autre carte. Veuillez attendre.',
+    account_busy:
+      'Il reste une visite, un paiement ou un problème signalé en cours. Annulez-le ou terminez-le, puis réessayez.',
   },
 }
 

@@ -37,6 +37,7 @@ function answer(method, path, form, account) {
   const amount = Number(form.get('amount') ?? form.get('amount_to_capture'))
   const thing = things.get(id)
   if (path === 'customers') return make('cus', {})
+  if (name === 'customers' && method === 'DELETE') return { id, deleted: things.delete(id) }
   if (path === 'checkout/sessions') {
     const session = make('cs', { customer: form.get('customer'), status: 'open', back: form.get('success_url') })
     return { ...session, url: `${HERE}/card/${session.id}` }
@@ -118,6 +119,6 @@ createServer(async (request, response) => {
   const found = answer(request.method, path, new URLSearchParams(body), account)
   const result = found?.body && found.status >= 400 ? [found.status, found.body] : [200, found]
   if (once) answers.set(once, result)
-  log.push({ path, form: Object.fromEntries(new URLSearchParams(body)), account, status: result[0] })
+  log.push({ method: request.method, path, form: Object.fromEntries(new URLSearchParams(body)), account, status: result[0] })
   json(...result)
 }).listen(PORT)

@@ -19,6 +19,7 @@ async function atStripe(page: Page, button: string, act: (tab: Page) => Promise<
 test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => {
   test.setTimeout(150_000)
   const cleanerEmail = unique('paid-cleaner')
+  const payer = unique('payer')
   const cleaner = await (
     await browser.newContext({ viewport: { width: 390, height: 844 } })
   ).newPage()
@@ -42,7 +43,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await page.getByRole('button', { name: 'Choose a time' }).click()
   await fillTime(page)
   await page.getByRole('button', { name: 'Review booking' }).click()
-  await signIn(page, unique('payer'), 'Confirm')
+  await signIn(page, payer, 'Confirm')
   await expect(page.getByRole('button', { name: 'Request this clean' })).toBeDisabled()
   await atStripe(page, 'Add a card', (tab) =>
     tab.getByRole('link', { name: 'Use card 0002' }).click(),
@@ -133,4 +134,18 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
     account,
     form: { amount: '5000', refund_application_fee: 'true' },
   })
+
+  // The customer deletes the account: the card goes at Stripe too, and the payment stays
+  await page.goto(CUSTOMER)
+  await page.getByRole('button', { name: 'My bookings' }).click()
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  await page.getByRole('button', { name: 'Yes, delete it' }).click()
+  await expect(page.getByLabel('Email')).toBeVisible()
+  expect(sql(`select count(*) from auth.users where email = '${payer}'`)).toBe('0')
+  expect(sql(`select count(*) from payments where status = 'captured'`)).not.toBe('0')
+  sql('select private.run_clean_up()')
+  await expect(() => expect(sql('select count(*) from private.clean_ups')).toBe('0')).toPass()
+  const after = await (await fetch('http://localhost:4110/log')).json()
+  expect(after.at(-1)).toMatchObject({ method: 'DELETE', status: 200 })
+  expect(after.filter((x: { invalid?: string }) => x.invalid)).toEqual([])
 })

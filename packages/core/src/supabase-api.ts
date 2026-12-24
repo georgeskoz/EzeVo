@@ -102,9 +102,28 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       const known = toApiError(error)
       throw known.code === 'unknown' ? new ApiError('wrong_code', error.message) : known
     },
+    async signInWith(provider, back, open) {
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: back, skipBrowserRedirect: true },
+      })
+      if (error) throw toApiError(error)
+      const address = await open(data.url)
+      if (!address) return
+      const code = new URL(address).searchParams.get('code')
+      if (!code) throw new ApiError('unknown', address)
+      const { error: refused } = await client.auth.exchangeCodeForSession(code)
+      if (refused) throw toApiError(refused)
+    },
     async signOut() {
       const { error } = await client.auth.signOut({ scope: 'local' })
       if (error) throw toApiError(error)
+    },
+
+    async deleteAccount() {
+      await call('delete_my_account')
+      // The account is gone, so only this phone has to forget it.
+      await client.auth.signOut({ scope: 'local' }).catch(() => {})
     },
 
     savePushToken: (token, app) => call('save_push_token', { p_token: token, p_app: app }),
@@ -267,6 +286,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
         client
           .from('cleaners')
           .select(CLEANER_COLUMNS)
+          .neq('status', 'closed')
           .order('submitted_at', { ascending: true, nullsFirst: false })
           .order('uploaded_at', { referencedTable: 'documents', ascending: false }),
       ),

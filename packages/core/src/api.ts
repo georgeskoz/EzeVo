@@ -41,6 +41,8 @@ export interface Photo {
   mimeType: string
 }
 
+export type SignInProvider = 'apple' | 'google'
+
 export type Bucket = 'booking-photos' | 'cleaner-documents' | 'job-photos'
 
 /** Raised by name in the database functions. */
@@ -74,6 +76,7 @@ export const DATABASE_ERRORS = [
   'chat_closed',
   'card_needed',
   'payment_waiting',
+  'account_busy',
 ] as const
 
 export type ErrorCode =
@@ -96,7 +99,15 @@ export interface Api {
   onUserChange(listener: (user: User | null) => void): () => void
   sendCode(email: string): Promise<void>
   verifyCode(email: string, code: string): Promise<void>
+  /** `open` shows the provider's page, and gives the address it came back to, or null if closed. */
+  signInWith(
+    provider: SignInProvider,
+    back: string,
+    open: (address: string) => Promise<string | null>,
+  ): Promise<void>
   signOut(): Promise<void>
+  /** Deletes the account for good. Refused while a visit, payment or problem is still open. */
+  deleteAccount(): Promise<void>
   /** The phone this person wants notifications on. */
   savePushToken(token: string, app: 'customer' | 'cleaner'): Promise<void>
   removePushToken(token: string): Promise<void>

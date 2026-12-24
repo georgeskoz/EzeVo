@@ -258,7 +258,22 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       const known = readState().cleaners.find((c) => c.email === email)
       setUser({ id: (role === 'cleaner' && known?.user_id) || `demo-${email}`, email })
     },
+    signInWith: async () => {},
     signOut: async () => setUser(null),
+
+    async deleteAccount() {
+      const id = user?.id
+      changeState((state) => {
+        const mine = state.bookings.filter((b) => role === 'customer' || b.cleaner_id === id)
+        if (mine.some((b) => !['finished', 'cancelled', 'no_match'].includes(b.status))) {
+          throw new ApiError('account_busy')
+        }
+        state.cards = state.cards.filter((c) => c !== id)
+        state.cleaners = state.cleaners.filter((c) => c.user_id !== id)
+        if (role === 'customer') state.bookings = []
+      })
+      setUser(null)
+    },
 
     savePushToken: async () => {},
     removePushToken: async () => {},
@@ -570,6 +585,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           status: 'pending',
           expires_on: null,
           note: null,
+          file_deleted_at: null,
         })
       })
     },

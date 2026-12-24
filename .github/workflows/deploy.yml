@@ -1,0 +1,37 @@
+# Puts the database changes and functions online. Started by hand: Actions, Deploy, Run workflow.
+# Needs three repository secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD.
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      try_only:
+        description: Only show what would change in the database
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency: deploy
+
+jobs:
+  supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - run: npx supabase db push --dry-run
+      - if: ${{ !inputs.try_only }}
+        run: npx supabase db push --yes
+      - if: ${{ !inputs.try_only }}
+        run: npx supabase functions deploy --use-api

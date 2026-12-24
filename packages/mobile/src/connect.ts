@@ -22,6 +22,7 @@ export function connect(role: 'customer' | 'cleaner') {
       auth: {
         storage: Platform.OS === 'web' ? undefined : sessionStorage,
         detectSessionInUrl: false,
+        flowType: 'pkce',
       },
     }),
   )

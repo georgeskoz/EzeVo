@@ -40,7 +40,7 @@ function encode(values: { [key: string]: Value }): URLSearchParams {
 }
 
 async function stripe(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'DELETE',
   path: string,
   values: { [key: string]: Value } = {},
   options: { account?: string | null; once?: string } = {},
@@ -71,6 +71,15 @@ async function stripe(
 
 export const createCustomer = async (userId: string, email: string): Promise<string> =>
   (await stripe('POST', 'customers', { email, metadata: { user_id: userId } }, { once: `customer-${userId}` })).id
+
+/** Also deletes the cards saved with it. Payments already made stay. */
+export async function deleteCustomer(customer: string) {
+  try {
+    await stripe('DELETE', `customers/${customer}`)
+  } catch (error) {
+    if (!(error instanceof StripeError && error.code === 'resource_missing')) throw error
+  }
+}
 
 /** A page at Stripe where the customer types their card. We never see the number. */
 export const cardPage = (customer: string, language: 'en' | 'fr', back: string) =>

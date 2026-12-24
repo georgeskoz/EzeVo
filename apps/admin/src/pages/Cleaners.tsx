@@ -85,7 +85,12 @@ function DocumentReview({ kind, document }: { kind: DocumentKind; document?: Cle
             : { pending: 'To check', approved: 'Approved', rejected: 'Refused' }[document.status]}
         </p>
       </div>
-      {document && (
+      {document?.file_deleted_at && (
+        <p className="text-muted">
+          Checked, then deleted on {formatDate(document.file_deleted_at.slice(0, 10), 'en', { dateStyle: 'long' })}.
+        </p>
+      )}
+      {document && !document.file_deleted_at && (
         <Files bucket="cleaner-documents" paths={[document.path]} label={KIND[kind]} />
       )}
       {document?.expires_on && <p>Ends on {formatDate(document.expires_on, 'en', { dateStyle: 'long' })}.</p>}

@@ -4,6 +4,7 @@ import { View } from 'react-native'
 import { api, isDemo } from './connect'
 import { errorText } from './data'
 import { useSharedStrings } from './language'
+import { ProviderSignIn } from './ProviderSignIn'
 import { Body, Button, Card, ErrorText, Field, Heading } from './ui'
 
 /** Email, then the code that was sent to it. */
@@ -56,6 +57,7 @@ export function SignIn() {
         </>
       ) : (
         <>
+          <ProviderSignIn />
           <Body muted>{t.signInText}</Body>
           <Field
             key="email"

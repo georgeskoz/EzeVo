@@ -1,5 +1,6 @@
 import { formatDate, formatWindow } from '@marketplace/core'
 import {
+  Account,
   Body,
   Button,
   ErrorText,
@@ -8,11 +9,8 @@ import {
   Screen,
   SignIn,
   errorText,
-  queryClient,
-  signOut as leave,
   useUser,
 } from '@marketplace/mobile'
-import { useMutation } from '@tanstack/react-query'
 import { Pressable, Text } from 'react-native'
 import { useBookingsQuery } from '../data'
 import type { ScreenProps } from '../navigation'
@@ -22,10 +20,6 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
   const { lang, t } = useStrings()
   const user = useUser()
   const bookings = useBookingsQuery(user)
-  const signOut = useMutation({
-    mutationFn: leave,
-    onSuccess: () => queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'catalogue' }),
-  })
 
   if (user === undefined || (user && !bookings.data)) {
     return <Loading failed={bookings.isError} onRetry={bookings.refetch} />
@@ -54,14 +48,7 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
               </Body>
             </Pressable>
           ))}
-          <Body muted>{t.signedInAs(user.email)}</Body>
-          <ErrorText>{signOut.error && errorText(signOut.error, t)}</ErrorText>
-          <Button
-            kind="plain"
-            label={t.signOut}
-            busy={signOut.isPending}
-            onPress={() => signOut.mutate()}
-          />
+          <Account email={user.email} app="customer" />
         </>
       )}
     </Screen>

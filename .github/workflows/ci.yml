@@ -20,7 +20,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npx supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,supavisor
+      - run: cp supabase/functions/.env.example supabase/functions/.env
+      - run: npx supabase start -x studio,imgproxy,logflare,vector,realtime,supavisor
       - run: npm run db:test
       - name: Read the local address and key
         run: |
@@ -36,3 +37,8 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: e2e/test-results

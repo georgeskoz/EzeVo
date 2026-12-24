@@ -339,6 +339,8 @@ export interface CleanerDocument {
   id: string
   kind: DocumentKind
   path: string
+  /** The file was deleted because it is no longer needed. */
+  file_deleted_at: string | null
   uploaded_at: string
   status: 'pending' | 'approved' | 'rejected'
   expires_on: string | null

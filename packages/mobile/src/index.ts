@@ -1,3 +1,4 @@
+export * from './Account'
 export * from './AppShell'
 export * from './Chat'
 export * from './connect'

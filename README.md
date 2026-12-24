@@ -40,15 +40,40 @@ select private.make_owner('you@example.com');
 
 ## Going online
 
-The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. Going online needs:
+The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order:
 
-1. A hosted Supabase project, with its site address and sign-in email sender set to the domain.
-2. A Resend account with the domain verified. Deploy the `send-messages` function and give it
+1. **Database.** Make a hosted Supabase project in Canada. Set its site address and sign-in email
+   sender to the domain, copy the wording of `supabase/templates/code.html`, and allow the redirect
+   addresses `ezevo://**` and `ezevopro://**`. Add the three secrets named in
+   `.github/workflows/deploy.yml` to GitHub, then run **Deploy** there: once to see what would
+   change, once more to do it.
+2. **Email.** A Resend account with the domain verified. In Supabase, set the function secrets
    `SEND_MESSAGES_KEY` (any long random text), `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_REPLY_TO`.
-3. Two Vault secrets in the database: `send_messages_url` (the function's address) and
-   `send_messages_key` (the same random text). Until both exist, messages wait in `private.outbox`.
-4. For phone notifications, an Expo project for each app: build with `CUSTOMER_EAS_PROJECT_ID` and
-   `CLEANER_EAS_PROJECT_ID`. For the map on Android, a `GOOGLE_MAPS_ANDROID_KEY`.
+3. **Vault.** In the database, `select vault.create_secret(value, name)` for `send_messages_key` (the
+   same random text), and for the function addresses `send_messages_url`, `run_payments_url` and
+   `clean_up_url`. Until they exist, the work waits.
+4. **Admin website.** In Render, make a Blueprint from this repository: `render.yaml` has the rest.
+   Then point `admin.ezevo.ca` to it in Cloudflare.
+5. **Apps.** An Expo project for each app, with `CUSTOMER_EAS_PROJECT_ID`, `CLEANER_EAS_PROJECT_ID`,
+   the `EXPO_PUBLIC_` values and `GOOGLE_MAPS_ANDROID_KEY` in its environments. Set the bundle
+   identifiers in `app.config.ts`. Build with `eas build` in the app's folder.
+6. **Google and Apple sign-in**, if wanted: set each up under Authentication in Supabase, then build
+   with `EXPO_PUBLIC_SIGN_IN_WITH=apple,google`. The buttons stay hidden until then. For people who
+   hide their address with Apple, also register the domain with Apple's email relay.
+7. **Payments**, below.
+
+### Payments
+
+Only Stripe's test mode works: the database accepts no other mode, and the code refuses a live key.
+Lifting that is a deliberate change, for after a payments lawyer has approved the flow.
+
+- Function secrets: `STRIPE_SECRET_KEY` (`sk_test_`), `APP_ADDRESSES` (where people may return to, each
+  ending in a slash), `PUBLIC_FUNCTIONS_URL`.
+- Two Stripe webhooks to the `stripe-webhook` function: one for the platform account
+  (`checkout.session.completed`), with its secret in `STRIPE_WEBHOOK_SECRET`; one for connected
+  accounts (`account.updated`, `payment_intent.canceled`, `charge.dispute.created`), with its secret
+  in `STRIPE_CONNECT_WEBHOOK_SECRET`.
+- Turn test payments on in the admin site, under Payments.
 
 ## Check it
 
@@ -97,8 +122,30 @@ npm run db:reset && npm run build && npm run e2e
 - Admins see a warning when an applicant's name and birth date, phone, or document file match
   another account. A person still decides.
 
+## How payments work
+
+- `private.plan_payments()` decides what should happen, and `run-payments` asks Stripe for it, every
+  10 seconds while there is something to do. The booking's price is held on the saved card when free
+  cancellation ends, and charged when the cleaner finishes. A late-cancellation fee is taken from
+  the hold. Tips go to the cleaner in full.
+- Each payment is made to the cleaner's own Stripe account, and the platform receives its fee plus
+  the taxes (`ROUTE` in `supabase/functions/_shared/stripe.ts`). Payouts follow 7 days later.
+- Without a working card when the visit should start, the booking is cancelled at no cost.
+- Open points: who must remit the sales tax is a question for an accountant. Stripe advises
+  against direct charges for older Express accounts, so check the account type before going live.
+
+## What is kept, and for how long
+
+- Both apps can delete an account, unless a visit, payment or problem is still open. Bookings keep
+  their dates and amounts, without the customer's name, address, phone, photos or messages.
+- For a cleaner who worked, identity and income records stay in `private.closed_cleaners` for 7
+  years; for one who was refused or paused, 2 years.
+- Identity photos are deleted 30 days after approval, and everything about a refused applicant or
+  an abandoned application after 90 days (`private.forget_old_documents()`). These periods are
+  proposals for a privacy lawyer to confirm.
+- The `clean-up` function deletes the files themselves, and the customer's record at Stripe.
+
 ## Not built yet
 
-- Payments. A cleaner's pay and any late-cancellation fee are recorded, never charged or paid.
-- Google and Apple sign-in, which need developer accounts.
-- Deleting old identity documents automatically.
+- Real charges, on purpose. Payments were tested against stand-ins, never against Stripe itself.
+- Nothing has run on a real phone, or on the hosted services above.
