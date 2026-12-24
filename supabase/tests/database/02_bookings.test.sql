@@ -7,6 +7,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000003', 'customer@example.com'),
   ('00000000-0000-0000-0000-000000000004', 'other@example.com');
 select private.make_owner('owner@example.com');
+insert into cleaners (user_id, email)
+values ('00000000-0000-0000-0000-000000000004', 'other@example.com');
 insert into storage.objects (bucket_id, name) values
   ('booking-photos', '00000000-0000-0000-0000-000000000003/r/1.jpg'),
   ('booking-photos', '00000000-0000-0000-0000-000000000004/r/1.jpg');
@@ -23,6 +25,7 @@ create function pg_temp.form(changes jsonb default '{}') returns jsonb language 
     'postal_code', 'M6K 3P6', 'city_id', 'toronto', 'home_type', 'condo', 'bedrooms', 2,
     'bathrooms', 1, 'clean_type', 'standard', 'extras', '["oven"]'::jsonb, 'has_pets', true,
     'customer_has_supplies', false, 'access_method', 'home', 'notes', '',
+    'photo_consent', true,
     'visit_date', (now() at time zone 'America/Toronto')::date + 10, 'window_start', 9,
     'frequency', 'once', 'photo_paths', '[]'::jsonb) || changes;
 $$;
@@ -107,7 +110,8 @@ select results_eq($$
 update b set status = 'requested';
 select is((select private.cancellation_fee(b::text::public.bookings, starts_at) from b), 0,
   'free while nobody has accepted');
-update public.bookings set status = 'accepted', created_at = now() - interval '2 days',
+update public.bookings set status = 'accepted',
+  cleaner_id = '00000000-0000-0000-0000-000000000004', created_at = now() - interval '2 days',
   starts_at = now() + interval '3 hours'
 where request_id = '10000000-0000-0000-0000-000000000000';
 select pg_temp.act_as(3);

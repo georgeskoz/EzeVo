@@ -29,6 +29,8 @@ create table public.bookings (
     check (extras <@ array['oven', 'fridge', 'cabinets', 'windows']),
   has_pets boolean not null,
   customer_has_supplies boolean not null,
+  -- May the cleaner photograph the finished kitchen and bathroom?
+  photo_consent boolean not null,
   access_method text not null check (access_method in ('home', 'concierge', 'lockbox', 'door_code')),
   notes text check (length(notes) <= 1000),
   photo_paths text[] not null default '{}' check (cardinality(photo_paths) <= 6),
@@ -59,7 +61,7 @@ create index on public.bookings (customer_id, starts_at desc);
 create index on public.bookings (created_at desc);
 
 -- Door and lockbox codes live apart from the booking, so reading a booking never reveals them.
--- The assigned cleaner's access, on the day only, arrives with the cleaner app.
+-- The assigned cleaner gets the code through get_jobs(), on the day only.
 create table public.booking_access_codes (
   booking_id uuid primary key references public.bookings (id) on delete cascade,
   code text not null check (length(code) between 1 and 60)
@@ -235,7 +237,7 @@ begin
   insert into public.bookings (
     id, customer_id, request_id, city_id, language, contact_name, contact_phone,
     street, unit, postal_code, home_type, bedrooms, bathrooms, clean_type, extras,
-    has_pets, customer_has_supplies, access_method, notes, photo_paths,
+    has_pets, customer_has_supplies, photo_consent, access_method, notes, photo_paths,
     visit_date, window_start, starts_at, frequency, quote, total_cents,
     late_cancel_fee_cents, late_cancel_cleaner_share_cents, free_cancel_hours, commission_bps
   )
@@ -245,6 +247,7 @@ begin
     trim(p ->> 'street'), nullif(trim(p ->> 'unit'), ''), p ->> 'postal_code', p ->> 'home_type',
     (p ->> 'bedrooms')::smallint, (p ->> 'bathrooms')::smallint, p ->> 'clean_type', extras,
     (p ->> 'has_pets')::boolean, (p ->> 'customer_has_supplies')::boolean,
+    (p ->> 'photo_consent')::boolean,
     p ->> 'access_method', nullif(trim(p ->> 'notes'), ''), photos,
     (p ->> 'visit_date')::date, (p ->> 'window_start')::smallint,
     ((p ->> 'visit_date')::date + make_time((p ->> 'window_start')::integer, 0, 0))
@@ -284,7 +287,7 @@ declare
 begin
   select * into b from public.bookings
   where id = p_booking and customer_id = (select auth.uid())
-    and status in ('requested', 'accepted');
+    and status in ('requested', 'accepted', 'on_the_way');
   if not found then
     raise exception 'cannot_cancel';
   end if;
@@ -301,7 +304,7 @@ declare
 begin
   select * into b from public.bookings
   where id = p_booking and customer_id = (select auth.uid())
-    and status in ('requested', 'accepted')
+    and status in ('requested', 'accepted', 'on_the_way')
   for update;
   if not found then
     raise exception 'cannot_cancel';
@@ -331,8 +334,8 @@ revoke all on public.bookings, public.booking_access_codes, public.booking_event
 grant select (
   id, reference, customer_id, request_id, category_id, city_id, status, created_at, language,
   contact_name, contact_phone, street, unit, postal_code, home_type, bedrooms, bathrooms,
-  clean_type, extras, has_pets, customer_has_supplies, access_method, notes, photo_paths,
-  visit_date, window_start, starts_at, frequency, quote, total_cents, late_cancel_fee_cents,
+  clean_type, extras, has_pets, customer_has_supplies, photo_consent, access_method, notes,
+  photo_paths, visit_date, window_start, starts_at, frequency, quote, total_cents, late_cancel_fee_cents,
   late_cancel_cleaner_share_cents, free_cancel_hours, accepted_at, cancelled_at,
   cancellation_fee_cents
 ) on public.bookings to authenticated;
