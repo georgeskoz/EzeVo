@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EzeVo preview</title>
+<meta name="claude:search" content="Clickable preview of a home cleaning booking app and its admin site. Book a clean in English or French, then change prices and fees in the admin tab and see them update in the app. Also known as a prototype or demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:#DCE3EE;color:#13233B;font:16px/1.4 Inter,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;background:#13233B;color:#fff}
+header p{margin:0;font-size:14px;flex:1 1 220px}
+[role=tablist]{display:flex;gap:6px}
+[role=tab]{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+[role=tab][aria-selected=true]{background:#FFD24A;color:#13233B}
+[role=tab]:focus-visible{outline:3px solid #fff;outline-offset:2px}
+section{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}
+section[hidden]{display:none}
+iframe{border:0;width:100%;height:100%;background:#F4F7FB}
+@media(min-width:700px){#app iframe{width:390px;height:min(844px,calc(100% - 32px));border-radius:28px;box-shadow:0 0 0 8px #13233B}}
+</style>
+</head>
+<body>
+<header>
+<div role="tablist" aria-label="Preview">
+<button role="tab" id="tab-app" aria-controls="app" aria-selected="true">Customer app</button>
+<button role="tab" id="tab-admin" aria-controls="admin" aria-selected="false" tabindex="-1">Admin</button>
+</div>
+<p>Preview only. Nothing is sent, booked or charged.</p>
+</header>
+<section id="app" role="tabpanel" aria-labelledby="tab-app"><iframe src="customer/index.html" title="Customer app"></iframe></section>
+<section id="admin" role="tabpanel" aria-labelledby="tab-admin" hidden><iframe src="admin/index.html" title="Admin site"></iframe></section>
+<script>
+{
+const tabs=[...document.querySelectorAll('[role=tab]')]
+const show=tab=>tabs.forEach(t=>{
+  const on=t===tab
+  t.setAttribute('aria-selected',on)
+  t.tabIndex=on?0:-1
+  document.getElementById(t.getAttribute('aria-controls')).hidden=!on
+})
+tabs.forEach((t,i)=>{
+  t.onclick=()=>show(t)
+  t.onkeydown=e=>{if(/Arrow(Left|Right)/.test(e.key)){const n=tabs[1-i];show(n);n.focus()}}
+})
+}
+</script>
+</body>
+</html>

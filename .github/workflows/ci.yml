@@ -1,0 +1,38 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,supavisor
+      - run: npm run db:test
+      - name: Read the local address and key
+        run: |
+          key=$(npx supabase status --output-format json | jq -r .PUBLISHABLE_KEY)
+          {
+            echo "SUPABASE_PUBLISHABLE_KEY=$key"
+            echo "EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321"
+            echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key"
+            echo "VITE_SUPABASE_URL=http://127.0.0.1:54321"
+            echo "VITE_SUPABASE_PUBLISHABLE_KEY=$key"
+          } >> "$GITHUB_ENV"
+      - run: npm run test:db -w @marketplace/core
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

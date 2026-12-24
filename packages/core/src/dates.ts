@@ -1,0 +1,43 @@
+import type { Lang, WindowStart } from './types'
+
+/** All four cities share this time zone. */
+export const TIME_ZONE = 'America/Toronto'
+export const MAX_DAYS_AHEAD = 90
+
+export function today(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now)
+  const get = (type: string) => parts.find((p) => p.type === type)?.value
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
+
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+export function formatDate(
+  date: string,
+  lang: Lang,
+  options: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' },
+): string {
+  return new Intl.DateTimeFormat(lang === 'fr' ? 'fr-CA' : 'en-CA', {
+    ...options,
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`))
+}
+
+export function formatWindow(start: WindowStart, lang: Lang): string {
+  const end = start + 2
+  if (lang === 'fr') return `${start}\u00a0h à ${end}\u00a0h`
+  const hour = (h: number) => `${h > 12 ? h - 12 : h}:00`
+  const half = (h: number) => (h < 12 ? 'AM' : 'PM')
+  return half(start) === half(end)
+    ? `${hour(start)} to ${hour(end)}\u00a0${half(end)}`
+    : `${hour(start)}\u00a0${half(start)} to ${hour(end)}\u00a0${half(end)}`
+}

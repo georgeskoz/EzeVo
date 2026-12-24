@@ -1,0 +1,26 @@
+{
+  "name": "@marketplace/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "vitest run --exclude '**/*.db.test.ts'",
+    "test:db": "vitest run src/parity.db.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "5.1.2",
+    "@types/node": "^22"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./demo": "./src/demo/index.ts",
+    "./brand.json": "./src/brand.json"
+  }
+}

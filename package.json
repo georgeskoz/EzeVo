@@ -1,0 +1,30 @@
+{
+  "name": "services-marketplace",
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "e2e"
+  ],
+  "scripts": {
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:types": "supabase gen types typescript --local --schema public > packages/core/src/database.types.ts",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "build": "turbo run build",
+    "customer": "npm run web -w @marketplace/customer",
+    "admin": "npm run dev -w @marketplace/admin",
+    "e2e": "npm run e2e -w @marketplace/e2e",
+    "preview": "node preview/build.mjs"
+  },
+  "devDependencies": {
+    "supabase": "3.8.0",
+    "turbo": "2.11.17"
+  }
+}

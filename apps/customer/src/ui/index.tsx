@@ -1,0 +1,252 @@
+import type { ReactNode } from 'react'
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  type TextInputProps,
+  View,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useStrings } from '../store'
+
+const FOCUS = 'web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-offset-2 web:outline-sun'
+
+export function Screen(props: {
+  title?: string
+  onBack?: () => void
+  children: ReactNode
+  footer?: ReactNode
+}) {
+  const { t } = useStrings()
+  const insets = useSafeAreaInsets()
+  return (
+    <KeyboardAvoidingView
+      className="flex-1 bg-ground"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="w-full max-w-[560px] self-center gap-6 px-5 pb-8"
+        contentContainerStyle={{ paddingTop: insets.top + 12 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {props.title && (
+          <View className="flex-row items-center gap-1">
+            {props.onBack && (
+              <Pressable
+                role="button"
+                aria-label={t.back}
+                onPress={props.onBack}
+                className={`-ml-3 h-11 w-11 items-center justify-center rounded-xl ${FOCUS}`}
+              >
+                <View className="ml-1 h-3 w-3 -rotate-45 border-l-2 border-t-2 border-ink" />
+              </Pressable>
+            )}
+            <Text role="heading" aria-level={1} className="flex-1 font-title text-[22px] text-ink">
+              {props.title}
+            </Text>
+          </View>
+        )}
+        {props.children}
+      </ScrollView>
+      {props.footer && (
+        <View
+          className="border-t border-line bg-white"
+          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+        >
+          <View className="w-full max-w-[560px] gap-3 self-center px-5 pt-3.5">{props.footer}</View>
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  )
+}
+
+export function Heading({ children }: { children: ReactNode }) {
+  return (
+    <Text role="heading" aria-level={2} className="font-title text-lg text-ink">
+      {children}
+    </Text>
+  )
+}
+
+export function Body({ children, muted }: { children: ReactNode; muted?: boolean }) {
+  return (
+    <Text className={`font-body text-base leading-[23px] ${muted ? 'text-muted' : 'text-ink'}`}>
+      {children}
+    </Text>
+  )
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  return <View className="gap-3 rounded-2xl border border-line bg-white p-[18px]">{children}</View>
+}
+
+const BUTTONS = {
+  primary: { box: 'bg-brand active:bg-brand-dark', text: 'text-white', spinner: '#fff' },
+  dark: { box: 'bg-ink active:opacity-90', text: 'text-white', spinner: '#fff' },
+  plain: { box: 'border border-line bg-white active:bg-ground', text: 'text-ink', spinner: '#13233B' },
+  danger: { box: 'bg-danger active:opacity-90', text: 'text-white', spinner: '#fff' },
+}
+
+export function Button(props: {
+  label: string
+  onPress: () => void
+  kind?: keyof typeof BUTTONS
+  busy?: boolean
+}) {
+  const kind = BUTTONS[props.kind ?? 'primary']
+  return (
+    <Pressable
+      role="button"
+      aria-busy={props.busy}
+      disabled={props.busy}
+      onPress={props.onPress}
+      className={`min-h-[52px] flex-row items-center justify-center gap-3 rounded-xl px-4 py-3 ${kind.box} ${FOCUS}`}
+    >
+      {props.busy && <ActivityIndicator color={kind.spinner} />}
+      <Text className={`text-center font-semibold text-base ${kind.text}`}>{props.label}</Text>
+    </Pressable>
+  )
+}
+
+export interface Option<T> {
+  value: T
+  label: string
+  detail?: string
+}
+
+/** One choice out of a few, laid out in equal columns. */
+export function Choices<T extends string | number>(props: {
+  label: string
+  hideLabel?: boolean
+  columns: 1 | 2 | 3 | 4
+  options: Option<T>[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  const width = { 1: 'w-full', 2: 'w-1/2', 3: 'w-1/3', 4: 'w-1/4' }[props.columns]
+  return (
+    <View className="gap-2.5">
+      {!props.hideLabel && <Heading>{props.label}</Heading>}
+      <View role="radiogroup" aria-label={props.label} className="-m-1 flex-row flex-wrap">
+        {props.options.map((option) => {
+          const on = option.value === props.value
+          return (
+            <View key={option.value} className={`${width} p-1`}>
+              <Pressable
+                role="radio"
+                aria-checked={on}
+                onPress={() => props.onChange(option.value)}
+                className={`min-h-[48px] flex-1 justify-center rounded-xl border-2 px-2 py-2 ${
+                  props.columns === 1 ? 'flex-row items-center px-4' : 'items-center'
+                } ${on ? 'border-brand bg-brand-soft' : 'border-line bg-white'} ${FOCUS}`}
+              >
+                <Text
+                  className={`text-[15px] text-ink ${on ? 'font-bold' : 'font-medium'} ${
+                    props.columns === 1 ? 'flex-1' : 'text-center'
+                  }`}
+                >
+                  {option.label}
+                </Text>
+                {option.detail && (
+                  <Text className="font-body text-[15px] text-muted">{option.detail}</Text>
+                )}
+              </Pressable>
+            </View>
+          )
+        })}
+      </View>
+    </View>
+  )
+}
+
+export function Check(props: {
+  label: string
+  detail?: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <Pressable
+      role="checkbox"
+      aria-checked={props.checked}
+      onPress={() => props.onChange(!props.checked)}
+      className={`min-h-[50px] flex-row items-center gap-3 rounded-lg ${FOCUS}`}
+    >
+      <View
+        className={`h-[22px] w-[22px] items-center justify-center rounded-md border-2 ${
+          props.checked ? 'border-brand bg-brand' : 'border-field bg-white'
+        }`}
+      >
+        {props.checked && (
+          <View className="-mt-0.5 h-3 w-1.5 rotate-45 border-b-2 border-r-2 border-white" />
+        )}
+      </View>
+      <Text className="flex-1 font-body text-base text-ink">{props.label}</Text>
+      {props.detail && <Text className="font-body text-base text-muted">{props.detail}</Text>}
+    </Pressable>
+  )
+}
+
+export function ErrorText({ children }: { children?: string | null | false }) {
+  if (!children) return null
+  return (
+    <Text role="alert" className="font-medium text-[15px] text-danger">
+      {children}
+    </Text>
+  )
+}
+
+export function Field({
+  label,
+  help,
+  error,
+  ...input
+}: { label: string; help?: string; error?: string | null | false } & TextInputProps) {
+  return (
+    <View className="gap-1.5">
+      <Text className="font-semibold text-base text-ink">{label}</Text>
+      <TextInput
+        aria-label={label}
+        {...input}
+        className={`min-h-[50px] rounded-xl border bg-white px-3.5 font-body text-base text-ink ${
+          error ? 'border-danger' : 'border-line'
+        } ${input.multiline ? 'min-h-[92px] py-3' : ''} ${FOCUS}`}
+        textAlignVertical={input.multiline ? 'top' : 'center'}
+      />
+      {help && !error && <Text className="font-body text-[15px] text-muted">{help}</Text>}
+      <ErrorText>{error}</ErrorText>
+    </View>
+  )
+}
+
+export function PriceRow(props: { label: string; amount: string; strong?: boolean }) {
+  const style = props.strong ? 'font-bold text-lg' : 'font-body text-base'
+  return (
+    <View className="flex-row justify-between gap-4">
+      <Text className={`flex-1 text-ink ${style}`}>{props.label}</Text>
+      <Text className={`text-ink ${style}`}>{props.amount}</Text>
+    </View>
+  )
+}
+
+/** Shown while a page's data loads, or in its place when loading fails. */
+export function Loading(props: { failed: boolean; onRetry: () => void }) {
+  const { t } = useStrings()
+  return (
+    <View className="flex-1 items-center justify-center gap-4 bg-ground p-8">
+      {props.failed ? (
+        <>
+          <Body>{t.loadFailed}</Body>
+          <Button label={t.retry} onPress={props.onRetry} />
+        </>
+      ) : (
+        <ActivityIndicator size="large" color="#1F4BD8" aria-label={t.loading} />
+      )}
+    </View>
+  )
+}

@@ -1,0 +1,530 @@
+{
+    "taxes": [
+        {
+            "code": "hst",
+            "rate": 13000,
+            "sort": 1,
+            "name_en": "HST",
+            "name_fr": "TVH",
+            "province": "ON"
+        },
+        {
+            "code": "gst",
+            "rate": 5000,
+            "sort": 1,
+            "name_en": "GST",
+            "name_fr": "TPS",
+            "province": "QC"
+        },
+        {
+            "code": "qst",
+            "rate": 9975,
+            "sort": 2,
+            "name_en": "QST",
+            "name_fr": "TVQ",
+            "province": "QC"
+        }
+    ],
+    "cities": [
+        {
+            "id": "toronto",
+            "sort": 1,
+            "name_en": "Toronto",
+            "name_fr": "Toronto",
+            "province": "ON"
+        },
+        {
+            "id": "ottawa",
+            "sort": 2,
+            "name_en": "Ottawa",
+            "name_fr": "Ottawa",
+            "province": "ON"
+        },
+        {
+            "id": "gatineau",
+            "sort": 3,
+            "name_en": "Gatineau",
+            "name_fr": "Gatineau",
+            "province": "QC"
+        },
+        {
+            "id": "montreal",
+            "sort": 4,
+            "name_en": "Montreal",
+            "name_fr": "Montréal",
+            "province": "QC"
+        }
+    ],
+    "settings": [
+        {
+            "key": "base_1",
+            "value": 12500,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "base_1",
+            "value": 13500,
+            "city_id": "montreal"
+        },
+        {
+            "key": "base_1",
+            "value": 15500,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "base_1",
+            "value": 16500,
+            "city_id": "toronto"
+        },
+        {
+            "key": "base_2",
+            "value": 15500,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "base_2",
+            "value": 16500,
+            "city_id": "montreal"
+        },
+        {
+            "key": "base_2",
+            "value": 18500,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "base_2",
+            "value": 19500,
+            "city_id": "toronto"
+        },
+        {
+            "key": "base_3",
+            "value": 20000,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "base_3",
+            "value": 21500,
+            "city_id": "montreal"
+        },
+        {
+            "key": "base_3",
+            "value": 24500,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "base_3",
+            "value": 26500,
+            "city_id": "toronto"
+        },
+        {
+            "key": "base_4",
+            "value": 25000,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "base_4",
+            "value": 27000,
+            "city_id": "montreal"
+        },
+        {
+            "key": "base_4",
+            "value": 30000,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "base_4",
+            "value": 31500,
+            "city_id": "toronto"
+        },
+        {
+            "key": "commission",
+            "value": 1800,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "commission",
+            "value": 1800,
+            "city_id": "montreal"
+        },
+        {
+            "key": "commission",
+            "value": 1800,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "commission",
+            "value": 1800,
+            "city_id": "toronto"
+        },
+        {
+            "key": "extra_bathroom",
+            "value": 3000,
+            "city_id": null
+        },
+        {
+            "key": "extra_cabinets",
+            "value": 4000,
+            "city_id": null
+        },
+        {
+            "key": "extra_fridge",
+            "value": 3000,
+            "city_id": null
+        },
+        {
+            "key": "extra_oven",
+            "value": 3000,
+            "city_id": null
+        },
+        {
+            "key": "extra_windows",
+            "value": 4000,
+            "city_id": null
+        },
+        {
+            "key": "free_cancel_hours",
+            "value": 24,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "free_cancel_hours",
+            "value": 24,
+            "city_id": "montreal"
+        },
+        {
+            "key": "free_cancel_hours",
+            "value": 24,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "free_cancel_hours",
+            "value": 24,
+            "city_id": "toronto"
+        },
+        {
+            "key": "late_cancel_cleaner_share",
+            "value": 3500,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "late_cancel_cleaner_share",
+            "value": 3500,
+            "city_id": "montreal"
+        },
+        {
+            "key": "late_cancel_cleaner_share",
+            "value": 3500,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "late_cancel_cleaner_share",
+            "value": 3500,
+            "city_id": "toronto"
+        },
+        {
+            "key": "late_cancel_fee",
+            "value": 4500,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "late_cancel_fee",
+            "value": 4500,
+            "city_id": "montreal"
+        },
+        {
+            "key": "late_cancel_fee",
+            "value": 4500,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "late_cancel_fee",
+            "value": 4500,
+            "city_id": "toronto"
+        },
+        {
+            "key": "minutes_base_1",
+            "value": 150,
+            "city_id": null
+        },
+        {
+            "key": "minutes_base_2",
+            "value": 180,
+            "city_id": null
+        },
+        {
+            "key": "minutes_base_3",
+            "value": 240,
+            "city_id": null
+        },
+        {
+            "key": "minutes_base_4",
+            "value": 300,
+            "city_id": null
+        },
+        {
+            "key": "minutes_extra",
+            "value": 30,
+            "city_id": null
+        },
+        {
+            "key": "minutes_type_deep",
+            "value": 90,
+            "city_id": null
+        },
+        {
+            "key": "minutes_type_move",
+            "value": 150,
+            "city_id": null
+        },
+        {
+            "key": "repeat_biweekly",
+            "value": 1000,
+            "city_id": null
+        },
+        {
+            "key": "repeat_monthly",
+            "value": 500,
+            "city_id": null
+        },
+        {
+            "key": "repeat_weekly",
+            "value": 1500,
+            "city_id": null
+        },
+        {
+            "key": "type_deep",
+            "value": 9000,
+            "city_id": null
+        },
+        {
+            "key": "type_move",
+            "value": 15000,
+            "city_id": null
+        }
+    ],
+    "categories": [
+        {
+            "id": "home_cleaning",
+            "sort": 1,
+            "ready": true,
+            "name_en": "Home cleaning",
+            "name_fr": "Ménage à domicile"
+        },
+        {
+            "id": "handyman",
+            "sort": 2,
+            "ready": false,
+            "name_en": "Handyman",
+            "name_fr": "Homme à tout faire"
+        },
+        {
+            "id": "lawn_care",
+            "sort": 3,
+            "ready": false,
+            "name_en": "Lawn care",
+            "name_fr": "Entretien de pelouse"
+        },
+        {
+            "id": "moving_help",
+            "sort": 4,
+            "ready": false,
+            "name_en": "Moving help",
+            "name_fr": "Aide au déménagement"
+        },
+        {
+            "id": "junk_removal",
+            "sort": 5,
+            "ready": false,
+            "name_en": "Junk removal",
+            "name_fr": "Ramassage d’encombrants"
+        }
+    ],
+    "categoryCities": [
+        {
+            "status": "coming_soon",
+            "city_id": "gatineau",
+            "category_id": "handyman"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "montreal",
+            "category_id": "handyman"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "ottawa",
+            "category_id": "handyman"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "toronto",
+            "category_id": "handyman"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "gatineau",
+            "category_id": "home_cleaning"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "montreal",
+            "category_id": "home_cleaning"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "ottawa",
+            "category_id": "home_cleaning"
+        },
+        {
+            "status": "pilot",
+            "city_id": "toronto",
+            "category_id": "home_cleaning"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "gatineau",
+            "category_id": "junk_removal"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "montreal",
+            "category_id": "junk_removal"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "ottawa",
+            "category_id": "junk_removal"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "toronto",
+            "category_id": "junk_removal"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "gatineau",
+            "category_id": "lawn_care"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "montreal",
+            "category_id": "lawn_care"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "ottawa",
+            "category_id": "lawn_care"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "toronto",
+            "category_id": "lawn_care"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "gatineau",
+            "category_id": "moving_help"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "montreal",
+            "category_id": "moving_help"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "ottawa",
+            "category_id": "moving_help"
+        },
+        {
+            "status": "coming_soon",
+            "city_id": "toronto",
+            "category_id": "moving_help"
+        }
+    ],
+    "postalPrefixes": [
+        {
+            "prefix": "H",
+            "city_id": "montreal"
+        },
+        {
+            "prefix": "H7",
+            "city_id": null
+        },
+        {
+            "prefix": "J8L",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J8M",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J8P",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J8R",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J8T",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J8V",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J8X",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J8Y",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J8Z",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J9A",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J9H",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "J9J",
+            "city_id": "gatineau"
+        },
+        {
+            "prefix": "K1",
+            "city_id": "ottawa"
+        },
+        {
+            "prefix": "K2",
+            "city_id": "ottawa"
+        },
+        {
+            "prefix": "K4A",
+            "city_id": "ottawa"
+        },
+        {
+            "prefix": "K4C",
+            "city_id": "ottawa"
+        },
+        {
+            "prefix": "K4M",
+            "city_id": "ottawa"
+        },
+        {
+            "prefix": "K4P",
+            "city_id": "ottawa"
+        },
+        {
+            "prefix": "M",
+            "city_id": "toronto"
+        }
+    ]
+}
