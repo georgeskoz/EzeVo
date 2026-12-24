@@ -10,8 +10,8 @@ import { env } from './server.ts'
  */
 const ROUTE: 'direct' | 'destination' = 'direct'
 
-/** Days between a payment and the cleaner's payout: as long as damage can be reported. */
-const PAYOUT_DELAY_DAYS = 7
+/** The days between a payment and the cleaner's payout: as long as damage can be reported. */
+const PAYOUTS = { interval: 'daily', delay_days: 7 }
 
 const VERSION = '2026-12-16.endive'
 
@@ -124,7 +124,7 @@ export const createAccount = async (cleanerId: string, email: string): Promise<s
         capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
         // 7349: cleaning and maintenance services
         business_profile: { mcc: '7349', product_description: 'Home cleaning' },
-        settings: { payouts: { schedule: { interval: 'daily', delay_days: PAYOUT_DELAY_DAYS } } },
+        settings: { payouts: { schedule: PAYOUTS } },
         metadata: { cleaner_id: cleanerId },
       },
       { once: `account-${cleanerId}` },
@@ -152,9 +152,9 @@ export async function isReady(account: string): Promise<boolean> {
 
 export interface Work {
   id: string
-  op: 'hold' | 'charge' | 'capture' | 'release' | 'refund'
-  kind: 'visit' | 'late_fee' | 'tip'
-  reference: string
+  op: 'hold' | 'charge' | 'capture' | 'release' | 'refund' | 'hold_payouts' | 'resume_payouts'
+  kind: 'visit' | 'late_fee' | 'tip' | 'payouts'
+  reference: string | null
   amount_cents: number
   /** What the platform keeps of it. */
   platform_cents: number
@@ -167,7 +167,7 @@ export interface Work {
   account: string | null
 }
 
-const DESCRIPTIONS = { visit: 'Home cleaning', late_fee: 'Late cancellation', tip: 'Tip' }
+const DESCRIPTIONS = { visit: 'Home cleaning', late_fee: 'Late cancellation', tip: 'Tip', payouts: '' }
 
 /** Holds the amount on the saved card, or takes it at once. */
 async function pay(work: Work) {
@@ -211,6 +211,12 @@ async function pay(work: Work) {
 
 export async function carryOut(work: Work) {
   if (work.op === 'hold' || work.op === 'charge') return pay(work)
+  if (work.op === 'hold_payouts' || work.op === 'resume_payouts') {
+    // Asking twice changes nothing, and a remembered answer to an earlier hold would be wrong.
+    const schedule = work.op === 'hold_payouts' ? { interval: 'manual' } : PAYOUTS
+    await stripe('POST', `accounts/${work.account}`, { settings: { payouts: { schedule } } })
+    return {}
+  }
   const account = work.stripe_account
   const options = { account, once: `${work.id}-${work.op}` }
   if (work.op === 'capture') {

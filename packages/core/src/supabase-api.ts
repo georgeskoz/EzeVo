@@ -24,7 +24,7 @@ import type {
   Tax,
 } from './types'
 
-const BOOKING_COLUMNS = `id, reference, status, created_at, starts_at, language, contact_name,
+const BOOKING_COLUMNS = `id, customer_id, reference, status, created_at, starts_at, language, contact_name,
   contact_phone, street, unit, postal_code, city_id, home_type, bedrooms, bathrooms, clean_type,
   extras, has_pets, customer_has_supplies, photo_consent, access_method, notes, photo_paths,
   visit_date, window_start, frequency, quote, total_cents, late_cancel_fee_cents,
@@ -264,6 +264,17 @@ export function createSupabaseApi(client: SupabaseClient): Api {
         client.from('admin_users').select('*').eq('user_id', user.id).maybeSingle(),
       )
     },
+    getTeam: () => run(client.from('admin_users').select('*').order('created_at')),
+    saveAdmin: (admin) =>
+      call('save_admin', {
+        p_email: admin.email,
+        p_role: admin.role,
+        p_prices: admin.can_edit_prices,
+        p_cleaners: admin.can_review_cleaners,
+      }),
+    removeAdmin: (id) => call('remove_admin', { p_user: id }),
+    getBlockedCustomers: () => run(client.rpc('get_blocked_customers')),
+    blockCustomer: (id, reason) => call('block_customer', { p_customer: id, p_reason: reason }),
     saveSettings: (categoryId, changes) =>
       call('save_settings', { p_category: categoryId, p_changes: changes }),
     setServiceStatus: (categoryId, cityId, status) =>

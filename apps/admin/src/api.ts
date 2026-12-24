@@ -29,6 +29,8 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
   checks_incomplete:
     'Approve all five documents, call both references and hold the video call first.',
   job_changed: 'Someone else has just changed this. Reload the page to see the latest.',
+  no_such_user: 'Nobody has signed in with that address yet. Ask them to sign in on this site once.',
+  not_yourself: 'You cannot change your own access. Another owner can.',
   service_not_ready: 'This service is not built yet, so it cannot be opened.',
 }
 

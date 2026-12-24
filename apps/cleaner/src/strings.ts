@@ -204,6 +204,8 @@ const en = {
   getPaid: 'Getting paid',
   getPaidNone: 'Add your bank details to get job offers. Stripe asks for them on its own page.',
   getPaidStarted: 'Stripe still needs something from you before you can get job offers.',
+  getPaidHeld:
+    'A customer reported a problem. Your payouts wait until we settle it. You can keep taking jobs.',
   getPaidReady: 'Payouts go to your bank account 7 days after each job.',
   addBank: 'Add bank details',
   finishBank: 'Finish the bank details',
@@ -428,6 +430,8 @@ const fr: Strings = {
   getPaidNone:
     'Ajoutez vos coordonnées bancaires pour recevoir des offres. Stripe les demande sur sa propre page.',
   getPaidStarted: 'Stripe a encore besoin d’une information avant que vous receviez des offres.',
+  getPaidHeld:
+    'Un problème a été signalé. Vos versements attendent que nous le réglions. Vous pouvez continuer à accepter des ménages.',
   getPaidReady: 'L’argent arrive dans votre compte bancaire 7 jours après chaque ménage.',
   addBank: 'Ajouter mes coordonnées bancaires',
   finishBank: 'Terminer les coordonnées bancaires',

@@ -9,6 +9,7 @@ import { Prices } from './pages/Prices'
 import { Reviews } from './pages/Reviews'
 import { Services } from './pages/Services'
 import { SignIn } from './pages/SignIn'
+import { Team } from './pages/Team'
 
 const PAGES = {
   prices: 'Prices and fees',
@@ -17,6 +18,7 @@ const PAGES = {
   cleaners: 'Cleaners',
   reviews: 'Reviews',
   payments: 'Payments',
+  team: 'Team',
 }
 type Page = keyof typeof PAGES
 
@@ -126,6 +128,7 @@ export function App() {
         {page === 'payments' && (
           <Payments mode={catalogue.data.paymentMode} admin={admin.data} />
         )}
+        {page === 'team' && <Team admin={admin.data} />}
         {page === 'reviews' && <Reviews admin={admin.data} />}
       </main>
     </div>

@@ -455,6 +455,20 @@ export function write(message: Message): Written {
         ],
         visit(),
       )
+    case 'cleaner:payouts_held':
+      return email(say('Your payouts are paused', 'Vos versements sont suspendus'), [
+        say(
+          'A customer reported a problem with a visit. Your payouts wait until we settle it, usually within 2 business days. You can keep taking jobs.',
+          'Un problème a été signalé après une visite. Vos versements attendent que nous le réglions, habituellement d’ici 2 jours ouvrables. Vous pouvez continuer à accepter des ménages.',
+        ),
+      ])
+    case 'cleaner:payouts_resumed':
+      return email(say('Your payouts are back on', 'Vos versements reprennent'), [
+        say(
+          'The reported problem is settled. What is ready goes to your bank account as usual.',
+          'Le problème signalé est réglé. L’argent disponible arrive dans votre compte comme d’habitude.',
+        ),
+      ])
     case 'cleaner:tip':
       return quick(
         say(`You got a ${cash(data.tip_cents)} tip`, `Pourboire reçu : ${cash(data.tip_cents)}`),

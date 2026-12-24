@@ -1,5 +1,6 @@
 import type {
   AdminPayment,
+  AdminUser,
   AdminReview,
   Booking,
   Catalogue,
@@ -43,6 +44,8 @@ export interface DemoState {
   cards: string[]
   payments: AdminPayment[]
   cleaners: Cleaner[]
+  team: AdminUser[]
+  blocked: Record<string, string>
 }
 
 /** A plain picture with a word on it, standing in for a photo or document. */
@@ -103,13 +106,15 @@ const fresh = (): DemoState =>
     positions: {},
     cards: [],
     payments: [],
+    team: [],
+    blocked: {},
     cleaners: [
       sampleCleaner('demo-ana', 'Ana', 'Ana Example', true),
       sampleCleaner('demo-marc', 'Marc', 'Marc Sample', false),
     ],
   })
 
-const KEY = 'marketplace-demo-v4'
+const KEY = 'marketplace-demo-v5'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

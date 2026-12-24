@@ -17,7 +17,7 @@ async function atStripe(page: Page, button: string, act: (tab: Page) => Promise<
 }
 
 test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => {
-  test.setTimeout(150_000)
+  test.setTimeout(200_000)
   const cleanerEmail = unique('paid-cleaner')
   const payer = unique('payer')
   const cleaner = await (
@@ -115,6 +115,39 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
     await comeBack(page)
     await expect(page.getByText('$50.00 refunded.')).toBeVisible({ timeout: 1_000 })
   }).toPass({ timeout: 30_000 })
+
+  // A report holds the cleaner's payouts until the owner settles it
+  const payouts = async (words: string) => {
+    await cleaner.goto(CLEANER)
+    await cleaner.getByRole('button', { name: /Earnings/ }).click()
+    await expect(cleaner.getByText(words).last()).toBeVisible({ timeout: 2_000 })
+  }
+  await page.getByRole('button', { name: 'Something was missed' }).click()
+  await page.getByLabel(/what happened/i).fill('The tub')
+  await page.getByRole('button', { name: 'Send the report' }).click()
+  await expect(page.getByText('We received your report.')).toBeVisible()
+  await expect(() => payouts('Your payouts wait until we settle it.')).toPass({ timeout: 30_000 })
+  await admin.getByRole('button', { name: 'Bookings' }).click()
+  await admin.getByLabel(/Your answer/).fill('We refunded $50')
+  await admin.getByRole('button', { name: 'Settle' }).click()
+  await expect(() => payouts('7 days after each job.')).toPass({ timeout: 30_000 })
+
+  // The owner blocks the customer, and lets someone else into the admin site
+  const customer = admin.getByRole('row', { name: /Finished/ }).first()
+  await customer.getByRole('button', { name: 'Block' }).click()
+  await customer.getByLabel('Reason, for our records').fill('Test')
+  await customer.getByRole('button', { name: 'Block this customer' }).click()
+  await expect(customer.getByText('Blocked: Test')).toBeVisible()
+  expect(sql('select email from private.blocked_customers')).toContain(payer)
+  await admin.getByRole('button', { name: 'Team' }).click()
+  await admin.getByRole('button', { name: 'Add someone' }).click()
+  await admin.getByLabel(/Their email/).fill(cleanerEmail)
+  await admin.getByLabel('May change prices and fees').check()
+  await admin.getByRole('button', { name: 'Save' }).click()
+  const row = admin.getByRole('row', { name: new RegExp(cleanerEmail) })
+  await expect(row).toContainText('change prices')
+  await row.getByRole('button', { name: /Remove/ }).click()
+  await expect(row).toHaveCount(0)
 
   // What Stripe was asked for: every payment on the cleaner's own account
   const log = await (await fetch('http://localhost:4110/log')).json()

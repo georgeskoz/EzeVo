@@ -74,6 +74,74 @@ function Conversation({ bookingId }: { bookingId: string }) {
   )
 }
 
+/** Only owners block. Everyone sees that a customer is blocked, and why. */
+function Block({ customerId, owner }: { customerId: string; owner: boolean }) {
+  const queryClient = useQueryClient()
+  const [asking, setAsking] = useState(false)
+  const [reason, setReason] = useState('')
+  const blocked = useQuery({ queryKey: ['blocked'], queryFn: api.getBlockedCustomers })
+  const change = useMutation({
+    mutationFn: (why: string | null) => api.blockCustomer(customerId, why),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['blocked'] })
+      setAsking(false)
+      setReason('')
+    },
+  })
+  const why = blocked.data?.[customerId]
+  const link = 'min-h-[44px] self-start text-sm font-semibold text-brand underline'
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {why && <span className="text-sm font-semibold text-danger">Blocked: {why}</span>}
+      {owner && why && (
+        <button type="button" className={link} onClick={() => change.mutate(null)}>
+          Lift the block
+        </button>
+      )}
+      {owner && blocked.data && !why && !asking && (
+        <button type="button" className={link} onClick={() => setAsking(true)}>
+          Block
+        </button>
+      )}
+      {asking && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            change.mutate(reason)
+          }}
+        >
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            Reason, for our records
+            <input
+              className="input font-normal"
+              value={reason}
+              maxLength={500}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+          <p className="text-sm text-muted">
+            They cannot book again, and repeat visits stop. Visits already booked stay.
+          </p>
+          <div className="flex gap-2">
+            <button type="submit" className="button" disabled={!reason.trim() || change.isPending}>
+              Block this customer
+            </button>
+            <button type="button" className="button-plain" onClick={() => setAsking(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      {change.error && (
+        <p role="alert" className="text-sm text-danger">
+          {errorText(change.error)}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function Report(props: { booking: Booking; problem: Problem; cleaner: string; admin: AdminUser }) {
   const { booking, problem, admin } = props
   const queryClient = useQueryClient()
@@ -206,6 +274,7 @@ export function Bookings({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
                   <td>
                     {b.contact_name}
                     <span className="block text-sm text-muted">{b.contact_phone}</span>
+                    <Block customerId={b.customer_id} owner={admin.role === 'owner'} />
                   </td>
                   <td>{catalogue.cities.find((c) => c.id === b.city_id)?.name_en}</td>
                   <td>{formatMoney(b.total_cents, 'en', true)}</td>

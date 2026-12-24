@@ -34,7 +34,7 @@ const en = {
   deleteAccountText:
     'This cannot be undone. Your details, photos, messages and saved card are deleted, and you are signed out everywhere.',
   keptForCustomers:
-    'We keep the dates and amounts of past visits, without your name, address or phone number.',
+    'We keep the dates and amounts of past visits, without your name, address or phone number. If your account was blocked, we also keep your email for at least 2 years.',
   keptForCleaners:
     'If you have worked with us, we keep your name, contact details and income records for 7 years, because tax rules ask for them. If you were refused or paused, we keep your details for at least 2 years.',
   deleteAccountConfirm: 'Yes, delete it',
@@ -138,6 +138,7 @@ const en = {
     card_needed: 'Add a card first.',
     payment_waiting:
       'The customer’s card has not gone through yet. We asked them for another one. Please wait.',
+    account_blocked: 'This account cannot book any more. Write to us if you think this is a mistake.',
     account_busy:
       'Something is still open: a visit, a payment or a reported problem. Cancel or finish it, then try again.',
   } as Partial<Record<ErrorCode, string>>,
@@ -169,7 +170,7 @@ const fr: SharedStrings = {
   deleteAccountText:
     'Cette action est définitive. Vos renseignements, photos, messages et carte enregistrée sont supprimés, et vous êtes déconnecté partout.',
   keptForCustomers:
-    'Nous gardons les dates et les montants des visites passées, sans votre nom, votre adresse ni votre téléphone.',
+    'Nous gardons les dates et les montants des visites passées, sans votre nom, votre adresse ni votre téléphone. Si votre compte a été bloqué, nous gardons aussi votre courriel pendant au moins 2 ans.',
   keptForCleaners:
     'Si vous avez travaillé avec nous, nous gardons votre nom, vos coordonnées et vos revenus pendant 7 ans, car les règles fiscales le demandent. Si vous avez été refusé ou mis en pause, nous gardons vos renseignements au moins 2 ans.',
   deleteAccountConfirm: 'Oui, le supprimer',
@@ -277,6 +278,7 @@ const fr: SharedStrings = {
     card_needed: 'Ajoutez d’abord une carte.',
     payment_waiting:
       'Le paiement n’est pas encore passé. Nous avons demandé une autre carte. Veuillez attendre.',
+    account_blocked: 'Ce compte ne peut plus réserver. Écrivez-nous si vous pensez que c’est une erreur.',
     account_busy:
       'Il reste une visite, un paiement ou un problème signalé en cours. Annulez-le ou terminez-le, puis réessayez.',
   },

@@ -168,6 +168,7 @@ export interface BookingInput {
 export interface Booking
   extends Omit<BookingInput, 'request_id' | 'access_code' | 'unit' | 'notes'> {
   id: string
+  customer_id: string
   reference: string
   status: BookingStatus
   created_at: string
@@ -225,7 +226,8 @@ export interface SavedCard {
   last4: string
 }
 
-export type PayoutStatus = 'none' | 'started' | 'ready'
+/** 'held' while a customer's report about a paid visit is open. */
+export type PayoutStatus = 'none' | 'started' | 'ready' | 'held'
 
 export interface JobPayment {
   /** The customer's card has not worked yet. */

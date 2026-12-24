@@ -8,7 +8,7 @@ sign-in email (`supabase/config.jsonc` and `supabase/templates/code.html`).
 | --- | --- |
 | `apps/customer` | Customer app for iOS, Android and web (Expo, React Native, NativeWind) |
 | `apps/cleaner` | Cleaner app: sign-up, job offers, and running a job |
-| `apps/admin` | Admin website: prices and fees, services and cities, bookings, cleaners, reviews |
+| `apps/admin` | Admin website: prices and fees, services and cities, bookings, cleaners, reviews, payments, team |
 | `packages/core` | Shared types, prices, dates and server access |
 | `packages/mobile` | What the two apps share: look, sign-in, photos, chat, reviews, shared wording |
 | `supabase` | Database, access rules, message sender and database tests |
@@ -130,6 +130,8 @@ npm run db:reset && npm run build && npm run e2e
   the hold. Tips go to the cleaner in full.
 - Each payment is made to the cleaner's own Stripe account, and the platform receives its fee plus
   the taxes (`ROUTE` in `supabase/functions/_shared/stripe.ts`). Payouts follow 7 days later.
+- While a customer's report about a paid visit is open, that cleaner's payouts are on hold. Settling
+  it in the admin site lets them go.
 - Without a working card when the visit should start, the booking is cancelled at no cost.
 - Open points: who must remit the sales tax is a question for an accountant. Stripe advises
   against direct charges for older Express accounts, so check the account type before going live.
@@ -140,6 +142,8 @@ npm run db:reset && npm run build && npm run e2e
   their dates and amounts, without the customer's name, address, phone, photos or messages.
 - For a cleaner who worked, identity and income records stay in `private.closed_cleaners` for 7
   years; for one who was refused or paused, 2 years.
+- A blocked customer's email is kept for 2 years after the account is deleted, or until the block is
+  lifted.
 - Identity photos are deleted 30 days after approval, and everything about a refused applicant or
   an abandoned application after 90 days (`private.forget_old_documents()`). These periods are
   proposals for a privacy lawyer to confirm.
@@ -147,5 +151,8 @@ npm run db:reset && npm run build && npm run e2e
 
 ## Not built yet
 
+- From the master plan: reading names off documents by machine (a person checks them), sending a
+  cleaner at once instead of at a booked time, arrival noticed by location, and search with promoted
+  providers, which needs more than one open service.
 - Real charges, on purpose. Payments were tested against stand-ins, never against Stripe itself.
 - Nothing has run on a real phone, or on the hosted services above.

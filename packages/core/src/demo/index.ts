@@ -294,6 +294,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           throw new ApiError('service_not_open')
         }
         if (input.visit_date < addDays(today(), 1)) throw new ApiError('date_not_available')
+        if (user && state.blocked[user.id]) throw new ApiError('account_blocked')
         const payment_required = catalogue.paymentMode === 'test'
         if (payment_required && !state.cards.includes(user?.id ?? '')) {
           throw new ApiError('card_needed')
@@ -311,6 +312,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         const setting = (key: string) => settingValue(catalogue.settings, key, input.city_id)
         const booking: DemoBooking = {
           ...rest,
+          customer_id: user?.id ?? '',
           id: request_id,
           reference: `HC-${request_id.replace(/-/g, '').slice(0, 8).toUpperCase()}`,
           status: 'requested',
@@ -499,7 +501,12 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       }
       return unread
     },
-    getPayoutStatus: async () => 'ready',
+    getPayoutStatus: async () =>
+      readState().bookings.some(
+        (b) => b.cleaner_id === user?.id && b.payment_required && b.problems.some((p) => !p.resolved_at),
+      )
+        ? 'held'
+        : 'ready',
     payoutPage: async () => '',
     checkPayouts: async () => {},
     async getJobPayments() {
@@ -692,6 +699,28 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         can_edit_prices: true,
         can_review_cleaners: true,
       },
+    getTeam: async () => [
+      ...(user
+        ? [{ user_id: user.id, email: user.email, role: 'owner' as const, can_edit_prices: true, can_review_cleaners: true }]
+        : []),
+      ...readState().team,
+    ],
+    saveAdmin: async (admin) =>
+      changeState((state) => {
+        if (admin.email === user?.email) throw new ApiError('not_yourself')
+        state.team = state.team.filter((a) => a.email !== admin.email)
+        state.team.push({ ...admin, user_id: `demo-${admin.email}` })
+      }),
+    removeAdmin: async (id) =>
+      changeState((state) => {
+        state.team = state.team.filter((a) => a.user_id !== id)
+      }),
+    getBlockedCustomers: async () => readState().blocked,
+    blockCustomer: async (id, reason) =>
+      changeState((state) => {
+        if (reason === null) delete state.blocked[id]
+        else state.blocked[id] = reason
+      }),
     saveSettings: async (category_id, changes) =>
       changeState((state) => {
         for (const change of changes) {

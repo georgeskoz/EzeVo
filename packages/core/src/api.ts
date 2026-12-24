@@ -77,6 +77,9 @@ export const DATABASE_ERRORS = [
   'card_needed',
   'payment_waiting',
   'account_busy',
+  'account_blocked',
+  'no_such_user',
+  'not_yourself',
 ] as const
 
 export type ErrorCode =
@@ -187,6 +190,13 @@ export interface Api {
   getJobPayments(): Promise<Record<string, JobPayment>>
 
   getAdmin(): Promise<AdminUser | null>
+  getTeam(): Promise<AdminUser[]>
+  saveAdmin(admin: Omit<AdminUser, 'user_id'>): Promise<void>
+  removeAdmin(userId: string): Promise<void>
+  /** Why, by customer. */
+  getBlockedCustomers(): Promise<Record<string, string>>
+  /** Stops new bookings and repeat visits. No reason lifts the block. */
+  blockCustomer(customerId: string, reason: string | null): Promise<void>
   saveSettings(categoryId: string, changes: SettingChange[]): Promise<void>
   setServiceStatus(categoryId: string, cityId: string, status: ServiceStatus): Promise<void>
   getHistory(): Promise<HistoryEntry[]>

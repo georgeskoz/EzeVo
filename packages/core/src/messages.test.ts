@@ -81,7 +81,7 @@ test('every message the database can queue has words', () => {
     ...[...sql.matchAll(/'(customer|cleaner)', '(\w+)'/g)]
       .map((m) => ({ app: m[1] as Message['app'], kind: m[2] as string }))
       .filter((k) => !['cleaner', 'job_'].includes(k.kind)),
-    ...['submitted', 'approved', 'sent_back', 'rejected', 'paused'].map((kind) => ({
+    ...['payouts_held', 'payouts_resumed', 'submitted', 'approved', 'sent_back', 'rejected', 'paused'].map((kind) => ({
       app: 'cleaner' as const,
       kind,
     })),
