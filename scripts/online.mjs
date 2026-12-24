@@ -37,6 +37,10 @@ async function check() {
 }
 
 async function setup() {
+  await check()
+  if (!(await query(`select to_regprocedure('private.make_owner(text)') is not null as ready`))[0].ready) {
+    throw new Error('The database is not installed yet. Turn on the GitHub link in Supabase first.')
+  }
   const stripe = env('STRIPE_SECRET_KEY')
   if (stripe && !/^(sk|rk)_test_/.test(stripe)) throw new Error('Only a Stripe test key is allowed')
   const functions = `https://${ref}.supabase.co/functions/v1`

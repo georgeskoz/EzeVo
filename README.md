@@ -42,13 +42,16 @@ select private.make_owner('you@example.com');
 
 The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order:
 
-1. **Database.** Make a hosted Supabase project in Canada. In GitHub, under Settings, Secrets and
-   variables, Actions, add `SUPABASE_PROJECT_REF` (the 20 letters before `.supabase.co`),
-   `SUPABASE_DB_PASSWORD`, and `SUPABASE_ACCESS_TOKEN`: a token limited to this one project, that
-   may read and write Project settings, Auth config, Database, Edge Functions and Edge function
-   secrets, and read API keys and API key secrets. Then
-   open Actions, Deploy, Run workflow: once to see what would change, once with the box unticked.
-   It refuses a project that holds another app.
+1. **Database.** Make a hosted Supabase project in Canada. In its Settings, Integrations, connect
+   this repository with working directory `.`, production branch `main` and "Deploy to production"
+   on. From then on every push to `main` installs new migrations and functions there.
+   The link leaves out the keys and the sign-in settings, which the Deploy action sets. In GitHub,
+   under Settings, Secrets and variables, Actions, add `SUPABASE_PROJECT_REF` (the 20 letters before
+   `.supabase.co`) and `SUPABASE_ACCESS_TOKEN`: a token limited to this one project, that may read
+   and write Project settings, Auth config, Database and Edge function secrets. Then open Actions,
+   Deploy, Run workflow, with the box unticked. It refuses a project that holds another app.
+   Without the link, also add `SUPABASE_DB_PASSWORD`, and let the token write Edge Functions and
+   read API keys and API key secrets: Deploy then installs the database and functions too.
 2. **Email.** A Resend account with the domain verified. Add `RESEND_API_KEY`, and if wanted
    `EMAIL_FROM` and `EMAIL_REPLY_TO`, and run Deploy again. Until then nobody can sign in, because
    Supabase's own test emails reach only its project team, with a link instead of a code.

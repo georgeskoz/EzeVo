@@ -1,4 +1,4 @@
-# Puts the database and its functions online. Started by hand: Actions, Deploy, Run workflow.
+# Sets up the hosted Supabase project. Started by hand: Actions, Deploy, Run workflow.
 # The repository secrets it reads are listed in the README, under "Going online".
 name: Deploy
 on:
@@ -31,12 +31,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node scripts/online.mjs check
-      - run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF"
-      - run: npx supabase db push --remote --dry-run
-      - if: ${{ !inputs.try_only }}
-        run: npx supabase db push --remote --yes
-      - if: ${{ !inputs.try_only }}
-        run: npx supabase functions deploy --use-api
+      # Without the password, Supabase's own GitHub link installs the database and its functions.
+      - if: env.SUPABASE_DB_PASSWORD != ''
+        run: |
+          npx supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          npx supabase db push --remote --dry-run
+      - if: env.SUPABASE_DB_PASSWORD != '' && !inputs.try_only
+        run: |
+          npx supabase db push --remote --yes
+          npx supabase functions deploy --use-api
       - if: ${{ !inputs.try_only }}
         run: node scripts/online.mjs setup
         env:
