@@ -38,6 +38,41 @@ const PROBLEM: Record<Problem['kind'], string> = {
 }
 const when = new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short' })
 
+/** What the customer and the cleaner wrote to each other, loaded only when asked for. */
+function Conversation({ bookingId }: { bookingId: string }) {
+  const [open, setOpen] = useState(false)
+  const chat = useQuery({
+    queryKey: ['chat', bookingId],
+    queryFn: () => api.readChat(bookingId),
+    enabled: open,
+  })
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="min-h-[44px] self-start font-semibold text-brand underline"
+        onClick={() => setOpen(true)}
+      >
+        Read their messages
+      </button>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-1 rounded-[10px] bg-ground p-4">
+      {chat.error && <p role="alert">{errorText(chat.error)}</p>}
+      {chat.data?.length === 0 && <p className="text-muted">They wrote no messages.</p>}
+      {chat.data?.map((m) => (
+        <p key={m.id} className="whitespace-pre-wrap break-words">
+          <span className="font-semibold">
+            {m.sender === 'customer' ? 'Customer' : 'Cleaner'}, {when.format(new Date(m.created_at))}:
+          </span>{' '}
+          {m.body}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 function Report(props: { booking: Booking; problem: Problem; cleaner: string; admin: AdminUser }) {
   const { booking, problem, admin } = props
   const queryClient = useQueryClient()
@@ -62,6 +97,7 @@ function Report(props: { booking: Booking; problem: Problem; cleaner: string; ad
         paths={Object.values(booking.finish_photos)}
         label="Photo of the finished work"
       />
+      <Conversation bookingId={booking.id} />
       {admin.role === 'owner' && (
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-end"

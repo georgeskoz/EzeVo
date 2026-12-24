@@ -200,6 +200,18 @@ const en = {
   finishedText: 'Thank you. The customer has 24 hours to review your work.',
   cancelledShare: (amount: string) => `Your part of the late-cancellation fee: ${amount}.`,
   noPayYet: 'Payouts are not switched on yet.',
+
+  sharePosition: 'Share my location until I arrive',
+  sharePositionHelp:
+    'Only this customer sees it. It works while this app is open, and is deleted when you arrive.',
+  positionRefused: 'Allow location for this app in your phone settings first.',
+  rateCustomer: 'How was this visit?',
+  customerReview: 'What the customer wrote',
+  emergency: 'Call 911',
+  earnings: 'Earnings and reviews',
+  earnedSoFar: (jobs: number) => `Earned from ${jobs} ${jobs === 1 ? 'job' : 'jobs'}, before your own taxes.`,
+  monthTotal: 'Total',
+  yourRating: 'Your rating',
 }
 
 export type Strings = typeof en
@@ -400,6 +412,18 @@ const fr: Strings = {
   finishedText: 'Merci. La personne qui a réservé a 24 heures pour donner son avis.',
   cancelledShare: (amount) => `Votre part des frais d’annulation tardive : ${amount}.`,
   noPayYet: 'Les versements ne sont pas encore activés.',
+
+  sharePosition: 'Partager ma position jusqu’à mon arrivée',
+  sharePositionHelp:
+    'Seule la personne qui vous attend la voit. Elle fonctionne quand l’application est ouverte et s’efface à votre arrivée.',
+  positionRefused: 'Autorisez d’abord la position pour cette application dans les réglages du téléphone.',
+  rateCustomer: 'Comment était cette visite ?',
+  customerReview: 'L’avis reçu',
+  emergency: 'Appeler le 911',
+  earnings: 'Revenus et avis',
+  earnedSoFar: (jobs) => `Gagné pour ${jobs} ${jobs === 1 ? 'ménage' : 'ménages'}, avant vos impôts.`,
+  monthTotal: 'Total',
+  yourRating: 'Votre note',
 }
 
 export const strings: Record<Lang, Strings> = { en, fr }

@@ -187,6 +187,8 @@ export interface Booking
   finish_photos: FinishPhotos
   price_requests: PriceRequest[]
   problems: Problem[]
+  /** For repeat cleans: the series this visit belongs to. */
+  plan: { id: string; stopped_at: string | null } | null
 }
 
 export type CancelReason = 'customer' | 'no_access' | 'cleaner_left'
@@ -216,7 +218,61 @@ export interface MyCleaner {
   phone: string | null
   photo_path: string | null
   checks: DocumentKind[]
+  rating: Rating
 }
+
+/** `average` is null while there are no reviews to show. */
+export interface Rating {
+  average: number | null
+  count: number
+}
+
+export interface Review {
+  rating: number
+  comment: string | null
+}
+
+export interface BookingReviews {
+  mine: Review | null
+  /** Null until both sides have written, or 14 days have passed. */
+  theirs: Review | null
+  /** Can a review still be written? */
+  open: boolean
+}
+
+export interface AdminReview extends Review {
+  booking_id: string
+  reference: string
+  author: 'customer' | 'cleaner'
+  cleaner_id: string
+  created_at: string
+  hidden_reason: string | null
+}
+
+export interface ChatMessage {
+  id: string
+  mine: boolean
+  body: string
+  created_at: string
+  read: boolean
+}
+
+export interface Chat {
+  open: boolean
+  messages: ChatMessage[]
+}
+
+export interface Position {
+  latitude: number
+  longitude: number
+  updated_at: string
+}
+
+export type ApplicationWarning =
+  | 'same_person'
+  | 'same_phone'
+  | 'same_file'
+  | 'reference_is_cleaner'
 
 export interface CleanerDetails {
   display_name: string

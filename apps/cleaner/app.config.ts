@@ -11,10 +11,20 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'light',
   // Set ios.bundleIdentifier and android.package once the name is final: stores never let them change.
   web: { bundler: 'metro', favicon: './assets/favicon.png' },
+  // Phone notifications start working once this app has an Expo project.
+  extra: { eas: { projectId: process.env.CLEANER_EAS_PROJECT_ID } },
   plugins: [
     'expo-font',
     'expo-localization',
     'expo-secure-store',
+    'expo-notifications',
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'Shown to the customer while you are on the way, only when you turn it on.',
+      },
+    ],
     [
       'expo-image-picker',
       { photosPermission: 'Add your documents and photos of finished work.' },

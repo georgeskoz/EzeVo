@@ -9,6 +9,7 @@ import {
   type User,
 } from './api'
 import type {
+  AdminReview,
   AdminUser,
   Booking,
   Category,
@@ -29,7 +30,8 @@ const BOOKING_COLUMNS = `id, reference, status, created_at, starts_at, language,
   late_cancel_cleaner_share_cents, free_cancel_hours, cancelled_at, cancellation_fee_cents,
   cancel_reason, cleaner_id, offers_until, tasks, tasks_done, finished_at, confirmed_at,
   finish_photos, price_requests(id, extra_cents, reason, status),
-  problems(id, kind, details, photo_paths, created_at, resolved_at, resolution)`
+  problems(id, kind, details, photo_paths, created_at, resolved_at, resolution),
+  plan:repeat_plans(id, stopped_at)`
 
 const CLEANER_COLUMNS = '*, documents:cleaner_documents(*)'
 
@@ -98,6 +100,9 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       if (error) throw toApiError(error)
     },
 
+    savePushToken: (token, app) => call('save_push_token', { p_token: token, p_app: app }),
+    removePushToken: (token) => call('remove_push_token', { p_token: token }),
+
     async getCatalogue() {
       const [cities, taxes, categories, categoryCities, postalPrefixes, areas, settings] =
         await Promise.all([
@@ -156,6 +161,17 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       })
     },
 
+    stopRepeating: (planId) => call('stop_repeating', { p_plan: planId }),
+    getPosition: (id) => run(client.rpc('get_position', { p_booking: id })),
+
+    getReviews: (id) => run(client.rpc('get_reviews', { p_booking: id })),
+    leaveReview: (id, rating, comment) =>
+      call('leave_review', { p_booking: id, p_rating: rating, p_comment: comment }),
+    getChat: (id) => run(client.rpc('get_chat', { p_booking: id })),
+    sendChatMessage: (id, message) =>
+      call('send_chat_message', { p_id: message.id, p_booking: id, p_body: message.body }),
+    getUnread: () => run(client.rpc('get_unread')),
+
     async getCleaner() {
       const user = await requireUser()
       return run<Cleaner | null>(
@@ -194,6 +210,11 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     leaveJob: (id, reason) => call('leave_job', { p_booking: id, p_reason: reason }),
     requestPrice: (id, extraCents, reason) =>
       call('request_price', { p_booking: id, p_extra_cents: extraCents, p_reason: reason }),
+
+    getMyRating: () => run(client.rpc('get_my_rating')),
+    sharePosition: (id, latitude, longitude) =>
+      call('share_position', { p_booking: id, p_latitude: latitude, p_longitude: longitude }),
+    stopSharingPosition: (id) => call('stop_sharing_position', { p_booking: id }),
 
     async getAdmin() {
       const user = await getUser()
@@ -245,5 +266,30 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       call('decide_cleaner', { p_cleaner: id, p_status: status, p_note: note }),
     resolveProblem: (id, resolution) =>
       call('resolve_problem', { p_problem: id, p_resolution: resolution }),
+    getApplicationWarnings: (id) =>
+      run(client.rpc('get_application_warnings', { p_cleaner: id })),
+    async getAllReviews() {
+      type Row = Omit<AdminReview, 'reference'> & { bookings: { reference: string } }
+      const rows = await run<Row[]>(
+        client
+          .from('reviews')
+          .select(
+            'booking_id, author, cleaner_id, rating, comment, created_at, hidden_reason, bookings(reference)',
+          )
+          .order('created_at', { ascending: false })
+          .limit(200),
+      )
+      return rows.map(({ bookings, ...row }) => ({ ...row, reference: bookings.reference }))
+    },
+    hideReview: (id, author, reason) =>
+      call('hide_review', { p_booking: id, p_author: author, p_reason: reason }),
+    readChat: (id) =>
+      run(
+        client
+          .from('chat_messages')
+          .select('id, sender, body, created_at')
+          .eq('booking_id', id)
+          .order('created_at'),
+      ),
   }
 }

@@ -7,7 +7,9 @@ import {
   Screen,
   nameOf,
   useCatalogue,
+  useTappedNotification,
 } from '@marketplace/mobile'
+import { useCallback } from 'react'
 import { Text, View } from 'react-native'
 import type { ScreenProps } from '../navigation'
 import { usePreferences, useStrings } from '../store'
@@ -16,6 +18,9 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const { lang, t } = useStrings()
   const { cityId, setCity } = usePreferences()
   const catalogue = useCatalogue()
+  useTappedNotification(
+    useCallback((id: string) => navigation.navigate('Booking', { id }), [navigation]),
+  )
   const city = catalogue.cities.find((c) => c.id === cityId)
   const cityName = city ? nameOf(city, lang) : ''
   const cleaning = serviceStatus(catalogue, 'home_cleaning', cityId)

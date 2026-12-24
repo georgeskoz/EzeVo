@@ -1,8 +1,12 @@
 import type {
+  AdminReview,
   AdminUser,
+  ApplicationWarning,
   Booking,
   BookingInput,
+  BookingReviews,
   Catalogue,
+  Chat,
   Cleaner,
   CleanerAvailability,
   CleanerDetails,
@@ -13,6 +17,9 @@ import type {
   Lang,
   MyCleaner,
   Offer,
+  Position,
+  Rating,
+  Review,
   ServiceStatus,
   SettingChange,
   Task,
@@ -59,6 +66,7 @@ export const DATABASE_ERRORS = [
   'expiry_required',
   'reason_required',
   'checks_incomplete',
+  'chat_closed',
 ] as const
 
 export type ErrorCode =
@@ -82,6 +90,9 @@ export interface Api {
   sendCode(email: string): Promise<void>
   verifyCode(email: string, code: string): Promise<void>
   signOut(): Promise<void>
+  /** The phone this person wants notifications on. */
+  savePushToken(token: string, app: 'customer' | 'cleaner'): Promise<void>
+  removePushToken(token: string): Promise<void>
 
   getCatalogue(): Promise<Catalogue>
   /** A short-lived address for a private photo or document. */
@@ -107,6 +118,20 @@ export interface Api {
     photos: Photo[],
   ): Promise<void>
 
+  /** Ends a weekly or monthly clean. The visit already booked stays. */
+  stopRepeating(planId: string): Promise<void>
+  /** Where the cleaner is, while they are on the way and share it. */
+  getPosition(bookingId: string): Promise<Position | null>
+
+  // Both sides of a booking
+  getReviews(bookingId: string): Promise<BookingReviews>
+  leaveReview(bookingId: string, rating: number, comment: string): Promise<void>
+  /** Also marks the other side's messages as read. */
+  getChat(bookingId: string): Promise<Chat>
+  sendChatMessage(bookingId: string, message: { id: string; body: string }): Promise<void>
+  /** How many messages wait for this person, by booking. */
+  getUnread(): Promise<Record<string, number>>
+
   /** The signed-in person's own application, or null before they start one. */
   getCleaner(): Promise<Cleaner | null>
   startApplication(language: Lang): Promise<void>
@@ -124,6 +149,10 @@ export interface Api {
   reportNoAccess(bookingId: string): Promise<void>
   leaveJob(bookingId: string, reason: string): Promise<void>
   requestPrice(bookingId: string, extraCents: number, reason: string): Promise<void>
+
+  getMyRating(): Promise<Rating & { comments: Review[] }>
+  sharePosition(bookingId: string, latitude: number, longitude: number): Promise<void>
+  stopSharingPosition(bookingId: string): Promise<void>
 
   getAdmin(): Promise<AdminUser | null>
   saveSettings(categoryId: string, changes: SettingChange[]): Promise<void>
@@ -144,4 +173,12 @@ export interface Api {
     note: string,
   ): Promise<void>
   resolveProblem(problemId: string, resolution: string): Promise<void>
+  /** Signs that an applicant may already have, or have had, an account. */
+  getApplicationWarnings(cleanerId: string): Promise<ApplicationWarning[]>
+  getAllReviews(): Promise<AdminReview[]>
+  hideReview(bookingId: string, author: 'customer' | 'cleaner', reason: string): Promise<void>
+  /** The conversation about a booking, for settling a problem. */
+  readChat(
+    bookingId: string,
+  ): Promise<{ id: string; sender: 'customer' | 'cleaner'; body: string; created_at: string }[]>
 }

@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   Text,
   TextInput,
   type TextInputProps,
@@ -20,7 +21,10 @@ export function Screen(props: {
   onBack?: () => void
   children: ReactNode
   footer?: ReactNode
+  /** For conversations: keeps the newest message in view. */
+  startAtEnd?: boolean
 }) {
+  const scroll = useRef<ScrollViewInstance>(null)
   const t = useSharedStrings()
   const insets = useSafeAreaInsets()
   return (
@@ -29,6 +33,8 @@ export function Screen(props: {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
+        ref={scroll}
+        onContentSizeChange={() => props.startAtEnd && scroll.current?.scrollToEnd({ animated: false })}
         className="flex-1"
         contentContainerClassName="w-full max-w-[560px] self-center gap-6 px-5 pb-8"
         contentContainerStyle={{ paddingTop: insets.top + 12 }}

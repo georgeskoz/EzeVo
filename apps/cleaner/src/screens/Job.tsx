@@ -4,12 +4,14 @@ import {
   Body,
   Button,
   Card,
+  ChatButton,
   Check,
   ErrorText,
   Field,
   Heading,
   Loading,
   PhotoPicker,
+  Reviews,
   Screen,
   StoredPhoto,
   api,
@@ -21,6 +23,7 @@ import { type ReactNode, useState } from 'react'
 import { Linking, View } from 'react-native'
 import { refreshWork, useJobsQuery, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
+import { SharePosition } from '../ui/SharePosition'
 import { WorkDetails } from '../ui/WorkDetails'
 
 /** Runs one step of the job at a time, then shows the latest state. */
@@ -281,6 +284,11 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
           )}
         </>
       )}
+      {status === 'on_the_way' && <SharePosition bookingId={id} />}
+      {status === 'finished' && (
+        <Reviews bookingId={id} ask={t.rateCustomer} theirs={t.customerReview} />
+      )}
+      <ChatButton bookingId={id} onPress={() => navigation.navigate('Chat', { id })} />
       {live && <Access job={job} />}
       <WorkDetails work={job} />
       {!live && <Body muted>{t.noPayYet}</Body>}
@@ -315,6 +323,11 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
             if (reason.trim().length >= 3) step.mutate(() => api.leaveJob(id, reason.trim()))
           }}
         >
+          <Button
+            kind="plain"
+            label={t.emergency}
+            onPress={() => Linking.openURL('tel:911')}
+          />
           <Field
             label={t.leaveReason}
             value={reason}

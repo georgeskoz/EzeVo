@@ -1,0 +1,456 @@
+// The words of every email and phone notification, in English and French.
+
+export const APP_NAME = 'EzeVo'
+
+type Lang = 'en' | 'fr'
+type Pair = [en: string, fr: string]
+
+export interface Message {
+  id: string
+  kind: string
+  app: 'customer' | 'cleaner'
+  created_at: string
+  email: string
+  language: Lang
+  push_tokens: string[]
+  data: {
+    note?: string | null
+    document?: string
+    answer?: string
+    date?: string
+    extra_cents?: number
+    reason?: string
+    from?: string
+  }
+  booking: MessageBooking | null
+}
+
+export interface MessageBooking {
+  id: string
+  reference: string
+  visit_date: string
+  window_start: number
+  clean_type: 'standard' | 'deep' | 'move'
+  bedrooms: number
+  bathrooms: number
+  frequency: string
+  cleaner_name: string | null
+  cancellation_fee_cents: number | null
+  // For customers
+  street?: string
+  unit?: string | null
+  quote?: {
+    lines: { code: string; cents: number }[]
+    taxes: { code: string; cents: number }[]
+    total: number
+  }
+  taxes?: { code: string; name_en: string; name_fr: string; rate: number }[]
+  late_cancel_fee_cents?: number
+  free_cancel_hours?: number
+  // For cleaners
+  pay_cents?: number
+  area_en?: string
+  area_fr?: string
+  late_cancel_cleaner_share_cents?: number
+}
+
+export interface Written {
+  title: string
+  /** The first line is also the phone notification. */
+  lines: string[]
+  /** Rows of a small table, in emails only. A bold row ends a list of prices. */
+  rows: { label: string; value: string; bold?: boolean }[]
+  /** Emailed even when the person has notifications on. */
+  alwaysEmail: boolean
+  /** Not worth a phone notification. */
+  emailOnly?: boolean
+}
+
+const locale = (lang: Lang) => (lang === 'fr' ? 'fr-CA' : 'en-CA')
+const money = (cents: number, lang: Lang) =>
+  new Intl.NumberFormat(locale(lang), {
+    style: 'currency',
+    currency: 'CAD',
+    currencyDisplay: 'narrowSymbol',
+  }).format(cents / 100)
+const day = (date: string, lang: Lang) =>
+  new Intl.DateTimeFormat(locale(lang), {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`))
+function hours(start: number, lang: Lang) {
+  const end = start + 2
+  if (lang === 'fr') return `de ${start} h à ${end} h`
+  const hour = (h: number) => `${h > 12 ? h - 12 : h}:00 ${h < 12 ? 'AM' : 'PM'}`
+  return `${hour(start)} to ${hour(end)}`
+}
+
+const LINES: Record<string, Pair> = {
+  base: ['Standard clean', 'Ménage régulier'],
+  type_deep: ['Deep clean', 'Grand ménage'],
+  type_move: ['Move-out clean', 'Ménage de départ'],
+  extra_bathroom: ['Extra bathroom', 'Salle de bain de plus'],
+  extra_oven: ['Inside oven', 'Intérieur du four'],
+  extra_fridge: ['Inside fridge', 'Intérieur du frigo'],
+  extra_cabinets: ['Inside cabinets', 'Intérieur des armoires'],
+  extra_windows: ['Interior windows', 'Fenêtres (intérieur)'],
+  adjustment: ['Added at your home, approved by you', 'Ajout sur place, approuvé par vous'],
+  repeat_discount: ['Repeat visit discount', 'Rabais de visite régulière'],
+}
+const DOCUMENTS: Record<string, Pair> = {
+  id: ['photo ID', 'pièce d’identité'],
+  selfie: ['selfie', 'égoportrait'],
+  record_check: ['criminal record check', 'vérification du casier judiciaire'],
+  insurance: ['insurance certificate', 'certificat d’assurance'],
+  profile_photo: ['profile photo', 'photo de profil'],
+}
+
+export function write(message: Message): Written {
+  const { language: lang, data, booking: b } = message
+  const say = (en: string, fr: string) => (lang === 'fr' ? fr : en)
+  const pick = (pair: Pair | undefined) => (pair ? pair[lang === 'fr' ? 1 : 0] : '')
+  const cash = (cents: number | null | undefined) => money(cents ?? 0, lang)
+  const when = b ? `${day(b.visit_date, lang)}, ${hours(b.window_start, lang)}` : ''
+  const name = b?.cleaner_name ?? say('Your cleaner', 'La personne qui fait votre ménage')
+  const note = data.note ? [`“${data.note}”`] : []
+
+  const visit = () => {
+    if (!b) return []
+    const address = [b.unit, b.street].filter(Boolean).join(' - ')
+    return [
+      { label: say('Booking', 'Réservation'), value: b.reference },
+      { label: say('Arrival', 'Arrivée'), value: when },
+      ...(address ? [{ label: say('Address', 'Adresse'), value: address }] : []),
+      ...(message.app === 'cleaner'
+        ? [
+            { label: say('Area', 'Secteur'), value: say(b.area_en ?? '', b.area_fr ?? '') },
+            { label: say('You receive', 'Vous recevez'), value: cash(b.pay_cents), bold: true },
+          ]
+        : []),
+    ]
+  }
+  const price = () => [
+    ...(b?.quote?.lines ?? []).map((l) => ({ label: pick(LINES[l.code]), value: cash(l.cents) })),
+    ...(b?.quote?.taxes ?? []).map((x) => {
+      const tax = b?.taxes?.find((y) => y.code === x.code)
+      return { label: tax ? say(tax.name_en, tax.name_fr) : x.code, value: cash(x.cents) }
+    }),
+    { label: 'Total', value: cash(b?.quote?.total), bold: true },
+  ]
+  const cancelRule = say(
+    `Cancel free until ${b?.free_cancel_hours} hours before, or within 5 minutes of booking. After that it costs ${cash(b?.late_cancel_fee_cents)}.`,
+    `Annulation gratuite jusqu’à ${b?.free_cancel_hours} heures avant, ou dans les 5 minutes suivant la réservation. Ensuite, elle coûte ${cash(b?.late_cancel_fee_cents)}.`,
+  )
+  const fee = b?.cancellation_fee_cents
+    ? say(
+        `The late-cancellation fee is ${cash(b.cancellation_fee_cents)}.`,
+        `Les frais d’annulation tardive sont de ${cash(b.cancellation_fee_cents)}.`,
+      )
+    : say('You pay nothing.', 'Vous ne payez rien.')
+
+  const email = (title: string, lines: string[], rows: Written['rows'] = []): Written => ({
+    title,
+    lines,
+    rows,
+    alwaysEmail: true,
+  })
+  const quick = (title: string, ...lines: string[]): Written => ({
+    title,
+    lines,
+    rows: [],
+    alwaysEmail: false,
+  })
+
+  if (message.kind === 'chat_message') {
+    return quick(
+      say(`New message from ${data.from}`, `Nouveau message de ${data.from}`),
+      say('Open the app to read it and answer.', 'Ouvrez l’application pour le lire et répondre.'),
+    )
+  }
+
+  switch (`${message.app}:${message.kind}`) {
+    case 'customer:requested':
+      return {
+        ...email(
+          say('We are looking for your cleaner', 'Nous cherchons quelqu’un pour votre ménage'),
+          [
+            say(
+              'We received your request. We will tell you within 2 hours if someone accepts. If nobody can come, you pay nothing.',
+              'Nous avons reçu votre demande. Nous vous dirons dans les 2 heures si quelqu’un accepte. Si personne ne peut venir, vous ne payez rien.',
+            ),
+            cancelRule,
+          ],
+          [...visit(), ...price()],
+        ),
+        emailOnly: true,
+      }
+    case 'customer:repeat_booked':
+      return email(
+        say('Your next clean is planned', 'Votre prochain ménage est prévu'),
+        [
+          say(
+            'We are asking your cleaner first. If they cannot come, we ask others.',
+            'Nous demandons d’abord à la même personne. Si elle n’est pas libre, nous demandons à d’autres.',
+          ),
+          cancelRule,
+          say(
+            'You can stop the repeat visits in the app at any time.',
+            'Vous pouvez arrêter les visites régulières dans l’application en tout temps.',
+          ),
+        ],
+        [...visit(), ...price()],
+      )
+    case 'customer:accepted':
+      return email(
+        say(`${name} accepted your clean`, `${name} fera votre ménage`),
+        [
+          say(`Arriving ${when}.`, `Arrivée : ${when}.`),
+          say(
+            'Open the app to see their photo and what we checked.',
+            'Ouvrez l’application pour voir sa photo et ce que nous avons vérifié.',
+          ),
+          cancelRule,
+        ],
+        [...visit(), ...price()],
+      )
+    case 'customer:no_match':
+      return email(say('Nobody could take this time', 'Personne n’était libre à ce moment'), [
+        say(
+          'You pay nothing. Open the app to try another time at the same price.',
+          'Vous ne payez rien. Ouvrez l’application pour essayer un autre moment au même prix.',
+        ),
+      ], visit())
+    case 'customer:cleaner_cancelled':
+      return email(
+        say('We are finding you another cleaner', 'Nous vous cherchons quelqu’un d’autre'),
+        [
+          say(
+            'Your cleaner can no longer come. We are asking others now, and you pay nothing if nobody can.',
+            'La personne prévue ne peut plus venir. Nous demandons à d’autres, et vous ne payez rien si personne n’est libre.',
+          ),
+        ],
+        visit(),
+      )
+    case 'customer:reminder':
+      return email(say('Your clean is tomorrow', 'Votre ménage est demain'), [
+        say(`${name} arrives ${when}.`, `Arrivée de ${name} : ${when}.`),
+      ], visit())
+    case 'customer:on_the_way':
+      return quick(
+        say(`${name} is on the way`, `${name} est en route`),
+        say('Open the app to follow the visit.', 'Ouvrez l’application pour suivre la visite.'),
+      )
+    case 'customer:arrived':
+      return quick(
+        say(`${name} has arrived`, `${name} est sur place`),
+        say('They will check the home, then start.', 'Le ménage commence après une courte vérification du logement.'),
+      )
+    case 'customer:in_progress':
+      return quick(
+        say('Your clean has started', 'Votre ménage est commencé'),
+        say('See each task as it is done in the app.', 'Suivez chaque tâche dans l’application.'),
+      )
+    case 'customer:price_requested':
+      return email(say('Your cleaner asks for a new price', 'On vous propose un nouveau prix'), [
+        say(
+          `They ask to add ${cash(data.extra_cents)} before tax. Work starts only after you answer in the app.`,
+          `On vous demande d’ajouter ${cash(data.extra_cents)} avant taxes. Le ménage commence seulement après votre réponse dans l’application.`,
+        ),
+        ...(data.reason ? [`“${data.reason}”`] : []),
+      ])
+    case 'customer:finished':
+      return email(
+        say('Your clean is finished', 'Votre ménage est terminé'),
+        [
+          say(
+            'Tell us in the app within 24 hours if something was missed. You can report damage for 7 days.',
+            'Dites-nous dans l’application, dans les 24 heures, si quelque chose a été oublié. Vous avez 7 jours pour signaler un bris.',
+          ),
+        ],
+        [...visit(), ...price()],
+      )
+    case 'customer:cancelled':
+      return email(say('Your booking is cancelled', 'Votre réservation est annulée'), [fee], visit())
+    case 'customer:no_access':
+      return email(
+        say('Your cleaner could not get in', 'Personne n’a pu entrer chez vous'),
+        [
+          say(
+            'They waited 20 minutes and could not reach you, so the visit is closed.',
+            'La personne a attendu 20 minutes sans pouvoir vous joindre, et la visite est fermée.',
+          ),
+          fee,
+        ],
+        visit(),
+      )
+    case 'customer:cleaner_left':
+      return email(
+        say('Your cleaner had to leave', 'La personne a dû partir'),
+        [
+          say(
+            'A person on our team is looking into it and will contact you.',
+            'Un membre de notre équipe s’en occupe et vous contactera.',
+          ),
+        ],
+        visit(),
+      )
+    case 'customer:problem_received':
+      return {
+        ...email(say('We received your report', 'Nous avons reçu votre signalement'), [
+          say(
+            'A person will answer within 2 business days.',
+            'Une personne vous répondra d’ici 2 jours ouvrables.',
+          ),
+        ], visit()),
+        emailOnly: true,
+      }
+    case 'customer:problem_answered':
+      return email(say('Our answer to your report', 'Notre réponse à votre signalement'), [
+        data.answer ?? '',
+      ], visit())
+
+    case 'cleaner:welcome':
+      return {
+        ...email(say(`Welcome to ${APP_NAME} Pro`, `Bienvenue chez ${APP_NAME} Pro`), [
+          say(
+            'There are 6 steps before your first job: your details and two references, ID and selfie, criminal record check, insurance, profile photo, and your areas and hours.',
+            'Il y a 6 étapes avant votre premier ménage : vos coordonnées et deux références, pièce d’identité et égoportrait, vérification du casier judiciaire, assurance, photo de profil, puis vos secteurs et vos heures.',
+          ),
+          say(
+            'You can stop and come back at any time. A person looks at every application.',
+            'Vous pouvez arrêter et revenir quand vous voulez. Une personne étudie chaque demande.',
+          ),
+          say(
+            'We never ask for your password, your social insurance number or a payment to join.',
+            'Nous ne demandons jamais de mot de passe, de numéro d’assurance sociale ni de paiement pour vous inscrire.',
+          ),
+        ]),
+        emailOnly: true,
+      }
+    case 'cleaner:submitted':
+      return {
+        ...email(say('We received your application', 'Nous avons reçu votre demande'), [
+          say(
+            'A person will check your documents, call your references and arrange a short video call.',
+            'Une personne vérifiera vos documents, appellera vos références et organisera un court appel vidéo.',
+          ),
+        ]),
+        emailOnly: true,
+      }
+    case 'cleaner:approved':
+      return email(say('You are approved', 'Votre demande est approuvée'), [
+        say(
+          'Job offers that match your areas and hours now show in the app.',
+          'Les offres qui correspondent à vos secteurs et à vos heures s’affichent maintenant dans l’application.',
+        ),
+      ])
+    case 'cleaner:sent_back':
+      return email(say('Your application needs a change', 'Votre demande a besoin d’une correction'), [
+        say('Open the app to change it and send it again.', 'Ouvrez l’application pour la corriger et la renvoyer.'),
+        ...note,
+      ])
+    case 'cleaner:rejected':
+      return email(
+        say('We cannot approve your application', 'Nous ne pouvons pas approuver votre demande'),
+        [
+          say(
+            'A person made this decision. Answer this email if you think something is wrong.',
+            'Une personne a pris cette décision. Répondez à ce courriel si vous croyez qu’il y a une erreur.',
+          ),
+          ...note,
+        ],
+      )
+    case 'cleaner:paused':
+      return email(say('Your account is paused', 'Votre compte est en pause'), [
+        say(
+          'You will not get new offers for now, and your accepted jobs go to other cleaners.',
+          'Vous ne recevrez pas de nouvelles offres pour le moment, et vos ménages acceptés sont confiés à d’autres.',
+        ),
+        ...note,
+      ])
+    case 'cleaner:document_rejected': {
+      const document = pick(DOCUMENTS[data.document ?? ''])
+      return email(
+        say(`Please replace your ${document}`, `À remplacer : ${document}`),
+        [
+          say('Open the app to add a new one.', 'Ouvrez l’application pour en ajouter un nouveau.'),
+          ...note,
+        ],
+      )
+    }
+    case 'cleaner:insurance_ending': {
+      const date = data.date ? day(data.date, lang) : ''
+      return email(say('Your insurance ends soon', 'Votre assurance se termine bientôt'), [
+        say(
+          `It ends on ${date}. Add the new certificate in the app to keep getting jobs after that.`,
+          `Elle se termine le ${date}. Ajoutez le nouveau certificat dans l’application pour continuer à recevoir des ménages.`,
+        ),
+      ])
+    }
+    case 'cleaner:new_offer':
+      return quick(
+        say(`New job offer: ${cash(b?.pay_cents)}`, `Nouvelle offre : ${cash(b?.pay_cents)}`),
+        `${say(b?.area_en ?? '', b?.area_fr ?? '')}, ${when}.`,
+      )
+    case 'cleaner:job_reminder':
+      return quick(say('You have a job tomorrow', 'Vous avez un ménage demain'), `${when}.`)
+    case 'cleaner:job_cancelled':
+      return email(
+        say('The customer cancelled this job', 'Ce ménage est annulé'),
+        [
+          b?.cancellation_fee_cents
+            ? say(
+                `Your part of the late-cancellation fee is ${cash(b.late_cancel_cleaner_share_cents)}.`,
+                `Votre part des frais d’annulation tardive est de ${cash(b.late_cancel_cleaner_share_cents)}.`,
+              )
+            : say('This time is free again.', 'Cette plage est de nouveau libre.'),
+        ],
+        visit(),
+      )
+    case 'cleaner:job_price_approved':
+      return quick(
+        say('Your new price is approved', 'Votre nouveau prix est approuvé'),
+        say(`You now receive ${cash(b?.pay_cents)}. You can start.`, `Vous recevez maintenant ${cash(b?.pay_cents)}. Vous pouvez commencer.`),
+      )
+    case 'cleaner:job_price_declined':
+      return quick(
+        say('The customer kept the original price', 'Le prix de départ est maintenu'),
+        say('Agree on what to leave out before you start.', 'Entendez-vous sur ce qui sera laissé de côté avant de commencer.'),
+      )
+    case 'cleaner:job_confirmed':
+      return quick(
+        say('The customer is happy with your work', 'Votre travail est apprécié'),
+        say(`They confirmed booking ${b?.reference}.`, `La réservation ${b?.reference} est confirmée.`),
+      )
+  }
+  throw new Error(`No words for ${message.app}:${message.kind}`)
+}
+
+const escape = (text: string) =>
+  text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
+
+export function toHtml(written: Written, lang: Lang): string {
+  const lines = written.lines.map((l) => `<p style="margin:0 0 14px">${escape(l)}</p>`).join('')
+  const rows = written.rows
+    .map(({ label, value, bold }) => {
+      const style = `padding:6px 0;vertical-align:top${bold ? ';font-weight:700' : ''}`
+      return `<tr><td style="${style};padding-right:16px">${escape(label)}</td><td style="${style};text-align:right">${escape(value)}</td></tr>`
+    })
+    .join('')
+  const footer =
+    lang === 'fr'
+      ? `Vous recevez ce courriel à cause de votre compte ${APP_NAME}.`
+      : `You receive this email because of your ${APP_NAME} account.`
+  return `<!DOCTYPE html><html lang="${lang}-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;background:#F4F7FB"><div style="max-width:520px;margin:0 auto;padding:24px 20px;font:16px/1.5 Arial,sans-serif;color:#13233B"><p style="margin:0 0 20px;font-size:20px;font-weight:700;color:#1F4BD8">${APP_NAME}</p><div style="background:#fff;border:1px solid #D5DDEA;border-radius:16px;padding:22px"><h1 style="margin:0 0 14px;font-size:22px;line-height:1.25">${escape(written.title)}</h1>${lines}${rows ? `<table role="presentation" style="width:100%;border-collapse:collapse;border-top:1px solid #D5DDEA;font-size:15px">${rows}</table>` : ''}</div><p style="margin:16px 0 0;font-size:13px;color:#52627A">${footer}</p></div></body></html>`
+}
+
+export const toText = (written: Written): string =>
+  [
+    written.title,
+    ...written.lines,
+    written.rows.map((r) => `${r.label}: ${r.value}`).join('\n'),
+  ]
+    .filter(Boolean)
+    .join('\n\n')

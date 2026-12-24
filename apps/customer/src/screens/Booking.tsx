@@ -7,10 +7,12 @@ import {
   ErrorText,
   Heading,
   Loading,
+  Reviews,
   Screen,
   api,
   errorText,
   queryClient,
+  usePhoneNotifications,
   useUser,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
@@ -22,6 +24,7 @@ import { AnotherTime } from '../ui/AnotherTime'
 import { BookingDetails } from '../ui/BookingDetails'
 import { Finish } from '../ui/Finish'
 import { NewPrice } from '../ui/NewPrice'
+import { Repeat } from '../ui/Repeat'
 import { YourCleaner } from '../ui/YourCleaner'
 
 /** Shows what cancelling costs right now, before anything is cancelled. */
@@ -56,6 +59,7 @@ function Cancel({ booking }: { booking: Booking }) {
     <Card>
       <Heading>{t.cancel}</Heading>
       <Body>{fee === 0 ? t.cancelFree : t.cancelFee(formatMoney(fee, lang))}</Body>
+      {booking.plan && !booking.plan.stopped_at && <Body>{t.cancelOneVisit}</Body>}
       <Button
         kind="danger"
         label={t.cancelConfirm}
@@ -72,6 +76,7 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
   const user = useUser()
   const bookings = useBookingsQuery(user)
   const booking = bookings.data?.find((b) => b.id === route.params.id)
+  usePhoneNotifications('customer', !!booking)
   if (!booking) {
     return <Loading failed={!bookings.isFetching && !!user} onRetry={bookings.refetch} />
   }
@@ -104,8 +109,17 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
       {status === 'no_match' && <AnotherTime booking={booking} />}
       {status === 'arrived' && <NewPrice booking={booking} />}
       {status === 'finished' && <Finish booking={booking} />}
-      {booking.cleaner_id && status !== 'cancelled' && <YourCleaner booking={booking} />}
+      {status === 'finished' && (
+        <Reviews bookingId={booking.id} ask={t.rateCleaner} theirs={t.cleanerReview} />
+      )}
+      {booking.cleaner_id && status !== 'cancelled' && (
+        <YourCleaner
+          booking={booking}
+          onChat={() => navigation.navigate('Chat', { id: booking.id })}
+        />
+      )}
       <BookingDetails booking={booking} quote={booking.quote} />
+      <Repeat booking={booking} />
       {(status === 'requested' || status === 'accepted' || status === 'on_the_way') && (
         <Cancel booking={booking} />
       )}

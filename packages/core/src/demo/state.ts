@@ -1,4 +1,13 @@
-import type { Booking, Catalogue, Cleaner, CleanerDocument, HistoryEntry, Task } from '../types'
+import type {
+  AdminReview,
+  Booking,
+  Catalogue,
+  Cleaner,
+  CleanerDocument,
+  HistoryEntry,
+  Position,
+  Task,
+} from '../types'
 import { DOCUMENT_KINDS } from '../types'
 import catalogueJson from './catalogue.json'
 
@@ -13,10 +22,22 @@ export interface DemoBooking extends Booking {
   refused_by: string[]
 }
 
+export interface DemoMessage {
+  id: string
+  booking_id: string
+  sender: 'customer' | 'cleaner'
+  body: string
+  created_at: string
+  read: boolean
+}
+
 export interface DemoState {
   catalogue: Catalogue
   bookings: DemoBooking[]
   history: HistoryEntry[]
+  reviews: Omit<AdminReview, 'reference'>[]
+  chats: DemoMessage[]
+  positions: Record<string, Position>
   cleaners: Cleaner[]
 }
 
@@ -72,13 +93,16 @@ const fresh = (): DemoState =>
     catalogue: demoCatalogue,
     bookings: [],
     history: [],
+    reviews: [],
+    chats: [],
+    positions: {},
     cleaners: [
       sampleCleaner('demo-ana', 'Ana', 'Ana Example', true),
       sampleCleaner('demo-marc', 'Marc', 'Marc Sample', false),
     ],
   })
 
-const KEY = 'marketplace-demo-v2'
+const KEY = 'marketplace-demo-v3'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

@@ -158,7 +158,13 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   const phone = { viewport: { width: 390, height: 844 } }
 
   // Signing up
-  const cleaner = await (await browser.newContext(phone)).newPage()
+  const cleaner = await (
+    await browser.newContext({
+      ...phone,
+      permissions: ['geolocation'],
+      geolocation: { latitude: 43.64, longitude: -79.42 },
+    })
+  ).newPage()
   await cleaner.goto(CLEANER)
   await signIn(cleaner, unique('cleaner'), 'Confirm')
   await expect(cleaner.getByText('0 of 6 steps done')).toBeVisible()
@@ -240,6 +246,7 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await page.getByRole('button', { name: 'Book a clean' }).click()
   await page.getByRole('button', { name: 'Choose a time' }).click()
   await fillTime(page)
+  await page.getByRole('radio', { name: /Every week/ }).click()
   await page.getByRole('radio', { name: 'Lockbox' }).click()
   await page.getByLabel('Lockbox code').fill('4821')
   await page.getByRole('checkbox', { name: /may take a photo/ }).click()
@@ -263,13 +270,34 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await expect(page.getByText('Ana', { exact: true })).toBeVisible()
   await expect(page.getByText('✓ Criminal record check')).toBeVisible()
 
+  // They write to each other
+  await cleaner.getByRole('button', { name: 'Messages' }).click()
+  await cleaner.getByLabel('Your message').fill('Is there parking?')
+  await cleaner.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(cleaner.getByText('Is there parking?')).toBeVisible()
+  await comeBack(page)
+  await page.getByRole('button', { name: 'Messages (1 new)' }).click()
+  await expect(page.getByText('Is there parking?')).toBeVisible()
+  await page.getByLabel('Your message').fill('Yes, behind the building')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(cleaner.getByText('Yes, behind the building')).toBeVisible()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('button', { name: 'Messages', exact: true })).toBeVisible()
+  await cleaner.getByRole('button', { name: 'Back' }).click()
+
   // The day comes
   sql(`update bookings set visit_date = (now() at time zone 'America/Toronto')::date,
        starts_at = now() - interval '5 minutes'
        where id = (select id from bookings order by created_at desc limit 1)`)
   await cleaner.getByRole('button', { name: 'I am on my way' }).click()
   await expect(cleaner.getByText('Code: 4821')).toBeVisible()
+  await cleaner.getByRole('checkbox', { name: /Share my location/ }).click()
+  await expect(() => expect(sql('select latitude from positions')).toBe('43.64')).toPass()
+  await comeBack(page)
+  await expect(page.getByText('Where Ana is now')).toBeVisible()
   await cleaner.getByRole('button', { name: 'I have arrived' }).click()
+  await expect(cleaner.getByRole('heading', { name: 'You have arrived' })).toBeVisible()
+  expect(sql('select count(*) from positions')).toBe('0')
   await cleaner.getByRole('button', { name: /Send a new price/ }).click()
   await cleaner.getByLabel('Amount to add, before tax').fill('40')
   await cleaner.getByLabel('What is different?').fill('There is a third bedroom')
@@ -290,8 +318,22 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await cleaner.getByRole('button', { name: 'Finish job' }).click()
   await expect(cleaner.getByText('Thank you. The customer has 24 hours')).toBeVisible()
 
-  // The customer reviews, and the owner answers
+  // Each rates the other, and sees the other's review once both are in
+  await cleaner.getByRole('radio', { name: '5 stars' }).click()
+  await cleaner.getByRole('button', { name: 'Send my review' }).click()
+  await expect(cleaner.getByText('Your review')).toBeVisible()
   await comeBack(page)
+  await expect(page.getByText('What your cleaner wrote')).toHaveCount(0)
+  await page.getByRole('radio', { name: '4 stars' }).click()
+  await page.getByLabel('Comment, if you like').fill('Careful work')
+  await page.getByRole('button', { name: 'Send my review' }).click()
+  await expect(page.getByText('What your cleaner wrote')).toBeVisible()
+  await cleaner.getByRole('button', { name: 'Back' }).click()
+  await cleaner.getByRole('button', { name: 'Earnings and reviews' }).click()
+  await expect(cleaner.getByText('$192.70').filter({ visible: true }).first()).toBeVisible()
+  await expect(cleaner.getByText('★ 4.0, 1 review')).toBeVisible()
+
+  // The customer reports a problem, and the owner answers
   await expect(page.getByRole('img', { name: 'Finished kitchen' })).toBeVisible()
   await page.getByRole('button', { name: 'Something was missed' }).click()
   await page.getByLabel('Tell us what happened').fill('The tub was not cleaned')
@@ -299,10 +341,20 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await expect(page.getByText(/We received your report/)).toBeVisible()
   await admin.getByRole('button', { name: 'Bookings' }).click()
   const report = admin.getByRole('listitem').filter({ hasText: 'The tub was not cleaned' }).first()
+  await report.getByRole('button', { name: 'Read their messages' }).click()
+  await expect(report.getByText('Is there parking?')).toBeVisible()
   await report.getByLabel(/Your answer/).fill('Ana will come back on Tuesday')
   await report.getByRole('button', { name: 'Settle' }).click()
   await page.reload()
   await page.getByRole('button', { name: 'My bookings' }).click()
   await page.getByRole('button', { name: /Finished/ }).click()
   await expect(page.getByText('Our answer: Ana will come back on Tuesday')).toBeVisible()
+
+  // The next weekly visit is booked at the repeat price, and can be the last
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: /Looking for a cleaner/ }).click()
+  await expect(page.getByText('$187.30')).toBeVisible()
+  await page.getByRole('button', { name: 'Stop the repeat visits' }).click()
+  await page.getByRole('button', { name: 'Yes, stop them' }).click()
+  await expect(page.getByText('You stopped the repeat visits.')).toBeVisible()
 })

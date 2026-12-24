@@ -2,7 +2,7 @@ import { type Api, ApiError, type Photo, type User } from '../api'
 import { addDays, today } from '../dates'
 import { cityForPostalCode, isOpen, serviceStatus } from '../places'
 import { quoteClean, settingValue } from '../pricing'
-import type { Cleaner, HistoryEntry, Job } from '../types'
+import type { Cleaner, HistoryEntry, Job, Rating } from '../types'
 import {
   type DemoBooking,
   type DemoState,
@@ -61,6 +61,13 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     if (!found) throw new ApiError('not_allowed')
     return found
   }
+  const taxed = (state: DemoState, cityId: string, subtotal: number) => {
+    const province = state.catalogue.cities.find((c) => c.id === cityId)?.province
+    const taxes = state.catalogue.taxes
+      .filter((t) => t.province === province)
+      .map((t) => ({ code: t.code, cents: Math.floor((subtotal * t.rate + 50_000) / 100_000) }))
+    return { taxes, total: taxes.reduce((sum, t) => sum + t.cents, subtotal) }
+  }
   const areaOf = (state: DemoState, b: DemoBooking) =>
     state.catalogue.areas.find(
       (a) => a.city_id === b.city_id && a.prefixes.some((p) => b.postal_code.startsWith(p)),
@@ -85,6 +92,70 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       !busy
     )
   }
+  const side = role === 'cleaner' ? 'cleaner' : 'customer'
+  const isShown = (state: DemoState, r: DemoState['reviews'][number]) =>
+    !r.hidden_reason &&
+    state.reviews.some((o) => o.booking_id === r.booking_id && o.author !== r.author)
+  const shownReviews = (state: DemoState, cleanerId: string) =>
+    state.reviews.filter(
+      (r) => r.author === 'customer' && r.cleaner_id === cleanerId && isShown(state, r),
+    )
+  const ratingOf = (state: DemoState, cleanerId: string): Rating => {
+    const shown = shownReviews(state, cleanerId)
+    const sum = shown.reduce((total, r) => total + r.rating, 0)
+    return {
+      average: shown.length ? Math.round((sum / shown.length) * 10) / 10 : null,
+      count: shown.length,
+    }
+  }
+  const chatIsOpen = (b: DemoBooking | undefined) =>
+    !!b?.cleaner_id && b.status !== 'requested' && b.status !== 'no_match'
+
+  /** The next visit of a weekly or monthly clean, at the repeat price. */
+  const bookNext = (state: DemoState, last: DemoBooking) => {
+    if (!last.plan || last.plan.stopped_at) return
+    const id = crypto.randomUUID()
+    const month = new Date(`${last.visit_date}T12:00:00Z`)
+    month.setUTCMonth(month.getUTCMonth() + 1)
+    const visit_date =
+      last.frequency === 'monthly'
+        ? month.toISOString().slice(0, 10)
+        : addDays(last.visit_date, last.frequency === 'weekly' ? 7 : 14)
+    const kept = last.quote.lines.filter(
+      (l) => l.code !== 'adjustment' && l.code !== 'repeat_discount',
+    )
+    const full = kept.reduce((sum, l) => sum + l.cents, 0)
+    const discount = Math.floor((full * (last.quote.discount_bps ?? 0) + 5_000) / 10_000)
+    const subtotal = full - discount
+    const lines = discount ? [...kept, { code: 'repeat_discount', cents: -discount }] : kept
+    const { taxes, total } = taxed(state, last.city_id, subtotal)
+    state.bookings.unshift({
+      ...last,
+      id,
+      reference: `HC-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`,
+      status: 'requested',
+      created_at: now(),
+      visit_date,
+      starts_at: startsAt(visit_date, last.window_start),
+      quote: { ...last.quote, lines, subtotal, taxes, total, repeat_total: null },
+      total_cents: total,
+      pay_cents: payFor(subtotal, last.commission_bps),
+      cancelled_at: null,
+      cancellation_fee_cents: null,
+      cancel_reason: null,
+      cleaner_id: null,
+      offers_until: offersUntil(),
+      tasks_done: [],
+      arrived_at: null,
+      finished_at: null,
+      confirmed_at: null,
+      finish_photos: {},
+      price_requests: [],
+      problems: [],
+      refused_by: [],
+    })
+  }
+
   // The real search lasts two hours. Here it also ends as soon as everyone has said no.
   const refuse = (state: DemoState, b: DemoBooking) => {
     b.refused_by.push(cleaner(state).user_id)
@@ -93,11 +164,17 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     b.offers_until = offersUntil()
     if (!state.cleaners.some((c) => isOffered(state, c, b))) b.status = 'no_match'
   }
-  const cancelAs = (b: DemoBooking, reason: DemoBooking['cancel_reason'], fee: number) => {
+  const cancelAs = (
+    state: DemoState,
+    b: DemoBooking,
+    reason: DemoBooking['cancel_reason'],
+    fee: number,
+  ) => {
     b.status = 'cancelled'
     b.cancelled_at = now()
     b.cancel_reason = reason
     b.cancellation_fee_cents = fee
+    bookNext(state, b)
   }
 
   const work = (state: DemoState, b: DemoBooking) => ({
@@ -155,6 +232,9 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     },
     signOut: async () => setUser(null),
 
+    savePushToken: async () => {},
+    removePushToken: async () => {},
+
     getCatalogue: async () => readState().catalogue,
     // A photo's address here is the photo itself.
     fileUrl: async (_bucket, path) => path,
@@ -210,6 +290,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           price_requests: [],
           problems: [],
           refused_by: [],
+          plan: input.frequency === 'once' ? null : { id: request_id, stopped_at: null },
         }
         state.bookings.unshift(booking)
         return { id: booking.id, reference: booking.reference }
@@ -226,7 +307,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       changeState((state) => {
         const b = cancellable(state, id)
         const fee = feeFor(b)
-        cancelAs(b, 'customer', fee)
+        cancelAs(state, b, 'customer', fee)
         return fee
       }),
 
@@ -241,6 +322,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         languages: c.languages,
         phone: b.status === 'finished' || b.status === 'cancelled' ? null : c.phone,
         photo_path: approved.find((d) => d.kind === 'profile_photo')?.path ?? null,
+        rating: ratingOf(state, c.user_id),
         checks: (['id', 'insurance', 'record_check'] as const).filter((k) =>
           approved.some((d) => d.kind === k),
         ),
@@ -255,15 +337,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         }
         request.status = approve ? 'approved' : 'declined'
         if (!approve) return
-        const province = state.catalogue.cities.find((c) => c.id === b.city_id)?.province
         const subtotal = b.quote.subtotal + request.extra_cents
-        const taxes = state.catalogue.taxes
-          .filter((t) => t.province === province)
-          .map((t) => ({
-            code: t.code,
-            cents: Math.floor((subtotal * t.rate + 50_000) / 100_000),
-          }))
-        const total = taxes.reduce((sum, t) => sum + t.cents, subtotal)
+        const { taxes, total } = taxed(state, b.city_id, subtotal)
         const lines = [...b.quote.lines, { code: 'adjustment', cents: request.extra_cents }]
         b.quote = { ...b.quote, lines, subtotal, taxes, total }
         b.total_cents = total
@@ -297,6 +372,85 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         })
       })
     },
+
+    stopRepeating: async (planId) =>
+      changeState((state) => {
+        for (const b of state.bookings) if (b.plan?.id === planId) b.plan.stopped_at = now()
+      }),
+    getPosition: async (id) => readState().positions[id] ?? null,
+
+    async getReviews(id) {
+      const state = readState()
+      const reviews = state.reviews.filter((r) => r.booking_id === id)
+      const theirs = reviews.find((r) => r.author !== side)
+      return {
+        mine: reviews.find((r) => r.author === side) ?? null,
+        theirs: theirs && isShown(state, theirs) ? theirs : null,
+        open: true,
+      }
+    },
+    leaveReview: async (id, rating, comment) =>
+      changeState((state) => {
+        const b = booking(state, id, 'finished')
+        state.reviews.unshift({
+          booking_id: id,
+          author: side,
+          cleaner_id: b.cleaner_id ?? '',
+          rating,
+          comment: comment.trim() || null,
+          created_at: now(),
+          hidden_reason: null,
+        })
+      }),
+    async getChat(id) {
+      const state = readState()
+      const messages = state.chats.filter((m) => m.booking_id === id)
+      // Saved only when something changes, or the previews would keep waking each other.
+      if (messages.some((m) => m.sender !== side && !m.read)) {
+        changeState((s) => {
+          for (const m of s.chats) if (m.booking_id === id && m.sender !== side) m.read = true
+        })
+      }
+      return {
+        open: chatIsOpen(state.bookings.find((b) => b.id === id)),
+        messages: messages.map((m) => ({ ...m, mine: m.sender === side })),
+      }
+    },
+    sendChatMessage: async (id, message) =>
+      changeState((state) => {
+        if (!chatIsOpen(state.bookings.find((b) => b.id === id))) throw new ApiError('chat_closed')
+        state.chats.push({
+          ...message,
+          booking_id: id,
+          sender: side,
+          created_at: now(),
+          read: false,
+        })
+      }),
+    async getUnread() {
+      const unread: Record<string, number> = {}
+      for (const m of readState().chats) {
+        if (m.sender !== side && !m.read) unread[m.booking_id] = (unread[m.booking_id] ?? 0) + 1
+      }
+      return unread
+    },
+    async getMyRating() {
+      const state = readState()
+      const id = user?.id ?? ''
+      return {
+        ...ratingOf(state, id),
+        comments: shownReviews(state, id).filter((r) => r.comment),
+      }
+    },
+    sharePosition: async (id, latitude, longitude) =>
+      changeState((state) => {
+        booking(state, id, 'on_the_way')
+        state.positions[id] = { latitude, longitude, updated_at: now() }
+      }),
+    stopSharingPosition: async (id) =>
+      changeState((state) => {
+        delete state.positions[id]
+      }),
 
     getCleaner: async () => readState().cleaners.find((c) => c.user_id === user?.id) ?? null,
     startApplication: async () =>
@@ -389,7 +543,10 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         if (to === 'in_progress' && b.price_requests[0]?.status === 'pending') {
           throw new ApiError('price_pending')
         }
-        if (to === 'arrived') b.arrived_at = now()
+        if (to === 'arrived') {
+          b.arrived_at = now()
+          delete state.positions[id]
+        }
         b.status = to
       }),
     setTask: async (id, task, done) =>
@@ -407,6 +564,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         b.status = 'finished'
         b.finished_at = now()
         if (photos) b.finish_photos = kept
+        bookNext(state, b)
       })
     },
     reportNoAccess: async (id) =>
@@ -414,12 +572,12 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         const b = booking(state, id, 'arrived')
         const since = Date.now() - Date.parse(b.arrived_at ?? now())
         if (since < 20 * 60_000) throw new ApiError('wait_longer')
-        cancelAs(b, 'no_access', b.late_cancel_fee_cents)
+        cancelAs(state, b, 'no_access', b.late_cancel_fee_cents)
       }),
     leaveJob: async (id, reason) =>
       changeState((state) => {
         const b = booking(state, id, 'arrived', 'in_progress')
-        cancelAs(b, 'cleaner_left', 0)
+        cancelAs(state, b, 'cleaner_left', 0)
         b.problems.push({
           id: `${id}-left`,
           kind: 'left',
@@ -535,5 +693,25 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         problem.resolved_at = now()
         problem.resolution = resolution.trim()
       }),
+    async getApplicationWarnings(id) {
+      const { cleaners } = readState()
+      const c = cleaners.find((x) => x.user_id === id)
+      const others = cleaners.filter((x) => x.user_id !== id)
+      return others.some((o) => o.phone && o.phone === c?.phone) ? ['same_phone'] : []
+    },
+    async getAllReviews() {
+      const state = readState()
+      return state.reviews.map((r) => ({
+        ...r,
+        reference: state.bookings.find((b) => b.id === r.booking_id)?.reference ?? '',
+      }))
+    },
+    hideReview: async (id, author, reason) =>
+      changeState((state) => {
+        if (!reason.trim()) throw new ApiError('reason_required')
+        const review = state.reviews.find((r) => r.booking_id === id && r.author === author)
+        if (review) review.hidden_reason = reason.trim()
+      }),
+    readChat: async (id) => readState().chats.filter((m) => m.booking_id === id),
   }
 }

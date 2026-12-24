@@ -83,6 +83,7 @@ const en = {
     extra_cabinets: 'Inside cabinets',
     extra_windows: 'Interior windows',
     adjustment: 'Added at your home, approved by you',
+    repeat_discount: 'Repeat visit discount',
   } as Record<string, string>,
   total: 'Total',
   fromVisit2: (frequency: Frequency, total: string) =>
@@ -140,6 +141,21 @@ const en = {
     record_check: 'Criminal record check',
     insurance: 'Insurance, valid on your date',
   } as Partial<Record<DocumentKind, string>>,
+
+  whereIs: (name: string) => `Where ${name} is now`,
+  updatedNow: 'Updated just now',
+  updatedAgo: (minutes: number) => `Updated ${minutes} min ago`,
+  openMap: 'Open in maps',
+
+  repeatText: 'After each visit we book the next one, and ask the same cleaner first.',
+  repeatStopped: 'You stopped the repeat visits. Nothing more will be booked.',
+  stopRepeat: 'Stop the repeat visits',
+  stopRepeatText: 'We book nothing after this. A visit already booked stays until you cancel it.',
+  stopRepeatConfirm: 'Yes, stop them',
+  cancelOneVisit: 'This cancels one visit, and we book the next one. To end them all, also stop the repeat visits.',
+
+  rateCleaner: 'Rate your cleaner',
+  cleanerReview: 'What your cleaner wrote',
 
   newPrice: 'Your cleaner asks for a new price',
   newPriceText: (extra: string) =>
@@ -241,6 +257,7 @@ const fr: Strings = {
     extra_cabinets: 'Intérieur des armoires',
     extra_windows: 'Fenêtres (intérieur)',
     adjustment: 'Ajout sur place, approuvé par vous',
+    repeat_discount: 'Rabais de visite régulière',
   },
   total: 'Total',
   fromVisit2: (frequency, total) => `${shared.fr.frequencies[frequency]}, ${total} dès la 2e visite`,
@@ -300,6 +317,23 @@ const fr: Strings = {
     record_check: 'Vérification du casier judiciaire',
     insurance: 'Assurance, valide à votre date',
   },
+
+  whereIs: (name) => `Position de ${name}`,
+  updatedNow: 'Mise à jour à l’instant',
+  updatedAgo: (minutes) => `Mise à jour il y a ${minutes} min`,
+  openMap: 'Ouvrir dans la carte',
+
+  repeatText: 'Après chaque visite, nous réservons la suivante et demandons d’abord à la même personne.',
+  repeatStopped: 'Vous avez arrêté les visites régulières. Rien d’autre ne sera réservé.',
+  stopRepeat: 'Arrêter les visites régulières',
+  stopRepeatText:
+    'Nous ne réserverons plus rien. Une visite déjà réservée reste prévue jusqu’à ce que vous l’annuliez.',
+  stopRepeatConfirm: 'Oui, les arrêter',
+  cancelOneVisit:
+    'Ceci annule une visite, et nous réservons la suivante. Pour tout arrêter, arrêtez aussi les visites régulières.',
+
+  rateCleaner: 'Évaluez le ménage',
+  cleanerReview: 'L’avis de la personne venue chez vous',
 
   newPrice: 'On vous propose un nouveau prix',
   newPriceText: (extra) =>

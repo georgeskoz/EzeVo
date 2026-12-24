@@ -5,6 +5,7 @@ import { api, errorText } from './api'
 import { Bookings } from './pages/Bookings'
 import { Cleaners } from './pages/Cleaners'
 import { Prices } from './pages/Prices'
+import { Reviews } from './pages/Reviews'
 import { Services } from './pages/Services'
 import { SignIn } from './pages/SignIn'
 
@@ -13,6 +14,7 @@ const PAGES = {
   services: 'Services and cities',
   bookings: 'Bookings',
   cleaners: 'Cleaners',
+  reviews: 'Reviews',
 }
 type Page = keyof typeof PAGES
 
@@ -119,6 +121,7 @@ export function App() {
         {page === 'services' && <Services catalogue={catalogue.data} admin={admin.data} />}
         {page === 'bookings' && <Bookings catalogue={catalogue.data} admin={admin.data} />}
         {page === 'cleaners' && <Cleaners catalogue={catalogue.data} admin={admin.data} />}
+        {page === 'reviews' && <Reviews admin={admin.data} />}
       </main>
     </div>
   )

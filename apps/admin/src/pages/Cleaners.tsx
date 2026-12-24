@@ -1,4 +1,5 @@
 import {
+  type ApplicationWarning,
   type AdminUser,
   type Catalogue,
   type Cleaner,
@@ -139,6 +140,32 @@ function DocumentReview({ kind, document }: { kind: DocumentKind; document?: Cle
   )
 }
 
+const WARNING: Record<ApplicationWarning, string> = {
+  same_person: 'Another account has the same legal name and birth date.',
+  same_phone: 'Another account uses the same phone number.',
+  same_file: 'Another account sent exactly the same document.',
+  reference_is_cleaner: 'One of the references is also a cleaner here.',
+}
+
+function Warnings({ cleanerId }: { cleanerId: string }) {
+  const warnings = useQuery({
+    queryKey: ['warnings', cleanerId],
+    queryFn: () => api.getApplicationWarnings(cleanerId),
+  })
+  if (warnings.error) return <Problem error={warnings.error} />
+  if (!warnings.data?.length) return null
+  return (
+    <section className="rounded-[14px] border-2 border-danger bg-white p-5">
+      <h2 className="text-lg font-semibold">Look at this before you decide</h2>
+      <ul className="list-disc pl-5">
+        {warnings.data.map((w) => (
+          <li key={w}>{WARNING[w]}</li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function CleanerPage(props: { cleaner: Cleaner; catalogue: Catalogue; onBack: () => void }) {
   const { cleaner, catalogue } = props
   const [note, setNote] = useState('')
@@ -197,6 +224,7 @@ function CleanerPage(props: { cleaner: Cleaner; catalogue: Catalogue; onBack: ()
         <p className="text-muted">{STATUS[cleaner.status]}</p>
         {cleaner.decision_note && <p>Last note: {cleaner.decision_note}</p>}
       </header>
+      <Warnings cleanerId={cleaner.user_id} />
       <dl className="grid gap-x-6 gap-y-2 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-[180px_1fr]">
         {facts.map(([label, value]) => (
           <div key={label} className="contents">

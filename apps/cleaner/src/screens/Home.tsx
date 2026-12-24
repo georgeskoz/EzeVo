@@ -23,10 +23,13 @@ import {
   api,
   errorText,
   queryClient,
+  signOut as leave,
+  usePhoneNotifications,
+  useTappedNotification,
   useUser,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { type ReactNode, useCallback } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import {
   isInPlace,
@@ -169,6 +172,16 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
   const insuranceEnd = cleaner.documents.find(
     (d) => d.kind === 'insurance' && d.status === 'approved',
   )?.expires_on
+  usePhoneNotifications('cleaner', true)
+  useTappedNotification(
+    useCallback(
+      async (id: string) => {
+        const mine = (await api.getJobs()).some((j) => j.id === id)
+        navigation.navigate(mine ? 'Job' : 'Offer', { id })
+      },
+      [navigation],
+    ),
+  )
   const replaced = latest(cleaner, 'insurance')?.status === 'pending'
 
   return (
@@ -224,6 +237,7 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
       )}
       <View className="gap-3">
         <Heading>{t.account}</Heading>
+        <Row title={t.earnings} note="" onPress={() => navigation.navigate('Earnings')} />
         <Steps cleaner={cleaner} navigation={navigation} />
       </View>
     </>
@@ -233,10 +247,8 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
 function SignOut({ email }: { email: string }) {
   const { t } = useStrings()
   const signOut = useMutation({
-    mutationFn: () => api.signOut(),
-    onSuccess: () => {
-      for (const key of ['cleaner', 'offers', 'jobs']) queryClient.removeQueries({ queryKey: [key] })
-    },
+    mutationFn: leave,
+    onSuccess: () => queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'catalogue' }),
   })
   return (
     <View className="gap-3">

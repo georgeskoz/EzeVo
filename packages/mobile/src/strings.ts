@@ -77,6 +77,25 @@ const en = {
   arriving: (date: string, window: string) => `${date}, arriving ${window}`,
   about: (time: string) => `About ${time}`,
 
+  messages: 'Messages',
+  messagesWaiting: (n: number) => `Messages (${n} new)`,
+  noMessages: 'Write here instead of sharing your phone number.',
+  yourMessage: 'Your message',
+  send: 'Send',
+  you: 'You',
+  seen: 'Seen',
+  chatClosed: 'This conversation is closed.',
+
+  rate: 'Your rating',
+  stars: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
+  comment: 'Comment, if you like',
+  sendReview: 'Send my review',
+  chooseRating: 'Choose a rating.',
+  reviewHidden: 'You and the other person see each other’s review once both are written, or after 14 days.',
+  yourReview: 'Your review',
+  reviewCount: (n: number) => (n === 1 ? '1 review' : `${n} reviews`),
+  noReviews: 'No reviews yet',
+
   errors: {
     network: 'We could not reach the server. Check your connection and try again.',
     unknown: 'Something went wrong. Please try again.',
@@ -100,7 +119,8 @@ const en = {
     value_out_of_range: 'You can add up to the original price before tax.',
     tasks_left: 'Tick every task first.',
     wait_longer: 'Please wait 20 minutes from your arrival or the start of the window, and call the customer.',
-    too_late: 'The time to report this has passed. Write to us and we will still look at it.',
+    too_late: 'The time for this has passed. Write to us and we will still look at it.',
+    chat_closed: 'This conversation is closed.',
   } as Partial<Record<ErrorCode, string>>,
 }
 
@@ -176,6 +196,25 @@ const fr: SharedStrings = {
   arriving: (date, window) => `${date}, arrivée de ${window}`,
   about: (time) => `Environ ${time}`,
 
+  messages: 'Messages',
+  messagesWaiting: (n) => `Messages (${n} ${n === 1 ? 'nouveau' : 'nouveaux'})`,
+  noMessages: 'Écrivez ici plutôt que de donner votre numéro.',
+  yourMessage: 'Votre message',
+  send: 'Envoyer',
+  you: 'Vous',
+  seen: 'Vu',
+  chatClosed: 'Cette conversation est fermée.',
+
+  rate: 'Votre note',
+  stars: (n) => (n === 1 ? '1 étoile' : `${n} étoiles`),
+  comment: 'Commentaire, si vous voulez',
+  sendReview: 'Envoyer mon avis',
+  chooseRating: 'Choisissez une note.',
+  reviewHidden: 'Chacun voit l’avis de l’autre une fois les deux écrits, ou après 14 jours.',
+  yourReview: 'Votre avis',
+  reviewCount: (n) => `${n} avis`,
+  noReviews: 'Aucun avis pour le moment',
+
   errors: {
     network: 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.',
     unknown: 'Une erreur est survenue. Veuillez réessayer.',
@@ -200,7 +239,8 @@ const fr: SharedStrings = {
     tasks_left: 'Cochez d’abord toutes les tâches.',
     wait_longer:
       'Attendez 20 minutes après votre arrivée ou le début de la plage prévue, et appelez à la maison.',
-    too_late: 'Le délai pour le signaler est passé. Écrivez-nous et nous regarderons quand même.',
+    too_late: 'Le délai est passé. Écrivez-nous et nous regarderons quand même.',
+    chat_closed: 'Cette conversation est fermée.',
   },
 }
 

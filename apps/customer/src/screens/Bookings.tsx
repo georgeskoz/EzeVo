@@ -7,9 +7,9 @@ import {
   Loading,
   Screen,
   SignIn,
-  api,
   errorText,
   queryClient,
+  signOut as leave,
   useUser,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
@@ -23,8 +23,8 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
   const user = useUser()
   const bookings = useBookingsQuery(user)
   const signOut = useMutation({
-    mutationFn: () => api.signOut(),
-    onSuccess: () => queryClient.removeQueries({ queryKey: ['bookings'] }),
+    mutationFn: leave,
+    onSuccess: () => queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'catalogue' }),
   })
 
   if (user === undefined || (user && !bookings.data)) {
