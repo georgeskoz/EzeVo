@@ -42,16 +42,15 @@ select private.make_owner('you@example.com');
 
 The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order:
 
-1. **Database.** Make a hosted Supabase project in Canada. Set its site address and sign-in email
-   sender to the domain, copy the wording of `supabase/templates/code.html`, and allow the redirect
-   addresses `ezevo://**` and `ezevopro://**`. Add the three secrets named in
-   `.github/workflows/deploy.yml` to GitHub, then run **Deploy** there: once to see what would
-   change, once more to do it.
-2. **Email.** A Resend account with the domain verified. In Supabase, set the function secrets
-   `SEND_MESSAGES_KEY` (any long random text), `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_REPLY_TO`.
-3. **Vault.** In the database, `select vault.create_secret(value, name)` for `send_messages_key` (the
-   same random text), and for the function addresses `send_messages_url`, `run_payments_url` and
-   `clean_up_url`. Until they exist, the work waits.
+1. **Database.** Make a hosted Supabase project in Canada. In GitHub, under Settings, Secrets and
+   variables, Actions, add `SUPABASE_PROJECT_REF` (the 20 letters before `.supabase.co`),
+   `SUPABASE_DB_PASSWORD`, and `SUPABASE_ACCESS_TOKEN`: a token limited to this one project. Then
+   open Actions, Deploy, Run workflow: once to see what would change, once with the box unticked.
+   It refuses a project that holds another app.
+2. **Email.** A Resend account with the domain verified. Add `RESEND_API_KEY`, and if wanted
+   `EMAIL_FROM` and `EMAIL_REPLY_TO`, and run Deploy again. Until then nobody can sign in, because
+   Supabase's own test emails reach only its project team, with a link instead of a code.
+3. **Owner.** Add `OWNER_EMAIL`, sign in to the admin website once (step 4), and run Deploy again.
 4. **Admin website.** In Render, make a Blueprint from this repository: `render.yaml` has the rest.
    Then point `admin.ezevo.ca` to it in Cloudflare.
 5. **Apps.** An Expo project for each app, with `CUSTOMER_EAS_PROJECT_ID`, `CLEANER_EAS_PROJECT_ID`,
@@ -67,8 +66,8 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
 Only Stripe's test mode works: the database accepts no other mode, and the code refuses a live key.
 Lifting that is a deliberate change, for after a payments lawyer has approved the flow.
 
-- Function secrets: `STRIPE_SECRET_KEY` (`sk_test_`), `APP_ADDRESSES` (where people may return to, each
-  ending in a slash), `PUBLIC_FUNCTIONS_URL`.
+- Add the test key as the GitHub secret `STRIPE_SECRET_KEY`, and the two webhook secrets below, then
+  run Deploy again.
 - Two Stripe webhooks to the `stripe-webhook` function: one for the platform account
   (`checkout.session.completed`), with its secret in `STRIPE_WEBHOOK_SECRET`; one for connected
   accounts (`account.updated`, `payment_intent.canceled`, `charge.dispute.created`), with its secret

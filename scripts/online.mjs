@@ -1,0 +1,129 @@
+// Sets up the hosted Supabase project, through Supabase's Management API. Run by the Deploy action.
+//   node scripts/online.mjs check   refuses a project that belongs to another app
+//   node scripts/online.mjs setup   links the database and its functions, and the sign-in emails
+import { randomBytes } from 'node:crypto'
+import { appendFileSync, readFileSync } from 'node:fs'
+
+const env = (name) => (process.env[name] ?? '').trim()
+const API = env('SUPABASE_API_URL') || 'https://api.supabase.com'
+const ref = env('SUPABASE_PROJECT_REF')
+const token = env('SUPABASE_ACCESS_TOKEN')
+if (!/^[a-z]{20}$/.test(ref)) throw new Error('SUPABASE_PROJECT_REF is the 20 letters before .supabase.co')
+if (!token) throw new Error('SUPABASE_ACCESS_TOKEN is missing')
+
+async function call(method, path, body) {
+  const response = await fetch(`${API}/v1/projects/${ref}/${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const text = await response.text()
+  // Never the request: it holds keys, and the log of a public repository is public.
+  if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${text.slice(0, 300)}`)
+  return text ? JSON.parse(text) : null
+}
+const query = (sql) => call('POST', 'database/query', { query: sql })
+const quoted = (text) => `'${text.replaceAll("'", "''")}'`
+
+async function check() {
+  const [found] = await query(`
+    select to_regclass('public.category_cities') is not null
+        and to_regclass('public.service_areas') is not null as ours,
+      (select count(*)::int from information_schema.tables where table_schema = 'public') as tables`)
+  if (!found.ours && found.tables > 0) {
+    throw new Error('This project already holds another app. Nothing was changed.')
+  }
+  console.log(found.ours ? 'This is the EzeVo database.' : 'This project is empty and ready.')
+}
+
+async function setup() {
+  const stripe = env('STRIPE_SECRET_KEY')
+  if (stripe && !/^(sk|rk)_test_/.test(stripe)) throw new Error('Only a Stripe test key is allowed')
+  const functions = `https://${ref}.supabase.co/functions/v1`
+
+  // The key only the database and its functions know. A new one each time, in both places.
+  const key = randomBytes(32).toString('hex')
+  const values = {
+    SEND_MESSAGES_KEY: key,
+    PUBLIC_FUNCTIONS_URL: functions,
+    APP_ADDRESSES: env('APP_ADDRESSES') || 'ezevo://,ezevopro://',
+    EMAIL_FROM: env('EMAIL_FROM') || 'EzeVo <hello@ezevo.ca>',
+    EMAIL_REPLY_TO: env('EMAIL_REPLY_TO'),
+    RESEND_API_KEY: env('RESEND_API_KEY'),
+    STRIPE_SECRET_KEY: stripe,
+    STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'),
+    STRIPE_CONNECT_WEBHOOK_SECRET: env('STRIPE_CONNECT_WEBHOOK_SECRET'),
+  }
+  await call(
+    'POST',
+    'secrets',
+    Object.entries(values)
+      .filter(([, value]) => value)
+      .map(([name, value]) => ({ name, value })),
+  )
+  const vault = {
+    send_messages_key: key,
+    send_messages_url: `${functions}/send-messages`,
+    run_payments_url: `${functions}/run-payments`,
+    clean_up_url: `${functions}/clean-up`,
+  }
+  await query(
+    Object.entries(vault)
+      .map(
+        ([name, value]) => `
+          select vault.update_secret(id, ${quoted(value)}) from vault.secrets where name = ${quoted(name)};
+          select vault.create_secret(${quoted(value)}, ${quoted(name)})
+          where not exists (select 1 from vault.secrets where name = ${quoted(name)});`,
+      )
+      .join('\n'),
+  )
+  console.log('The database can reach its functions.')
+
+  const signIn = {
+    site_url: env('SITE_URL') || 'https://ezevo.ca',
+    uri_allow_list: 'ezevo://**,ezevopro://**',
+    mailer_otp_length: 6,
+    mailer_otp_exp: 600,
+  }
+  const resend = env('RESEND_API_KEY')
+  if (resend) {
+    const [, name, address] = values.EMAIL_FROM.match(/^(.*?)\s*<(.+)>$/) ?? [, 'EzeVo', values.EMAIL_FROM]
+    const subject = '{{ .Token }} is your EzeVo code / est votre code EzeVo'
+    const content = readFileSync(new URL('../supabase/templates/code.html', import.meta.url), 'utf8')
+    Object.assign(signIn, {
+      smtp_host: 'smtp.resend.com',
+      smtp_port: '465',
+      smtp_user: 'resend',
+      smtp_pass: resend,
+      smtp_admin_email: address,
+      smtp_sender_name: name,
+      rate_limit_email_sent: 100,
+      mailer_subjects_confirmation: subject,
+      mailer_subjects_magic_link: subject,
+      mailer_templates_confirmation_content: content,
+      mailer_templates_magic_link_content: content,
+    })
+  }
+  await call('PATCH', 'config/auth', signIn)
+  console.log(resend ? 'Sign-in emails go through Resend.' : 'No RESEND_API_KEY yet: people cannot sign in.')
+
+  const owner = env('OWNER_EMAIL')
+  if (owner) {
+    const [{ signed_in }] = await query(
+      `select exists (select 1 from auth.users where lower(email) = lower(${quoted(owner)})) as signed_in`,
+    )
+    if (signed_in) await query(`select private.make_owner(${quoted(owner)})`)
+    console.log(signed_in ? 'The owner can use the admin site.' : 'The owner has not signed in yet: run this again after.')
+  }
+}
+
+const steps = { check, setup }
+const step = steps[process.argv[2]]
+if (!step) throw new Error('Say check or setup')
+try {
+  await step()
+} catch (error) {
+  if (env('GITHUB_STEP_SUMMARY')) appendFileSync(env('GITHUB_STEP_SUMMARY'), `${error.message}\n`)
+  console.error(error.message)
+  process.exitCode = 1
+}
