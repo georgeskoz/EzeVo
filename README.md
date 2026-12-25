@@ -8,7 +8,7 @@ sign-in email (`supabase/config.jsonc` and `supabase/templates/code.html`).
 | --- | --- |
 | `apps/customer` | Customer app for iOS and Android, and the website's customer pages (Expo, React Native, NativeWind) |
 | `apps/cleaner` | Cleaner app and website pages: sign-up, job offers, and running a job |
-| `apps/admin` | Admin website: prices and fees, services and cities, bookings, cleaners, reviews, payments, team |
+| `apps/admin` | Admin website: prices and fees, services and cities, bookings, cleaners, reviews, payments, accounting, team |
 | `packages/core` | Shared types, prices, dates and server access |
 | `packages/mobile` | What the two apps share: look, sign-in, photos, chat, reviews, shared wording |
 | `supabase` | Database, access rules, message sender and database tests |
@@ -163,6 +163,22 @@ npm run db:reset && npm run build && npm run e2e
 - Without a working card when the visit should start, the booking is cancelled at no cost.
 - Open points: who must remit the sales tax is a question for an accountant. Stripe advises
   against direct charges for older Express accounts, so check the account type before going live.
+
+## How accounting works
+
+- `private.book_entries()` works income out from payments and refunds; nobody types it in. People
+  enter only expenses, tax payments and the tax settings. `get_books()` gives a period to the
+  Accounting page, and `packages/core/src/books.ts` adds it up.
+- Sales tax follows the province of the home that is cleaned. Income tax depends on where the
+  company is based, so its rate is typed in under "Tax settings".
+- Only payments with `live` set count as income. Every payment is a test today: **the migration that
+  allows real charges must set `payments.live` to true for them.**
+- An expense is never changed or deleted. A correction voids it and adds another. Receipts are in
+  the private `receipts` folder.
+- Owners see it, and operators with `can_keep_books`, such as an accountant.
+- For an accountant to confirm: that EzeVo sends all of the sales tax on a clean, and that a
+  late-cancellation fee includes tax. For another province or a US state, add its rows to
+  `province_taxes`, and widen the province checks; its rules have not been studied.
 
 ## What is kept, and for how long
 

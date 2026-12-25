@@ -1,3 +1,4 @@
+import type { Books, Expense, TaxSettings } from './books'
 import type {
   AdminPayment,
   AdminReview,
@@ -43,7 +44,7 @@ export interface Photo {
 
 export type SignInProvider = 'apple' | 'google'
 
-export type Bucket = 'booking-photos' | 'cleaner-documents' | 'job-photos'
+export type Bucket = 'booking-photos' | 'cleaner-documents' | 'job-photos' | 'receipts'
 
 /** Raised by name in the database functions. */
 export const DATABASE_ERRORS = [
@@ -220,6 +221,15 @@ export interface Api {
   getPayments(): Promise<AdminPayment[]>
   refundPayment(paymentId: string, cents: number, reason: string): Promise<void>
   setPaymentMode(mode: PaymentMode): Promise<void>
+  /** What came in and went out between two days. Test payments are left out unless asked for. */
+  getBooks(from: string, to: string, withTests: boolean): Promise<Books>
+  /** As it was typed. */
+  getExpense(id: string): Promise<Expense>
+  /** `replaces` is the expense this one corrects. The old one is kept, but no longer counts. */
+  saveExpense(expense: Expense, receipt: Photo | null, replaces: string | null): Promise<void>
+  voidExpense(id: string): Promise<void>
+  getTaxSettings(): Promise<TaxSettings>
+  saveTaxSettings(settings: TaxSettings): Promise<void>
   /** Signs that an applicant may already have, or have had, an account. */
   getApplicationWarnings(cleanerId: string): Promise<ApplicationWarning[]>
   getAllReviews(): Promise<AdminReview[]>

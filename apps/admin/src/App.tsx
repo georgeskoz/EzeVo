@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { api, errorText } from './api'
 import { LanguageSwitch } from './LanguageSwitch'
 import { type Words, t, useLang } from './lang'
+import { Accounting } from './pages/Accounting'
 import { Bookings } from './pages/Bookings'
 import { Cleaners } from './pages/Cleaners'
 import { Payments } from './pages/Payments'
@@ -20,6 +21,7 @@ const PAGES = {
   cleaners: ['Cleaners', 'Préposés'],
   reviews: ['Reviews', 'Avis'],
   payments: ['Payments', 'Paiements'],
+  accounting: ['Accounting', 'Comptabilité'],
   team: ['Team', 'Équipe'],
 } satisfies Record<string, Words>
 type Page = keyof typeof PAGES
@@ -98,11 +100,13 @@ export function App() {
   }
   if (!admin.data || !catalogue.data) return <Notice>{t('Loading…', 'Chargement…')}</Notice>
 
+  const books = admin.data.role === 'owner' || admin.data.can_keep_books
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <nav className="flex shrink-0 flex-col gap-1.5 bg-ink px-4 py-5 text-white md:w-60 md:py-7">
         <p className="px-3.5 pb-3 font-title text-xl font-bold md:pb-4">{t(`${APP_NAME} admin`, `Administration ${APP_NAME}`)}</p>
-        {Object.entries(PAGES).map(([id, title]) => (
+        {Object.entries(PAGES).filter(([id]) => id !== 'accounting' || books).map(([id, title]) => (
           <button
             key={id}
             type="button"
@@ -142,6 +146,7 @@ export function App() {
         {page === 'payments' && (
           <Payments mode={catalogue.data.paymentMode} admin={admin.data} />
         )}
+        {page === 'accounting' && books && <Accounting catalogue={catalogue.data} />}
         {page === 'team' && <Team admin={admin.data} />}
         {page === 'reviews' && <Reviews admin={admin.data} />}
       </main>

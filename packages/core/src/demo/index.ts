@@ -1,4 +1,5 @@
 import { type Api, ApiError, type Photo, type User } from '../api'
+import { type BookEntry, isTaxPayment } from '../books'
 import { addDays, today } from '../dates'
 import { cityForPostalCode, isOpen, serviceStatus } from '../places'
 import { quoteClean, settingValue } from '../pricing'
@@ -25,6 +26,65 @@ const START_USER: Record<'customer' | 'cleaner' | 'admin', User | null> = {
   customer: null,
   cleaner: { id: 'demo-ana', email: 'ana@example.com' },
   admin: { id: 'demo-admin', email: 'admin@example.com' },
+}
+
+/** As private.book_entries() in the database, except that a refund counts on the payment's day. */
+function bookEntries(state: DemoState, withTests: boolean): BookEntry[] {
+  const { gst_hst_since, qst_since } = state.taxSettings
+  const income = (withTests ? state.payments : []).flatMap((p) => {
+    const b = state.bookings.find((x) => x.id === p.booking_id)
+    if (!b || p.kind === 'tip' || p.status !== 'captured') return []
+    const taxOf = (qst: boolean) =>
+      b.quote.taxes.filter((x) => (x.code === 'qst') === qst).reduce((sum, x) => sum + x.cents, 0)
+    const line = (kind: BookEntry['kind'], total: number, part: number): BookEntry => {
+      const gst_hst = Math.round((taxOf(false) * total) / b.total_cents)
+      const qst = Math.round((taxOf(true) * total) / b.total_cents)
+      const platform = Math.round(p.platform_cents * part)
+      return {
+        id: `${p.id}-${kind}`,
+        day: today(new Date(p.created_at)),
+        kind,
+        label: p.reference,
+        category: null,
+        province: state.catalogue.cities.find((c) => c.id === b.city_id)?.province ?? null,
+        total,
+        gst_hst,
+        qst,
+        cleaner: total - platform,
+        net: platform - gst_hst - qst,
+        note: null,
+        receipt_path: null,
+      }
+    }
+    return [
+      line(p.kind, p.captured_cents, 1),
+      ...(p.refunded_cents
+        ? [line('refund', -p.refunded_cents, -p.refunded_cents / p.captured_cents)]
+        : []),
+    ]
+  })
+  const spent = state.expenses.map((e): BookEntry => {
+    const claim = (cents: number, since: string | null) =>
+      since && e.paid_on >= since ? Math.trunc(e.category === 'meals' ? cents / 2 : cents) : 0
+    const gst_hst = claim(e.gst_hst_cents, gst_hst_since)
+    const qst = claim(e.qst_cents, qst_since)
+    return {
+      id: e.id,
+      day: e.paid_on,
+      kind: isTaxPayment(e.category) ? 'tax_payment' : 'expense',
+      label: e.vendor,
+      category: e.category,
+      province: e.province,
+      total: e.total_cents,
+      gst_hst,
+      qst,
+      cleaner: 0,
+      net: e.total_cents - gst_hst - qst,
+      note: e.note,
+      receipt_path: e.receipt_path,
+    }
+  })
+  return [...income, ...spent]
 }
 
 /**
@@ -699,10 +759,11 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         role: 'owner',
         can_edit_prices: true,
         can_review_cleaners: true,
+        can_keep_books: true,
       },
     getTeam: async () => [
       ...(user
-        ? [{ user_id: user.id, email: user.email, role: 'owner' as const, can_edit_prices: true, can_review_cleaners: true }]
+        ? [{ user_id: user.id, email: user.email, role: 'owner' as const, can_edit_prices: true, can_review_cleaners: true, can_keep_books: true }]
         : []),
       ...readState().team,
     ],
@@ -831,6 +892,40 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           new_value: mode,
         })
         state.catalogue.paymentMode = mode
+      }),
+    async getBooks(from, to, withTests) {
+      const all = bookEntries(readState(), withTests).filter((e) => e.day <= to)
+      const owed = (tax: 'gst_hst' | 'qst') =>
+        all.reduce((sum, e) => {
+          if (e.kind === 'expense') return sum - e[tax]
+          if (e.kind === 'tax_payment') return e.category === `tax_${tax}` ? sum - e.total : sum
+          return sum + e[tax]
+        }, 0)
+      return {
+        entries: all.filter((e) => e.day >= from).sort((a, b) => b.day.localeCompare(a.day)),
+        owed: { gst_hst: owed('gst_hst'), qst: owed('qst') },
+      }
+    },
+    getExpense: async (id) => {
+      const expense = readState().expenses.find((e) => e.id === id)
+      if (!expense) throw new ApiError('job_changed')
+      return expense
+    },
+    async saveExpense(expense, receipt, replaces) {
+      const receipt_path = receipt ? await keepPhoto(receipt.uri) : expense.receipt_path
+      changeState((state) => {
+        state.expenses = state.expenses.filter((e) => e.id !== replaces)
+        state.expenses.push({ ...expense, receipt_path })
+      })
+    },
+    voidExpense: async (id) =>
+      changeState((state) => {
+        state.expenses = state.expenses.filter((e) => e.id !== id)
+      }),
+    getTaxSettings: async () => readState().taxSettings,
+    saveTaxSettings: async (settings) =>
+      changeState((state) => {
+        state.taxSettings = settings
       }),
     async getApplicationWarnings(id) {
       const { cleaners } = readState()

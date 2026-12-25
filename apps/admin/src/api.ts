@@ -30,6 +30,7 @@ const MESSAGES: Partial<Record<ErrorCode, Words>> = {
   checks_incomplete:
     ['Approve all five documents, call both references and hold the video call first.', 'Approuvez d’abord les cinq documents, appelez les deux références et faites l’appel vidéo.'],
   job_changed: ['Someone else has just changed this. Reload the page to see the latest.', 'Quelqu’un d’autre vient de modifier ceci. Rechargez la page pour voir la dernière version.'],
+  photo_missing: ['The receipt did not arrive. Choose the file again.', 'Le reçu n’est pas arrivé. Choisissez le fichier de nouveau.'],
   no_such_user: ['Nobody has signed in with that address yet. Ask them to sign in on this site once.', 'Personne ne s’est encore connecté avec cette adresse. Demandez à la personne de se connecter une fois sur ce site.'],
   not_yourself: ['You cannot change your own access. Another owner can.', 'Vous ne pouvez pas modifier votre propre accès. Un autre propriétaire le peut.'],
   service_not_ready: ['This service is not built yet, so it cannot be opened.', 'Ce service n’est pas encore prêt et ne peut donc pas être ouvert.'],

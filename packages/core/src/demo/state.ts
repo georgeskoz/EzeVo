@@ -1,3 +1,4 @@
+import type { Expense, TaxSettings } from '../books'
 import type {
   AdminPayment,
   AdminUser,
@@ -46,6 +47,8 @@ export interface DemoState {
   cleaners: Cleaner[]
   team: AdminUser[]
   blocked: Record<string, string>
+  expenses: Expense[]
+  taxSettings: TaxSettings
 }
 
 /** A plain picture with a word on it, standing in for a photo or document. */
@@ -108,13 +111,21 @@ const fresh = (): DemoState =>
     payments: [],
     team: [],
     blocked: {},
+    expenses: [],
+    taxSettings: {
+      gst_hst_number: null,
+      gst_hst_since: null,
+      qst_number: null,
+      qst_since: null,
+      income_tax_bps: null,
+    },
     cleaners: [
       sampleCleaner('demo-ana', 'Ana', 'Ana Example', true),
       sampleCleaner('demo-marc', 'Marc', 'Marc Sample', false),
     ],
   })
 
-const KEY = 'marketplace-demo-v5'
+const KEY = 'marketplace-demo-v6'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

@@ -272,6 +272,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
         p_role: admin.role,
         p_prices: admin.can_edit_prices,
         p_cleaners: admin.can_review_cleaners,
+        p_books: admin.can_keep_books,
       }),
     removeAdmin: (id) => call('remove_admin', { p_user: id }),
     getBlockedCustomers: () => run(client.rpc('get_blocked_customers')),
@@ -324,6 +325,31 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     refundPayment: (id, cents, reason) =>
       call('refund_payment', { p_payment: id, p_cents: cents, p_reason: reason }),
     setPaymentMode: (mode) => call('set_payment_mode', { p_mode: mode }),
+    getBooks: (from, to, withTests) =>
+      run(client.rpc('get_books', { p_from: from, p_to: to, p_test: withTests })),
+    getExpense: (id) =>
+      run(
+        client
+          .from('expenses')
+          .select('id, paid_on, vendor, category, province, total_cents, gst_hst_cents, qst_cents, note, receipt_path')
+          .eq('id', id)
+          .single(),
+      ),
+    async saveExpense(expense, receipt, replaces) {
+      const receipt_path = receipt
+        ? await upload('receipts', `${expense.id}/${receipt.id}`, receipt)
+        : expense.receipt_path
+      await call('save_expense', { p: { ...expense, receipt_path }, p_replaces: replaces })
+    },
+    voidExpense: (id) => call('void_expense', { p_id: id }),
+    getTaxSettings: () =>
+      run(
+        client
+          .from('tax_settings')
+          .select('gst_hst_number, gst_hst_since, qst_number, qst_since, income_tax_bps')
+          .single(),
+      ),
+    saveTaxSettings: (settings) => call('save_tax_settings', { p: settings }),
     getApplicationWarnings: (id) =>
       run(client.rpc('get_application_warnings', { p_cleaner: id })),
     async getAllReviews() {

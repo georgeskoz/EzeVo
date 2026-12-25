@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { api, errorText } from '../api'
 import { t } from '../lang'
 
-type Rights = Pick<AdminUser, 'email' | 'role' | 'can_edit_prices' | 'can_review_cleaners'>
-const NEW: Rights = { email: '', role: 'operator', can_edit_prices: false, can_review_cleaners: false }
+type Rights = Pick<AdminUser, 'email' | 'role' | 'can_edit_prices' | 'can_review_cleaners' | 'can_keep_books'>
+const NEW: Rights = { email: '', role: 'operator', can_edit_prices: false, can_review_cleaners: false, can_keep_books: false }
 
 const rights = (a: AdminUser) =>
   a.role === 'owner'
@@ -14,6 +14,7 @@ const rights = (a: AdminUser) =>
         t('Look at everything except applications', 'Tout consulter, sauf les candidatures'),
         a.can_edit_prices && t('change prices', 'modifier les prix'),
         a.can_review_cleaners && t('review cleaners', 'évaluer les préposés'),
+        a.can_keep_books && t('do the accounting', 'tenir la comptabilité'),
       ]
         .filter(Boolean)
         .join(', ')
@@ -149,6 +150,14 @@ export function Team({ admin }: { admin: AdminUser }) {
                   onChange={(e) => setForm({ ...form, can_review_cleaners: e.target.checked })}
                 />
                 {t('May review cleaners, their identity documents included', 'Peut évaluer les préposés, y compris leurs pièces d’identité')}
+              </label>
+              <label className="flex min-h-[44px] items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={form.can_keep_books}
+                  onChange={(e) => setForm({ ...form, can_keep_books: e.target.checked })}
+                />
+                {t('May see the accounting and enter expenses, for an accountant', 'Peut voir la comptabilité et entrer des dépenses, pour un comptable')}
               </label>
             </>
           )}

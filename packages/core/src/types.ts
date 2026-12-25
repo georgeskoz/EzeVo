@@ -439,6 +439,8 @@ export interface AdminUser {
   role: 'owner' | 'operator'
   can_edit_prices: boolean
   can_review_cleaners: boolean
+  /** May see and change the accounting. Owners always may. */
+  can_keep_books: boolean
 }
 
 export interface SettingChange {
