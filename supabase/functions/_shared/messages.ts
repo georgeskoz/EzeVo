@@ -69,7 +69,7 @@ export interface Written {
 }
 
 const locale = (lang: Lang) => (lang === 'fr' ? 'fr-CA' : 'en-CA')
-const money = (cents: number, lang: Lang) =>
+export const money = (cents: number, lang: Lang) =>
   new Intl.NumberFormat(locale(lang), {
     style: 'currency',
     currency: 'CAD',
@@ -100,6 +100,7 @@ const LINES: Record<string, Pair> = {
   extra_windows: ['Interior windows', 'Fenêtres (intérieur)'],
   adjustment: ['Added at your home, approved by you', 'Ajout sur place, approuvé par vous'],
   repeat_discount: ['Repeat visit discount', 'Rabais de visite régulière'],
+  promotion: ['Promotion', 'Promotion'],
 }
 const DOCUMENTS: Record<string, Pair> = {
   id: ['photo ID', 'pièce d’identité'],
@@ -493,7 +494,7 @@ export function write(message: Message): Written {
   throw new Error(`No words for ${message.app}:${message.kind}`)
 }
 
-const escape = (text: string) =>
+export const escape = (text: string) =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c)
 
 export function toHtml(written: Written, lang: Lang): string {

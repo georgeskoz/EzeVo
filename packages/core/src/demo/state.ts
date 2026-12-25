@@ -7,7 +7,9 @@ import type {
   Cleaner,
   CleanerDocument,
   HistoryEntry,
+  OfferChoices,
   Position,
+  Promotion,
   Task,
 } from '../types'
 import { DOCUMENT_KINDS } from '../types'
@@ -16,6 +18,8 @@ import catalogueJson from './catalogue.json'
 export const demoCatalogue = { ...catalogueJson, paymentMode: 'test' } as unknown as Catalogue
 
 export interface DemoBooking extends Booking {
+  promotion_id: string | null
+  promo_cents: number
   commission_bps: number
   pay_cents: number
   access_code: string
@@ -46,6 +50,9 @@ export interface DemoState {
   cleaners: Cleaner[]
   team: AdminUser[]
   blocked: Record<string, string>
+  promotions: Omit<Promotion, 'uses' | 'given_cents' | 'email_audience' | 'sms_audience'>[]
+  offerChoices: Record<string, OfferChoices>
+  mailingAddress: string | null
 }
 
 /** A plain picture with a word on it, standing in for a photo or document. */
@@ -108,13 +115,16 @@ const fresh = (): DemoState =>
     payments: [],
     team: [],
     blocked: {},
+    promotions: [],
+    offerChoices: {},
+    mailingAddress: null,
     cleaners: [
       sampleCleaner('demo-ana', 'Ana', 'Ana Example', true),
       sampleCleaner('demo-marc', 'Marc', 'Marc Sample', false),
     ],
   })
 
-const KEY = 'marketplace-demo-v5'
+const KEY = 'marketplace-demo-v6'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

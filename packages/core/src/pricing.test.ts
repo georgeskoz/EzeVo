@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { demoCatalogue } from './demo'
-import { quoteClean } from './pricing'
+import { quoteClean, withPromotion } from './pricing'
 import type { QuoteInput } from './types'
 
 const input: QuoteInput = {
@@ -38,4 +38,18 @@ test('discounts repeat visits, never the first', () => {
   const weekly = quoteClean(demoCatalogue, { ...input, extras: [], frequency: 'weekly' })
   expect(weekly.total).toBe(22035)
   expect(weekly.repeat_total).toBe(18730)
+})
+
+test('a promotion lowers this visit and its tax, as in 09_promotions.test.sql', () => {
+  const quote = quoteClean(demoCatalogue, { ...input, extras: [], frequency: 'weekly' })
+  expect(withPromotion(demoCatalogue, 'toronto', quote, 3900)).toMatchObject({
+    lines: [
+      { code: 'base', cents: 19500 },
+      { code: 'promotion', cents: -3900 },
+    ],
+    subtotal: 15600,
+    taxes: [{ code: 'hst', cents: 2028 }],
+    total: 17628,
+    repeat_total: 18730,
+  })
 })

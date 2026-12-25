@@ -281,22 +281,22 @@
         },
         {
             "key": "commission",
-            "value": 1800,
+            "value": 2500,
             "city_id": "gatineau"
         },
         {
             "key": "commission",
-            "value": 1800,
+            "value": 2500,
             "city_id": "montreal"
         },
         {
             "key": "commission",
-            "value": 1800,
+            "value": 2500,
             "city_id": "ottawa"
         },
         {
             "key": "commission",
-            "value": 1800,
+            "value": 2500,
             "city_id": "toronto"
         },
         {

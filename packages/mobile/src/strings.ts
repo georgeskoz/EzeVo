@@ -35,7 +35,7 @@ const en = {
   deleteAccountText:
     'This cannot be undone. Your details, photos, messages and saved card are deleted, and you are signed out everywhere.',
   keptForCustomers:
-    'We keep the dates and amounts of past visits, without your name, address or phone number. If your account was blocked, we also keep your email for at least 2 years.',
+    'We keep the dates and amounts of past visits, without your name, address or phone number. If your account was blocked, we also keep your email for at least 2 years. If you agreed to receive offers, we keep the proof for 3 years.',
   keptForCleaners:
     'If you have worked with us, we keep your name, contact details and income records for 7 years, because tax rules ask for them. If you were refused or paused, we keep your details for at least 2 years.',
   deleteAccountConfirm: 'Yes, delete it',
@@ -140,6 +140,14 @@ const en = {
     card_needed: 'Add a card first.',
     payment_waiting:
       'The customer’s card has not gone through yet. We asked them for another one. Please wait.',
+    promo_unknown: 'We do not know this code. Check the spelling.',
+    promo_not_started: 'This code does not work yet.',
+    promo_ended: 'This code has ended.',
+    promo_not_here: 'This code is for another city.',
+    promo_minimum: 'This code is for a larger clean. Check its conditions.',
+    promo_first_only: 'This code is for a first booking only.',
+    promo_used: 'You have already used this code.',
+    promo_used_up: 'This code has been used as often as it could be.',
     account_blocked: 'This account cannot book any more. Write to us if you think this is a mistake.',
     account_busy:
       'Something is still open: a visit, a payment or a reported problem. Cancel or finish it, then try again.',
@@ -173,7 +181,7 @@ const fr: SharedStrings = {
   deleteAccountText:
     'Cette action est définitive. Vos renseignements, photos, messages et carte enregistrée sont supprimés, et vous êtes déconnecté partout.',
   keptForCustomers:
-    'Nous gardons les dates et les montants des visites passées, sans votre nom, votre adresse ni votre téléphone. Si votre compte a été bloqué, nous gardons aussi votre courriel pendant au moins 2 ans.',
+    'Nous gardons les dates et les montants des visites passées, sans votre nom, votre adresse ni votre téléphone. Si votre compte a été bloqué, nous gardons aussi votre courriel pendant au moins 2 ans. Si vous avez accepté de recevoir nos offres, nous en gardons la preuve pendant 3 ans.',
   keptForCleaners:
     'Si vous avez travaillé avec nous, nous gardons votre nom, vos coordonnées et vos revenus pendant 7 ans, car les règles fiscales le demandent. Si vous avez été refusé ou mis en pause, nous gardons vos renseignements au moins 2 ans.',
   deleteAccountConfirm: 'Oui, le supprimer',
@@ -282,6 +290,14 @@ const fr: SharedStrings = {
     card_needed: 'Ajoutez d’abord une carte.',
     payment_waiting:
       'Le paiement n’est pas encore passé. Nous avons demandé une autre carte. Veuillez attendre.',
+    promo_unknown: 'Nous ne connaissons pas ce code. Vérifiez l’orthographe.',
+    promo_not_started: 'Ce code ne fonctionne pas encore.',
+    promo_ended: 'Ce code est terminé.',
+    promo_not_here: 'Ce code est pour une autre ville.',
+    promo_minimum: 'Ce code est pour un plus grand ménage. Vérifiez ses conditions.',
+    promo_first_only: 'Ce code est pour une première réservation seulement.',
+    promo_used: 'Vous avez déjà utilisé ce code.',
+    promo_used_up: 'Ce code a atteint sa limite d’utilisation.',
     account_blocked: 'Ce compte ne peut plus réserver. Écrivez-nous si vous pensez que c’est une erreur.',
     account_busy:
       'Il reste une visite, un paiement ou un problème signalé en cours. Annulez-le ou terminez-le, puis réessayez.',

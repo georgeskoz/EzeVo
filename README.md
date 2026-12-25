@@ -8,7 +8,7 @@ sign-in email (`supabase/config.jsonc` and `supabase/templates/code.html`).
 | --- | --- |
 | `apps/customer` | Customer app for iOS and Android, and the website's customer pages (Expo, React Native, NativeWind) |
 | `apps/cleaner` | Cleaner app and website pages: sign-up, job offers, and running a job |
-| `apps/admin` | Admin website: prices and fees, services and cities, bookings, cleaners, reviews, payments, team |
+| `apps/admin` | Admin website: prices and fees, services and cities, bookings, cleaners, reviews, payments, promotions, team |
 | `packages/core` | Shared types, prices, dates and server access |
 | `packages/mobile` | What the two apps share: look, sign-in, photos, chat, reviews, shared wording |
 | `supabase` | Database, access rules, message sender and database tests |
@@ -73,7 +73,11 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
 6. **Google and Apple sign-in**, if wanted: set each up under Authentication in Supabase, then build
    with `EXPO_PUBLIC_SIGN_IN_WITH=apple,google`. The buttons stay hidden until then. For people who
    hide their address with Apple, also register the domain with Apple's email relay.
-7. **Payments**, below.
+7. **Promotions**: in the admin site, under Promotions, save a mailing address. Customers are asked
+   whether they want offers only from then on. For text messages, get a Canadian number at Twilio,
+   add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (the number, or a messaging
+   service's id) as GitHub secrets, and run Deploy again.
+8. **Payments**, below.
 
 ### Payments
 
@@ -121,6 +125,23 @@ npm run db:reset && npm run build && npm run e2e
 - A booking stores its own price and cancellation rule, so later changes never affect it.
 - A service can open in a city only when `categories.ready` is true. A migration sets that once
   the service is finished.
+
+## How promotions work
+
+- A promotion is a code with a discount in percent or dollars, a first and a last day, and optional
+  limits: cities, a minimum price, a number of bookings, first bookings only. Each customer uses a
+  code once, recognized by account and by phone number. A cancelled request gives the use back.
+- The discount comes out of EzeVo's share. The cleaner is paid on the full price, and a discount can
+  never be larger than the share (`private.platform_share()`). Repeat visits after the first go
+  without it.
+- `bookings.promo_cents` is the discount. `quote` is what the customer pays, with a `promotion` line.
+- `?code=...` on any customer page fills in the code, for links on social media.
+- Offers go only to people who ticked a box for them, by email and by text apart. Each choice is
+  kept in `private.offer_choice_log` as proof, because Canada's anti-spam law asks for it. Every
+  offer carries the mailing address and a link to stop, which works without signing in.
+- An owner can send a promotion once by email and once by text, and first as a test to themselves.
+  Texts leave between 9 AM and 8 PM, Toronto time. All words are in
+  `supabase/functions/_shared/offers.ts`, which the admin preview uses too.
 
 ## How jobs work
 
@@ -172,6 +193,8 @@ npm run db:reset && npm run build && npm run e2e
   years; for one who was refused or paused, 2 years.
 - A blocked customer's email is kept for 2 years after the account is deleted, or until the block is
   lifted.
+- The proof that someone agreed to receive offers, or stopped them, is kept for 3 years after their
+  last choice, also when the account is gone.
 - Identity photos are deleted 30 days after approval, and everything about a refused applicant or
   an abandoned application after 90 days (`private.forget_old_documents()`). These periods are
   proposals for a privacy lawyer to confirm.

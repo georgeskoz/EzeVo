@@ -233,7 +233,7 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await expect(page.getByText('Looking for a cleaner')).toBeVisible()
 
   await cleaner.reload()
-  await cleaner.getByRole('button', { name: /Liberty Village.*\$159\.90/ }).first().click()
+  await cleaner.getByRole('button', { name: /Liberty Village.*\$146\.25/ }).first().click()
   await expect(cleaner.getByText('You see the exact address after you accept.')).toBeVisible()
   await expect(cleaner.getByText('1 Example Street')).toHaveCount(0)
   await cleaner.getByRole('button', { name: 'Accept job' }).click()
@@ -308,7 +308,7 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await expect(page.getByText('What your cleaner wrote')).toBeVisible()
   await cleaner.getByRole('button', { name: 'Back' }).click()
   await cleaner.getByRole('button', { name: 'Earnings and reviews' }).click()
-  await expect(cleaner.getByText('$192.70').filter({ visible: true }).first()).toBeVisible()
+  await expect(cleaner.getByText('$176.25').filter({ visible: true }).first()).toBeVisible()
   await expect(cleaner.getByText('★ 4.0, 1 review')).toBeVisible()
 
   // The customer reports a problem, and the owner answers

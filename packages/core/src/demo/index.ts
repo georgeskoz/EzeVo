@@ -1,7 +1,7 @@
 import { type Api, ApiError, type Photo, type User } from '../api'
 import { addDays, today } from '../dates'
 import { cityForPostalCode, isOpen, serviceStatus } from '../places'
-import { quoteClean, settingValue } from '../pricing'
+import { quoteClean, settingValue, withPromotion } from '../pricing'
 import type { Cleaner, HistoryEntry, Job, Rating } from '../types'
 import {
   type DemoBooking,
@@ -138,6 +138,26 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     })
   }
 
+  const counts = (b: DemoBooking) => b.status !== 'cancelled' && b.status !== 'no_match'
+  const usePromotion = (state: DemoState, text: string, cityId: string, subtotal: number) => {
+    const code = text.toUpperCase().replace(/[\s-]/g, '')
+    const p = state.promotions.find((x) => x.code === code)
+    if (!p) throw new ApiError('promo_unknown')
+    if (p.stopped_at || p.ends_on < today()) throw new ApiError('promo_ended')
+    if (p.starts_on > today()) throw new ApiError('promo_not_started')
+    if (p.city_ids && !p.city_ids.includes(cityId)) throw new ApiError('promo_not_here')
+    if (subtotal < p.min_subtotal_cents) throw new ApiError('promo_minimum')
+    const bookings = state.bookings.filter(counts)
+    const uses = bookings.filter((b) => b.promotion_id === p.id)
+    if (p.max_uses !== null && uses.length >= p.max_uses) throw new ApiError('promo_used_up')
+    const mine = (b: DemoBooking) => !!user && b.customer_id === user.id
+    if (uses.some(mine)) throw new ApiError('promo_used')
+    if (p.first_booking_only && bookings.some(mine)) throw new ApiError('promo_first_only')
+    const share = subtotal - payFor(subtotal, settingValue(state.catalogue.settings, 'commission', cityId))
+    const wanted = p.amount_cents ?? Math.floor((subtotal * (p.percent_bps ?? 0) + 5_000) / 10_000)
+    return { id: p.id, cents: Math.min(wanted, share) }
+  }
+
   /** The next visit of a weekly or monthly clean, at the repeat price. */
   const bookNext = (state: DemoState, last: DemoBooking) => {
     if (!last.plan || last.plan.stopped_at) return
@@ -149,7 +169,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         ? month.toISOString().slice(0, 10)
         : addDays(last.visit_date, last.frequency === 'weekly' ? 7 : 14)
     const kept = last.quote.lines.filter(
-      (l) => l.code !== 'adjustment' && l.code !== 'repeat_discount',
+      (l) => !['adjustment', 'repeat_discount', 'promotion'].includes(l.code),
     )
     const full = kept.reduce((sum, l) => sum + l.cents, 0)
     const discount = Math.floor((full * (last.quote.discount_bps ?? 0) + 5_000) / 10_000)
@@ -167,6 +187,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       quote: { ...last.quote, lines, subtotal, taxes, total, repeat_total: null },
       total_cents: total,
       pay_cents: payFor(subtotal, last.commission_bps),
+      promotion_id: null,
+      promo_cents: 0,
       cancelled_at: null,
       cancellation_fee_cents: null,
       cancel_reason: null,
@@ -219,7 +241,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     has_pets: b.has_pets,
     customer_has_supplies: b.customer_has_supplies,
     minutes: b.quote.minutes,
-    subtotal_cents: b.quote.subtotal,
+    subtotal_cents: b.quote.subtotal + b.promo_cents,
     commission_bps: b.commission_bps,
     pay_cents: b.pay_cents,
   })
@@ -300,7 +322,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         if (payment_required && !state.cards.includes(user?.id ?? '')) {
           throw new ApiError('card_needed')
         }
-        const quote = quoteClean(catalogue, {
+        const full = quoteClean(catalogue, {
           cityId: input.city_id,
           bedrooms: input.bedrooms,
           bathrooms: input.bathrooms,
@@ -308,8 +330,12 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           extras: input.extras,
           frequency: input.frequency,
         })
+        const promo = input.promo_code
+          ? usePromotion(state, input.promo_code, input.city_id, full.subtotal)
+          : null
+        const quote = promo ? withPromotion(catalogue, input.city_id, full, promo.cents) : full
         if (quote.total !== expectedTotal) throw new ApiError('price_changed')
-        const { request_id, ...rest } = input
+        const { request_id, promo_code: _, ...rest } = input
         const setting = (key: string) => settingValue(catalogue.settings, key, input.city_id)
         const booking: DemoBooking = {
           ...rest,
@@ -325,7 +351,9 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           late_cancel_cleaner_share_cents: setting('late_cancel_cleaner_share'),
           free_cancel_hours: setting('free_cancel_hours'),
           commission_bps: setting('commission'),
-          pay_cents: payFor(quote.subtotal, setting('commission')),
+          promotion_id: promo?.id ?? null,
+          promo_cents: promo?.cents ?? 0,
+          pay_cents: payFor(full.subtotal, setting('commission')),
           cancelled_at: null,
           cancellation_fee_cents: null,
           cancel_reason: null,
@@ -347,6 +375,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         state.bookings.unshift(booking)
         return { id: booking.id, reference: booking.reference }
       }),
+    checkPromotion: async (code, cityId, subtotal) =>
+      usePromotion(readState(), code, cityId, subtotal).cents,
     getBookings: async () =>
       changeState((state) => {
         for (const b of state.bookings) {
@@ -397,7 +427,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         const lines = [...b.quote.lines, { code: 'adjustment', cents: request.extra_cents }]
         b.quote = { ...b.quote, lines, subtotal, taxes, total }
         b.total_cents = total
-        b.pay_cents = payFor(subtotal, b.commission_bps)
+        b.pay_cents = payFor(subtotal + b.promo_cents, b.commission_bps)
       }),
     chooseAnotherTime: async (id, date, window) =>
       changeState((state) => {
@@ -433,6 +463,15 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         for (const b of state.bookings) if (b.plan?.id === planId) b.plan.stopped_at = now()
       }),
     getPosition: async (id) => readState().positions[id] ?? null,
+
+    getOfferChoices: async () => readState().offerChoices[user?.id ?? ''] ?? null,
+    saveOfferChoices: async ({ email, sms, phone }) =>
+      changeState((state) => {
+        if (!user) throw new ApiError('not_allowed')
+        state.offerChoices[user.id] = { email, sms, phone }
+      }),
+    stopOffers: async () => true,
+    getMailingAddress: async () => readState().mailingAddress,
 
     async getMyCard() {
       return readState().cards.includes(user?.id ?? '') ? { brand: 'visa', last4: '4242' } : null
@@ -831,6 +870,69 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           new_value: mode,
         })
         state.catalogue.paymentMode = mode
+      }),
+    async getPromotions() {
+      const state = readState()
+      const choices = Object.values(state.offerChoices)
+      const email_people = choices.filter((c) => c.email).length
+      const sms_people = choices.filter((c) => c.sms).length
+      return {
+        mailing_address: state.mailingAddress,
+        sms_ready: true,
+        email_people,
+        sms_people,
+        promotions: state.promotions.map((p) => {
+          const uses = state.bookings.filter((b) => counts(b) && b.promotion_id === p.id)
+          return {
+            ...p,
+            uses: uses.length,
+            given_cents: uses.reduce((sum, b) => sum + b.promo_cents, 0),
+            email_audience: email_people,
+            sms_audience: sms_people,
+          }
+        }),
+      }
+    },
+    createPromotion: async (promotion) =>
+      changeState((state) => {
+        const p = { ...promotion, code: promotion.code.toUpperCase().replace(/[\s-]/g, '') }
+        if (p.ends_on < today()) throw new ApiError('promo_ended')
+        if (state.promotions.some((x) => x.code === p.code)) throw new ApiError('code_taken')
+        for (const city of p.city_ids ?? state.catalogue.cities.map((c) => c.id)) {
+          const setting = (key: string) => settingValue(state.catalogue.settings, key, city)
+          const smallest = Math.max(setting('base_1'), p.min_subtotal_cents)
+          const share = smallest - payFor(smallest, setting('commission'))
+          const wanted = p.amount_cents ?? Math.floor((smallest * (p.percent_bps ?? 0) + 5_000) / 10_000)
+          if (wanted > share) throw new ApiError('discount_above_share')
+        }
+        state.promotions.unshift({
+          ...p,
+          id: crypto.randomUUID(),
+          created_at: now(),
+          stopped_at: null,
+          sends: [],
+        })
+      }),
+    stopPromotion: async (id) =>
+      changeState((state) => {
+        const p = state.promotions.find((x) => x.id === id)
+        if (p) p.stopped_at = now()
+      }),
+    saveMailingAddress: async (address) =>
+      changeState((state) => {
+        state.mailingAddress = address.trim()
+      }),
+    sendPromotion: async (id, channel, note, test) =>
+      changeState((state) => {
+        const p = state.promotions.find((x) => x.id === id)
+        if (!p || p.stopped_at) throw new ApiError('promo_ended')
+        if (!state.mailingAddress) throw new ApiError('address_needed')
+        if (!note.en.trim() !== !note.fr.trim()) throw new ApiError('note_needs_both')
+        if (test) return 1
+        const people = Object.values(state.offerChoices).filter((c) => c[channel]).length
+        if (!people) throw new ApiError('nobody_to_send')
+        p.sends.push({ channel, created_at: now(), people, sent: people, failed: 0 })
+        return people
       }),
     async getApplicationWarnings(id) {
       const { cleaners } = readState()

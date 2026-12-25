@@ -8,6 +8,7 @@ import { Bookings } from './pages/Bookings'
 import { Cleaners } from './pages/Cleaners'
 import { Payments } from './pages/Payments'
 import { Prices } from './pages/Prices'
+import { Promotions } from './pages/Promotions'
 import { Reviews } from './pages/Reviews'
 import { Services } from './pages/Services'
 import { SignIn } from './pages/SignIn'
@@ -20,6 +21,7 @@ const PAGES = {
   cleaners: ['Cleaners', 'Préposés'],
   reviews: ['Reviews', 'Avis'],
   payments: ['Payments', 'Paiements'],
+  promotions: ['Promotions', 'Promotions'],
   team: ['Team', 'Équipe'],
 } satisfies Record<string, Words>
 type Page = keyof typeof PAGES
@@ -142,6 +144,7 @@ export function App() {
         {page === 'payments' && (
           <Payments mode={catalogue.data.paymentMode} admin={admin.data} />
         )}
+        {page === 'promotions' && <Promotions catalogue={catalogue.data} admin={admin.data} />}
         {page === 'team' && <Team admin={admin.data} />}
         {page === 'reviews' && <Reviews admin={admin.data} />}
       </main>

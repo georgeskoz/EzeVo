@@ -15,6 +15,9 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { strings } from './strings'
 
+/** As the database reads it: "hello 20" is HELLO20. */
+export const tidyCode = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20)
+
 interface Preferences {
   cityId: string
   setCity(cityId: string): void
@@ -63,6 +66,7 @@ export interface Draft {
   photos: Photo[]
   name: string
   phone: string
+  promoCode: string
 }
 
 const emptyDraft = (): Draft => ({
@@ -87,6 +91,7 @@ const emptyDraft = (): Draft => ({
   photos: [],
   name: '',
   phone: '',
+  promoCode: '',
 })
 
 interface DraftStore {
@@ -130,6 +135,12 @@ if (isWeb && !isDemo) {
       // Same as above.
     }
   })
+}
+
+// The links in our offers and posts carry the code: toronto.ezevo.ca/?code=HELLO20
+if (isWeb && !isDemo) {
+  const code = new URLSearchParams(window.location.search).get('code')
+  if (code) useDraft.getState().update({ promoCode: tidyCode(code) })
 }
 
 /** Whether something the time and access page asks for is missing, as after a reload. */

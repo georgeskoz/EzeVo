@@ -117,7 +117,7 @@ const en = {
   jobSummary: {
     receive: 'You receive',
     receiveNote: 'Before your own taxes.',
-    customerPays: 'Customer pays, before tax',
+    customerPays: 'Price of the clean, before tax',
     serviceFee: (percent: string) => `Service fee, ${percent}`,
   },
   when: 'When',

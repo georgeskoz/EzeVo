@@ -159,6 +159,8 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     },
     createBooking: (input, expectedTotal) =>
       run(client.rpc('create_booking', { p: input, p_expected_total: expectedTotal })),
+    checkPromotion: (code, cityId, subtotal) =>
+      run(client.rpc('check_promotion', { p_code: code, p_city: cityId, p_subtotal: subtotal })),
     getBookings: () =>
       run<Booking[]>(
         client
@@ -191,6 +193,19 @@ export function createSupabaseApi(client: SupabaseClient): Api {
 
     stopRepeating: (planId) => call('stop_repeating', { p_plan: planId }),
     getPosition: (id) => run(client.rpc('get_position', { p_booking: id })),
+
+    getOfferChoices: () => run(client.rpc('get_offer_choices')),
+    saveOfferChoices: (choices) =>
+      call('save_offer_choices', {
+        p_email: choices.email,
+        p_sms: choices.sms,
+        p_phone: choices.phone,
+        p_city: choices.city_id,
+        p_language: choices.language,
+        p_place: choices.place,
+      }),
+    stopOffers: (token) => run(client.rpc('stop_offers', { p_token: token })),
+    getMailingAddress: () => run(client.rpc('get_mailing_address')),
 
     getMyCard: () => run(client.rpc('get_my_card')),
     cardPage: async (language, back) => (await pay('card_page', { language, back })).url,
@@ -324,6 +339,20 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     refundPayment: (id, cents, reason) =>
       call('refund_payment', { p_payment: id, p_cents: cents, p_reason: reason }),
     setPaymentMode: (mode) => call('set_payment_mode', { p_mode: mode }),
+    getPromotions: () => run(client.rpc('get_promotions')),
+    createPromotion: (promotion) => call('create_promotion', { p: promotion }),
+    stopPromotion: (id) => call('stop_promotion', { p_promotion: id }),
+    saveMailingAddress: (address) => call('save_mailing_address', { p_address: address }),
+    sendPromotion: (id, channel, note, test) =>
+      run(
+        client.rpc('send_promotion', {
+          p_promotion: id,
+          p_channel: channel,
+          p_note_en: note.en,
+          p_note_fr: note.fr,
+          p_test: test,
+        }),
+      ),
     getApplicationWarnings: (id) =>
       run(client.rpc('get_application_warnings', { p_cleaner: id })),
     async getAllReviews() {
