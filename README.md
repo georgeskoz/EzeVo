@@ -59,6 +59,7 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
 4. **Admin website.** In Vercel, import this repository, keep the root directory at `./`, and add
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`: `vercel.json` has the rest. Then add
    `admin.ezevo.ca` under the project's Domains and point it there in Cloudflare.
+   The same site has the two apps at `/customer` and `/cleaner`, to try them in a phone's browser.
 5. **Apps.** An Expo project for each app, with `CUSTOMER_EAS_PROJECT_ID`, `CLEANER_EAS_PROJECT_ID`,
    the `EXPO_PUBLIC_` values and `GOOGLE_MAPS_ANDROID_KEY` in its environments. Set the bundle
    identifiers in `app.config.ts`. Build with `eas build` in the app's folder.

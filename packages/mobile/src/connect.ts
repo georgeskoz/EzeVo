@@ -20,6 +20,8 @@ export function connect(role: 'customer' | 'cleaner') {
   api = createSupabaseApi(
     createClient(url, key, {
       auth: {
+        // On the website both apps share one address, and each keeps its own sign-in.
+        storageKey: `ezevo-${role}`,
         storage: Platform.OS === 'web' ? undefined : sessionStorage,
         detectSessionInUrl: false,
         flowType: 'pkce',

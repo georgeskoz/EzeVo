@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "npm ci",
-  "buildCommand": "npm run build -w @marketplace/admin",
-  "outputDirectory": "apps/admin/dist",
+  "buildCommand": "node scripts/build-site.mjs",
+  "outputDirectory": "site",
   "headers": [
     {
       "source": "/(.*)",
