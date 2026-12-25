@@ -7,8 +7,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000002', 'operator@example.com'),
   ('00000000-0000-0000-0000-000000000003', 'customer@example.com');
 select private.make_owner('owner@example.com');
-insert into public.admin_users (user_id, email, role)
-values ('00000000-0000-0000-0000-000000000002', 'operator@example.com', 'operator');
+insert into public.admin_users (user_id, email, job_role_id)
+values ('00000000-0000-0000-0000-000000000002', 'operator@example.com',
+  (select id from job_roles where name_en = 'Operator'));
 
 create function pg_temp.act_as(n integer) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -41,7 +42,7 @@ select throws_ok($$ select save_settings('home_cleaning',
 select throws_ok($$ select set_service_status('home_cleaning', 'ottawa', 'active') $$, '42501',
   'not_allowed', 'an operator cannot open a service');
 reset role;
-update public.admin_users set can_edit_prices = true where role = 'operator';
+update public.job_roles set rights = rights || '{"prices": "change"}' where name_en = 'Operator';
 select pg_temp.act_as(2);
 select lives_ok($$ select save_settings('home_cleaning',
   '[{"key":"base_2","city_id":"ottawa","old":18500,"value":18600}]') $$,

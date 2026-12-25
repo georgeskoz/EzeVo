@@ -3,6 +3,7 @@ import {
   type AdminUser,
   type PaymentMode,
   formatMoney,
+  can,
 } from '@marketplace/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -20,7 +21,7 @@ const STATUS: Record<AdminPayment['status'], Words> = {
 }
 const money = (cents: number) => formatMoney(cents, lang, true)
 
-function Mode({ mode, owner }: { mode: PaymentMode; owner: boolean }) {
+function Mode({ mode, canSwitch }: { mode: PaymentMode; canSwitch: boolean }) {
   const queryClient = useQueryClient()
   const change = useMutation({
     mutationFn: api.setPaymentMode,
@@ -43,7 +44,7 @@ function Mode({ mode, owner }: { mode: PaymentMode; owner: boolean }) {
             )}{' '}
         {t('Real payments cannot be switched on until the payment setup has been approved.', 'Les vrais paiements ne peuvent pas être activés avant l’approbation du système de paiement.')}
       </p>
-      {owner && (
+      {canSwitch && (
         <button
           type="button"
           className="button-plain"
@@ -129,7 +130,7 @@ function Refund({ payment, onDone }: { payment: AdminPayment; onDone: () => void
 }
 
 export function Payments({ mode, admin }: { mode: PaymentMode; admin: AdminUser }) {
-  const owner = admin.role === 'owner'
+  const canRefund = can(admin, 'payments', 'change')
   const [refunding, setRefunding] = useState<string | null>(null)
   const payments = useQuery({
     queryKey: ['payments'],
@@ -145,7 +146,7 @@ export function Payments({ mode, admin }: { mode: PaymentMode; admin: AdminUser 
           {t('The price is held when free cancellation ends, and taken when the job is finished.', 'Le prix est retenu à la fin de l’annulation gratuite, puis prélevé quand le ménage est terminé.')}
         </p>
       </header>
-      <Mode mode={mode} owner={owner} />
+      <Mode mode={mode} canSwitch={admin.superadmin} />
       {payments.error && <p role="alert">{errorText(payments.error)}</p>}
       {opened && <Refund key={opened.id} payment={opened} onDone={() => setRefunding(null)} />}
       {payments.data?.length === 0 && <p className="text-muted">{t('There are no payments yet.', 'Il n’y a pas encore de paiement.')}</p>}
@@ -159,7 +160,7 @@ export function Payments({ mode, admin }: { mode: PaymentMode; admin: AdminUser 
                 <th scope="col">{t('Amount', 'Montant')}</th>
                 <th scope="col">{t('We keep, with taxes', 'Notre part, avec taxes')}</th>
                 <th scope="col">{t('Status', 'Statut')}</th>
-                {owner && <th scope="col">{t('Refund', 'Remboursement')}</th>}
+                {canRefund && <th scope="col">{t('Refund', 'Remboursement')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -202,7 +203,7 @@ export function Payments({ mode, admin }: { mode: PaymentMode; admin: AdminUser 
                       <span className="block text-sm text-muted">{p.last_error}</span>
                     )}
                   </td>
-                  {owner && (
+                  {canRefund && (
                     <td>
                       {p.captured_cents > p.refunded_cents + p.refund_pending_cents && (
                         <button

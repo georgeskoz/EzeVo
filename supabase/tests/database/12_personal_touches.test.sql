@@ -110,5 +110,12 @@ select leave_review((select id from b where name = 'other'), 2, 'Not good', '{fr
 select is(get_reviews((select id from b where name = 'other')) -> 'mine' -> 'compliments', '[]',
   'none with a poor rating');
 
+-- The admin site reads reviews through the team roles
+reset role;
+insert into public.admin_users (user_id, email, job_role_id)
+  select pg_temp.id(9), 'person9@example.com', id from public.job_roles where name_en = 'Administrator';
+select pg_temp.act_as(9);
+select ok(get_all_reviews() @> '[{"compliments": ["on_time", "thorough"]}]', 'the admin site gets them too');
+
 select * from finish();
 rollback;

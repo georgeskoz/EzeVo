@@ -477,14 +477,60 @@ export interface Job
   price_request: Omit<PriceRequest, 'id'> | null
 }
 
+/** The parts of the admin site that a job role opens. */
+export const ADMIN_PARTS = [
+  'prices',
+  'services',
+  'bookings',
+  'cleaners',
+  'reviews',
+  'payments',
+  'accounting',
+  'promotions',
+] as const
+export type AdminPart = (typeof ADMIN_PARTS)[number]
+export type AdminLevel = 'see' | 'change'
+
+export interface JobRole {
+  id: string
+  name_en: string
+  name_fr: string
+  /** A part that is not named stays closed. */
+  rights: Partial<Record<AdminPart, AdminLevel>>
+}
+
 export interface AdminUser {
-  user_id: string
+  /** Null until they first open the admin site. */
+  user_id: string | null
   email: string
-  role: 'owner' | 'operator'
-  can_edit_prices: boolean
-  can_review_cleaners: boolean
-  /** May see and change the accounting. Owners always may. */
-  can_keep_books: boolean
+  name: string
+  /** Their title, in the owner's words. It gives no rights. */
+  position: string
+  /** May do everything, and is the only one who manages the team. */
+  superadmin: boolean
+  /** Nobody can change or remove it from the site. */
+  main_account: boolean
+  /** Null for a superadmin only. */
+  job_role: JobRole | null
+}
+
+export interface AdminInput {
+  email: string
+  name: string
+  position: string
+  superadmin: boolean
+  job_role_id: string | null
+}
+
+export interface Team {
+  people: AdminUser[]
+  job_roles: JobRole[]
+}
+
+/** The database checks the same, in private.can(). */
+export function can(admin: AdminUser, part: AdminPart, level: AdminLevel): boolean {
+  const right = admin.job_role?.rights[part]
+  return admin.superadmin || right === 'change' || (level === 'see' && right === 'see')
 }
 
 export interface SettingChange {

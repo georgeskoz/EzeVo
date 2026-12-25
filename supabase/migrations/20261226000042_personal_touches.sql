@@ -229,3 +229,19 @@ grant execute on function public.set_focus(uuid, text[]), public.report_late(uui
   public.leave_review(uuid, integer, text, text[]) to authenticated;
 revoke execute on function private.remember_focus(), private.forget_late(),
   private.compliments_of(uuid) from public, anon, authenticated;
+
+-- As in the team roles, with the compliments.
+create or replace function public.get_all_reviews() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.can('reviews', 'see') then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  return (
+    select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc), '[]') from (
+      select r.booking_id, r.author, r.cleaner_id, r.rating, r.comment, r.compliments, r.created_at,
+        r.hidden_reason, b.reference
+      from public.reviews r join public.bookings b on b.id = r.booking_id
+      order by r.created_at desc limit 200) x);
+end;
+$$;

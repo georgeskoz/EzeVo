@@ -32,7 +32,8 @@ $$;
 insert into auth.users (id, email)
 select pg_temp.id(n), 'person' || n || '@example.com' from generate_series(1, 8) n;
 select private.make_owner('person1@example.com');
-insert into admin_users (user_id, email, role) values (pg_temp.id(2), 'person2@example.com', 'operator');
+insert into admin_users (user_id, email, job_role_id)
+values (pg_temp.id(2), 'person2@example.com', (select id from job_roles where name_en = 'Operator'));
 
 -- The platform's share
 select is(array_agg(distinct value), '{2500}', 'the platform keeps 25% in every city')

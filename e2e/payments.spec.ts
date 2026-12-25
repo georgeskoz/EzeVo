@@ -143,11 +143,15 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await admin.getByRole('button', { name: 'Team' }).click()
   await admin.getByRole('button', { name: 'Add someone' }).click()
   await admin.getByLabel(/Their email/).fill(cleanerEmail)
-  await admin.getByLabel('May change prices and fees').check()
+  await admin.getByLabel('Their name').fill('Sam Example')
+  await admin.getByLabel('Position').fill('Manager, Toronto')
+  await admin.getByLabel('Job role').selectOption('Customer support')
   await admin.getByRole('button', { name: 'Save' }).click()
   const row = admin.getByRole('row', { name: new RegExp(cleanerEmail) })
-  await expect(row).toContainText('change prices')
-  await row.getByRole('button', { name: /Remove/ }).click()
+  await expect(row).toContainText('Manager, Toronto')
+  await expect(row).toContainText('Customer support')
+  await row.getByRole('button', { name: /^Remove/ }).click()
+  await row.getByRole('button', { name: /^Yes, remove/ }).click()
   await expect(row).toHaveCount(0)
 
   // What Stripe was asked for: every payment on the cleaner's own account
