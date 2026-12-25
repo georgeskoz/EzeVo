@@ -56,8 +56,9 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
    `EMAIL_FROM` and `EMAIL_REPLY_TO`, and run Deploy again. Until then nobody can sign in, because
    Supabase's own test emails reach only its project team, with a link instead of a code.
 3. **Owner.** Add `OWNER_EMAIL`, sign in to the admin website once (step 4), and run Deploy again.
-4. **Admin website.** In Render, make a Blueprint from this repository: `render.yaml` has the rest.
-   Then point `admin.ezevo.ca` to it in Cloudflare.
+4. **Admin website.** In Vercel, import this repository, keep the root directory at `./`, and add
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`: `vercel.json` has the rest. Then add
+   `admin.ezevo.ca` under the project's Domains and point it there in Cloudflare.
 5. **Apps.** An Expo project for each app, with `CUSTOMER_EAS_PROJECT_ID`, `CLEANER_EAS_PROJECT_ID`,
    the `EXPO_PUBLIC_` values and `GOOGLE_MAPS_ANDROID_KEY` in its environments. Set the bundle
    identifiers in `app.config.ts`. Build with `eas build` in the app's folder.
