@@ -14,7 +14,11 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'ca.ezevo.pro',
     config: { usesNonExemptEncryption: false },
+    // Buttons that belong to the phone, such as in the photo picker, follow its language too.
+    infoPlist: { CFBundleAllowMixedLocalizations: true },
   },
+  // What the phone itself asks, in French. The English words are in the plugins below.
+  locales: { en: './locales/en.json', fr: './locales/fr.json' },
   android: { package: 'ca.ezevo.pro' },
   web: { bundler: 'metro', favicon: './assets/favicon.png' },
   // The path this app has on the website, when it is not at the top of it.
@@ -24,7 +28,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-font',
     'expo-localization',
-    ['expo-secure-store', { faceIDPermission: false }],
+    'expo-secure-store',
     'expo-notifications',
     [
       'expo-location',
@@ -35,7 +39,10 @@ const config: ExpoConfig = {
     ],
     [
       'expo-image-picker',
-      { photosPermission: 'Add your documents and photos of finished work.', microphonePermission: false },
+      {
+        photosPermission: 'Add your documents and photos of finished work.',
+        cameraPermission: 'Take photos of your documents and finished work.',
+      },
     ],
   ],
 }

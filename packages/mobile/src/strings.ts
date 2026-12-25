@@ -92,6 +92,7 @@ const en = {
 
   testPayments: 'Test payments. No real card is charged.',
 
+  notificationsAbout: 'Bookings',
   messages: 'Messages',
   messagesWaiting: (n: number) => `Messages (${n} new)`,
   noMessages: 'Write here instead of sharing your phone number.',
@@ -168,7 +169,7 @@ const fr: SharedStrings = {
   continueWith: { apple: 'Continuer avec Apple', google: 'Continuer avec Google' },
   orWithEmail: 'Ou utilisez votre courriel.',
   deleteAccount: 'Supprimer mon compte',
-  deleteAccountTitle: 'Supprimer votre compte ?',
+  deleteAccountTitle: 'Supprimer votre compte?',
   deleteAccountText:
     'Cette action est définitive. Vos renseignements, photos, messages et carte enregistrée sont supprimés, et vous êtes déconnecté partout.',
   keptForCustomers:
@@ -232,6 +233,7 @@ const fr: SharedStrings = {
 
   testPayments: 'Paiements d’essai. Aucune vraie carte n’est débitée.',
 
+  notificationsAbout: 'Réservations',
   messages: 'Messages',
   messagesWaiting: (n) => `Messages (${n} ${n === 1 ? 'nouveau' : 'nouveaux'})`,
   noMessages: 'Écrivez ici plutôt que de donner votre numéro.',

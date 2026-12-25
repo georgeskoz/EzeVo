@@ -275,6 +275,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       setUser(null)
     },
 
+    setLanguage: async () => {},
     savePushToken: async () => {},
     removePushToken: async () => {},
 

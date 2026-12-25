@@ -453,7 +453,7 @@ const fr: Strings = {
   sharePositionHelp:
     'Seule la personne qui vous attend la voit. Elle fonctionne quand l’application est ouverte et s’efface à votre arrivée.',
   positionRefused: 'Autorisez d’abord la position pour cette application dans les réglages du téléphone.',
-  rateCustomer: 'Comment était cette visite ?',
+  rateCustomer: 'Comment était cette visite?',
   customerReview: 'L’avis reçu',
   emergency: 'Appeler le 911',
   earnings: 'Revenus et avis',

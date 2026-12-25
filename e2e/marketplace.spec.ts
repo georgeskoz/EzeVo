@@ -134,8 +134,17 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
     })
   ).newPage()
   await cleaner.goto(CLEANER)
-  await signIn(cleaner, unique('cleaner'), 'Confirm')
+  const address = unique('cleaner')
+  await signIn(cleaner, address, 'Confirm')
   await expect(cleaner.getByText('0 of 6 steps done')).toBeVisible()
+
+  // Emails follow the language chosen in the app
+  const language = () => sql(`select language from cleaners where email = '${address}'`)
+  await cleaner.getByRole('button', { name: 'Français' }).click()
+  await expect(cleaner.getByText('0 étapes sur 6 terminées')).toBeVisible()
+  await expect.poll(language).toBe('fr')
+  await cleaner.getByRole('button', { name: 'English' }).click()
+  await expect.poll(language).toBe('en')
   await cleaner.getByRole('button', { name: /About you/ }).click()
   await cleaner.getByLabel('Name customers see').fill('Ana')
   await cleaner.getByLabel('Legal name').fill('Ana Example')

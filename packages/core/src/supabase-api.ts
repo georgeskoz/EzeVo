@@ -126,6 +126,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       await client.auth.signOut({ scope: 'local' }).catch(() => {})
     },
 
+    setLanguage: (language) => call('set_language', { p_language: language }),
     savePushToken: (token, app) => call('save_push_token', { p_token: token, p_app: app }),
     removePushToken: (token) => call('remove_push_token', { p_token: token }),
 

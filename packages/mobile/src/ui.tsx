@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { api } from './connect'
 import { useLanguage, useSharedStrings } from './language'
 import { isWeb } from './website'
 
@@ -307,7 +308,12 @@ export function LanguageSwitch() {
     <Pressable
       role="button"
       aria-label={other}
-      onPress={() => setLang(lang === 'fr' ? 'en' : 'fr')}
+      onPress={() => {
+        const next = lang === 'fr' ? 'en' : 'fr'
+        setLang(next)
+        // Emails follow. It is refused when nobody is signed in, and signing in sends it again.
+        api.setLanguage(next).catch(() => {})
+      }}
       className={`min-h-[44px] justify-center rounded-lg px-2 ${FOCUS}`}
     >
       <Text className="font-semibold text-base text-brand">{other}</Text>

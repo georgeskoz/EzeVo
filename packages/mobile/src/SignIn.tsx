@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { api, isDemo } from './connect'
 import { errorText } from './data'
-import { useSharedStrings } from './language'
+import { useLanguage, useSharedStrings } from './language'
 import { ProviderSignIn } from './ProviderSignIn'
 import { Body, Button, Card, ErrorText, Field, Heading } from './ui'
 
@@ -16,7 +16,12 @@ export function SignIn() {
   const address = email.trim().toLowerCase()
 
   const send = useMutation({ mutationFn: () => api.sendCode(address) })
-  const verify = useMutation({ mutationFn: () => api.verifyCode(address, code.trim()) })
+  const verify = useMutation({
+    mutationFn: async () => {
+      await api.verifyCode(address, code.trim())
+      await api.setLanguage(useLanguage.getState().lang).catch(() => {})
+    },
+  })
 
   function submitEmail() {
     const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)

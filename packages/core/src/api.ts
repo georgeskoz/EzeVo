@@ -112,6 +112,8 @@ export interface Api {
   /** Deletes the account for good. Refused while a visit, payment or problem is still open. */
   deleteAccount(): Promise<void>
   /** The phone this person wants notifications on. */
+  /** The language of emails and notifications, for someone signed in. */
+  setLanguage(language: Lang): Promise<void>
   savePushToken(token: string, app: 'customer' | 'cleaner'): Promise<void>
   removePushToken(token: string): Promise<void>
 

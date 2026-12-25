@@ -14,7 +14,11 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'ca.ezevo.app',
     config: { usesNonExemptEncryption: false },
+    // Buttons that belong to the phone, such as in the photo picker, follow its language too.
+    infoPlist: { CFBundleAllowMixedLocalizations: true },
   },
+  // What the phone itself asks, in French. The English words are in the plugins below.
+  locales: { en: './locales/en.json', fr: './locales/fr.json' },
   android: { package: 'ca.ezevo.app' },
   web: { bundler: 'metro', favicon: './assets/favicon.png' },
   // The path this app has on the website, when it is not at the top of it.
@@ -24,13 +28,16 @@ const config: ExpoConfig = {
   plugins: [
     'expo-font',
     'expo-localization',
-    ['expo-secure-store', { faceIDPermission: false }],
+    'expo-secure-store',
     'expo-notifications',
     // Google Maps on Android needs a key. iPhones use Apple Maps, which needs none.
     ['react-native-maps', { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_KEY }],
     [
       'expo-image-picker',
-      { photosPermission: 'Add photos of the home so the cleaner knows what to expect.', microphonePermission: false },
+      {
+        photosPermission: 'Add photos of the home so the cleaner knows what to expect.',
+        cameraPermission: 'Take photos of the home so the cleaner knows what to expect.',
+      },
     ],
   ],
 }

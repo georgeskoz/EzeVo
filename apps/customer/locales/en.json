@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Add photos of the home so the cleaner knows what to expect.",
+    "NSCameraUsageDescription": "Take photos of the home so the cleaner knows what to expect."
+  }
+}

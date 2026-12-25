@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Add your documents and photos of finished work.",
+    "NSCameraUsageDescription": "Take photos of your documents and finished work.",
+    "NSLocationWhenInUseUsageDescription": "Shown to the customer while you are on the way, only when you turn it on."
+  }
+}

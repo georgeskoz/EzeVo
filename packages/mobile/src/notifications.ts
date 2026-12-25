@@ -3,6 +3,8 @@ import * as Notifications from 'expo-notifications'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { api, isDemo } from './connect'
+import { useLanguage } from './language'
+import { shared } from './strings'
 
 const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId
 const available = !isDemo && !!projectId
@@ -23,7 +25,7 @@ async function register(app: 'customer' | 'cleaner') {
   if (Platform.OS === 'android') {
     // Android asks for permission only once a channel exists.
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Bookings',
+      name: shared[useLanguage.getState().lang].notificationsAbout,
       importance: Notifications.AndroidImportance.HIGH,
     })
   }

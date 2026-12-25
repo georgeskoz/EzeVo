@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Ajoutez des photos du logement pour bien préparer le ménage.",
+    "NSCameraUsageDescription": "Prenez des photos du logement pour bien préparer le ménage."
+  }
+}
