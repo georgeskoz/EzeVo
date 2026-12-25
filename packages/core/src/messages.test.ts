@@ -107,3 +107,10 @@ test('a moved visit is told to both sides, in both languages', () => {
     expect(toText(job)).toContain(language === 'en' ? 'January 10' : '10 janvier')
   }
 })
+
+test('a late cleaner is announced with the minutes, in both languages', () => {
+  const late = (language: 'en' | 'fr') =>
+    toText(write(message({ kind: 'running_late', language, data: { minutes: 20 } })))
+  expect(late('en')).toContain('About 20 minutes later than planned.')
+  expect(late('fr')).toContain('Environ 20 minutes de plus que prévu.')
+})

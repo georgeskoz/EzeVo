@@ -10,6 +10,7 @@ import type {
   Catalogue,
   Chat,
   Cleaner,
+  Compliment,
   CleanerAvailability,
   CleanerDetails,
   CleanerSummary,
@@ -161,6 +162,8 @@ export interface Api {
   chooseAnotherTime(bookingId: string, date: string, window: number): Promise<void>
   /** Same price. Only while cancelling is free; whoever had accepted is asked again, first. */
   moveBooking(bookingId: string, date: string, window: number): Promise<void>
+  /** Up to three tasks, until the clean starts. */
+  setFocus(bookingId: string, tasks: Task[]): Promise<void>
   /** The latest first. */
   getMyCleaners(): Promise<PastCleaner[]>
   confirmJob(bookingId: string): Promise<void>
@@ -194,7 +197,12 @@ export interface Api {
 
   // Both sides of a booking
   getReviews(bookingId: string): Promise<BookingReviews>
-  leaveReview(bookingId: string, rating: number, comment: string): Promise<void>
+  leaveReview(
+    bookingId: string,
+    rating: number,
+    comment: string,
+    compliments: Compliment[],
+  ): Promise<void>
   /** Also marks the other side's messages as read. */
   getChat(bookingId: string): Promise<Chat>
   sendChatMessage(bookingId: string, message: { id: string; body: string }): Promise<void>
@@ -223,6 +231,8 @@ export interface Api {
   getDaysOff(): Promise<string[]>
   setDayOff(day: string, off: boolean): Promise<void>
   getMyMilestones(): Promise<Milestones>
+  /** Tells the customer, once for each new number of minutes. */
+  reportLate(jobId: string, minutes: number): Promise<void>
   getMyRating(): Promise<Rating & { comments: Review[] }>
   sharePosition(bookingId: string, latitude: number, longitude: number): Promise<void>
   stopSharingPosition(bookingId: string): Promise<void>

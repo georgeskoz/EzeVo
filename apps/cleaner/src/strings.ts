@@ -258,6 +258,10 @@ const en = {
   goalReached: (goal: string) => `You reached your goal of ${goal}. Well done!`,
   goalLine: (goal: string) => `The line is your goal, ${goal}.`,
 
+  late: 'I am running late',
+  lateText: 'How late? The customer is told right away, in their language.',
+  lateBy: (minutes: number) => `${minutes} minutes`,
+  lateTold: (minutes: number) => `The customer knows you are about ${minutes} minutes late.`,
   milestones: 'Your milestones',
   jobsDone: (n: number) => (n === 1 ? '1 job done' : `${n} jobs done`),
   nextMilestone: (left: number, goal: number) =>
@@ -550,6 +554,10 @@ const fr: Strings = {
   goalReached: (goal) => `Vous avez atteint votre objectif de ${goal}. Bravo!`,
   goalLine: (goal) => `La ligne montre votre objectif, ${goal}.`,
 
+  late: 'J’ai du retard',
+  lateText: 'De combien? Un message part tout de suite, dans la langue de la personne.',
+  lateBy: (minutes) => `${minutes} minutes`,
+  lateTold: (minutes) => `Retard d’environ ${minutes} minutes annoncé.`,
   milestones: 'Votre parcours',
   jobsDone: (n) => (n === 1 ? '1 ménage terminé' : `${n} ménages terminés`),
   nextMilestone: (left, goal) =>

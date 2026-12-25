@@ -25,6 +25,7 @@ import {
   StoredPhoto,
   api,
   errorText,
+  isDemo,
   queryClient,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
@@ -32,6 +33,7 @@ import { type ReactNode, useState } from 'react'
 import { Linking, View } from 'react-native'
 import { mapOf, refreshWork, useArea, useJobPayments, useJobsQuery, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
+import { RunningLate } from '../ui/RunningLate'
 import { SharePosition } from '../ui/SharePosition'
 import { WorkDetails } from '../ui/WorkDetails'
 
@@ -214,7 +216,7 @@ function Tasks({ job }: { job: Job }) {
       {job.tasks.map((task) => (
         <Check
           key={task}
-          label={t.tasks[task]}
+          label={job.focus.includes(task) ? `★ ${t.tasks[task]}` : t.tasks[task]}
           checked={job.tasks_done.includes(task)}
           onChange={(done) => tick.mutate({ task, done })}
         />
@@ -270,6 +272,7 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
 
   const payment = payments?.[id]
   const dueSoon = job.visit_date <= today()
+  const canBeLate = status === 'on_the_way' || (status === 'accepted' && (dueSoon || isDemo))
   return (
     <Screen
       title={t.job}
@@ -321,11 +324,20 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
           )}
         </>
       )}
+      {canBeLate && <RunningLate job={job} />}
       {status === 'on_the_way' && <SharePosition bookingId={id} />}
       {status === 'finished' && (
         <Reviews bookingId={id} ask={t.rateCustomer} theirs={t.customerReview} />
       )}
       <ChatButton bookingId={id} onPress={() => navigation.navigate('Chat', { id })} />
+      {live && job.focus.length > 0 && (
+        <Card>
+          <Heading>{t.mattersMost}</Heading>
+          {job.focus.map((task) => (
+            <Body key={task}>★ {t.tasks[task]}</Body>
+          ))}
+        </Card>
+      )}
       {live && <Access job={job} />}
       <WorkDetails work={job} />
       {status === 'accepted' && <Calendar job={job} />}

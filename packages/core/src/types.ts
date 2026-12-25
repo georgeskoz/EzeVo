@@ -195,6 +195,10 @@ export interface Booking
   preferred_until: string | null
   tasks: Task[]
   tasks_done: Task[]
+  /** Up to three tasks that matter most to the customer. */
+  focus: Task[]
+  /** What the cleaner last announced for this visit. */
+  late_minutes: number | null
   finished_at: string | null
   confirmed_at: string | null
   finish_photos: FinishPhotos
@@ -272,6 +276,7 @@ export interface MyCleaner {
   photo_path: string | null
   checks: DocumentKind[]
   rating: Rating
+  compliments: ComplimentCount[]
 }
 
 /** Someone who has finished a visit for this customer, and still works with us. */
@@ -288,6 +293,7 @@ export interface Milestones {
   jobs: number
   returning_customers: number
   five_stars: number
+  compliments: ComplimentCount[]
 }
 
 /** `average` is null while there are no reviews to show. */
@@ -296,9 +302,21 @@ export interface Rating {
   count: number
 }
 
+export type Compliment = (typeof COMPLIMENTS)[number]
+export const COMPLIMENTS = ['on_time', 'thorough', 'friendly', 'careful', 'communicates'] as const
+
+export interface ComplimentCount {
+  kind: Compliment
+  count: number
+}
+
+export const LATE_MINUTES = [10, 20, 30, 45]
+
 export interface Review {
   rating: number
   comment: string | null
+  /** Only from a customer to a cleaner. */
+  compliments: Compliment[]
 }
 
 export interface BookingReviews {
@@ -445,6 +463,8 @@ export interface Job
       | 'photo_paths'
       | 'tasks'
       | 'tasks_done'
+      | 'focus'
+      | 'late_minutes'
       | 'finish_photos'
       | 'late_cancel_cleaner_share_cents'
       | 'cancellation_fee_cents'

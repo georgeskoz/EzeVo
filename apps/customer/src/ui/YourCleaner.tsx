@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   ChatButton,
+  ComplimentCounts,
   Heading,
   RatingLine,
   StoredPhoto,
@@ -42,6 +43,7 @@ export function YourCleaner({ booking, onChat }: { booking: Booking; onChat: () 
             <Body muted>{t.speaks(cleaner.languages.map((l) => t.languages[l]).join(', '))}</Body>
           </View>
         </View>
+        <ComplimentCounts counts={cleaner.compliments} />
         <View>
           <Body>{t.checked}</Body>
           {cleaner.checks.map((kind) => (

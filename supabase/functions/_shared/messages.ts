@@ -24,6 +24,7 @@ export interface Message {
     refund_cents?: number
     tip_cents?: number
     same_cleaner_first?: boolean
+    minutes?: number
   }
   booking: MessageBooking | null
 }
@@ -261,6 +262,11 @@ export function write(message: Message): Written {
       return quick(
         say(`${name} is on the way`, `${name} est en route`),
         say('Open the app to follow the visit.', 'Ouvrez l’application pour suivre la visite.'),
+      )
+    case 'customer:running_late':
+      return quick(
+        say(`${name} is running late`, `${name} aura du retard`),
+        say(`About ${data.minutes} minutes later than planned.`, `Environ ${data.minutes} minutes de plus que prévu.`),
       )
     case 'customer:arrived':
       return quick(

@@ -1,10 +1,11 @@
-import type { Rating, Review } from '@marketplace/core'
+import { type Compliment, COMPLIMENTS, type Rating, type Review } from '@marketplace/core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { api } from './connect'
 import { errorText } from './data'
 import { useLanguage, useSharedStrings } from './language'
+import { Compliments, Tags } from './Tags'
 import { Body, Button, Card, ErrorText, Field, Heading } from './ui'
 
 /** "★ 4.8, 12 reviews" */
@@ -23,21 +24,29 @@ export function RatingLine({ rating }: { rating: Rating }) {
 export function ReviewText({ review }: { review: Review }) {
   const t = useSharedStrings()
   return (
-    <View>
+    <View className="gap-1">
       <Text aria-label={t.stars(review.rating)} className="text-lg text-ink">
         {'★'.repeat(review.rating)}
         {'☆'.repeat(5 - review.rating)}
       </Text>
+      <Compliments kinds={review.compliments} />
       {review.comment && <Body>“{review.comment}”</Body>}
     </View>
   )
 }
 
 /** Both sides' reviews of a finished visit, and the form for the one still to write. */
-export function Reviews(props: { bookingId: string; ask: string; theirs: string }) {
+export function Reviews(props: {
+  bookingId: string
+  ask: string
+  theirs: string
+  /** Offer ready-made compliments with a good rating? */
+  praise?: boolean
+}) {
   const t = useSharedStrings()
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
+  const [compliments, setCompliments] = useState<Compliment[]>([])
   const [tried, setTried] = useState(false)
   const reviews = useQuery({
     queryKey: ['reviews', props.bookingId],
@@ -45,7 +54,7 @@ export function Reviews(props: { bookingId: string; ask: string; theirs: string 
     refetchOnMount: 'always',
   })
   const send = useMutation({
-    mutationFn: () => api.leaveReview(props.bookingId, rating, comment),
+    mutationFn: () => api.leaveReview(props.bookingId, rating, comment, rating >= 4 ? compliments : []),
     onSettled: () => reviews.refetch(),
   })
   if (!reviews.data) return null
@@ -84,6 +93,17 @@ export function Reviews(props: { bookingId: string; ask: string; theirs: string 
               </Pressable>
             ))}
           </View>
+          {props.praise && rating >= 4 && (
+            <View className="gap-2">
+              <Body>{t.compliments}</Body>
+              <Tags
+                label={t.compliments}
+                options={COMPLIMENTS.map((value) => ({ value, label: t.complimentNames[value] }))}
+                chosen={compliments}
+                onChange={setCompliments}
+              />
+            </View>
+          )}
           <Field
             label={t.comment}
             value={comment}

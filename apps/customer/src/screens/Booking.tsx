@@ -35,6 +35,8 @@ import { useStrings } from '../store'
 import { AnotherTime } from '../ui/AnotherTime'
 import { BookingDetails } from '../ui/BookingDetails'
 import { Finish } from '../ui/Finish'
+import { BeforeVisit } from '../ui/BeforeVisit'
+import { Focus } from '../ui/Focus'
 import { MoveVisit } from '../ui/MoveVisit'
 import { NewPrice } from '../ui/NewPrice'
 import { PaymentState } from '../ui/PaymentState'
@@ -147,6 +149,9 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
         {status === 'requested' && (
           <Body>{askingSame ? t.askingSame(askingSame) : t.requestedText}</Body>
         )}
+        {(status === 'accepted' || status === 'on_the_way') && !!booking.late_minutes && (
+          <Body>{t.runningLate(booking.late_minutes)}</Body>
+        )}
         {status === 'no_match' && <Body>{t.noMatchText}</Body>}
         {status === 'in_progress' && (
           <Body>{t.progress(booking.tasks_done.length, booking.tasks.length)}</Body>
@@ -166,7 +171,7 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
       {status === 'arrived' && <NewPrice booking={booking} />}
       {status === 'finished' && <Finish booking={booking} />}
       {status === 'finished' && (
-        <Reviews bookingId={booking.id} ask={t.rateCleaner} theirs={t.cleanerReview} />
+        <Reviews praise bookingId={booking.id} ask={t.rateCleaner} theirs={t.cleanerReview} />
       )}
       {status === 'finished' && booking.payment_required && <Tip booking={booking} />}
       {booking.cleaner_id && status !== 'cancelled' && (
@@ -178,6 +183,8 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
       {(status === 'finished' || status === 'cancelled') && (
         <BookAgain booking={booking} onStart={() => navigation.navigate('Time')} />
       )}
+      <Focus booking={booking} />
+      {status === 'accepted' && <BeforeVisit booking={booking} />}
       <BookingDetails booking={booking} quote={booking.quote} />
       {status === 'accepted' && <Calendar booking={booking} />}
       <MoveVisit booking={booking} />

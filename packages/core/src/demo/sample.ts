@@ -104,6 +104,8 @@ export function sampleVisits(
       offers_until: at(addDays(date, -11), 12),
       tasks: tasksFor(kind),
       tasks_done: done ? tasksFor(kind) : [],
+      focus: v.customer === SAMPLE_CUSTOMER.id ? ['kitchen', 'bathroom'] : [],
+      late_minutes: null,
       arrived_at: done ? at(date, v.window) : null,
       finished_at: done ? at(date, v.window + 3) : null,
       confirmed_at: done ? at(date, v.window + 4) : null,
@@ -125,6 +127,8 @@ export function sampleVisits(
       cleaner_id: 'demo-ana',
       rating: 5,
       comment: null,
+      compliments:
+        author === 'cleaner' ? [] : n === 3 ? ['on_time', 'thorough', 'friendly'] : ['thorough'],
       created_at: at(addDays(today(), -6), 12),
       hidden_reason: null,
     })),

@@ -1,4 +1,4 @@
-import { Body, Card, Heading, Progress, api } from '@marketplace/mobile'
+import { Body, Card, ComplimentCounts, Heading, Progress, api } from '@marketplace/mobile'
 import { useQuery } from '@tanstack/react-query'
 import { useStrings } from '../data'
 
@@ -25,6 +25,7 @@ export function MyMilestones() {
       )}
       {data.five_stars > 0 && <Body>★ {t.fiveStars(data.five_stars)}</Body>}
       {data.returning_customers > 0 && <Body>✓ {t.returning(data.returning_customers)}</Body>}
+      <ComplimentCounts counts={data.compliments} />
     </Card>
   )
 }

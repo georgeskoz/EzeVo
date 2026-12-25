@@ -1,5 +1,6 @@
 import type {
   CleanType,
+  Compliment,
   ErrorCode,
   Extra,
   Frequency,
@@ -112,6 +113,15 @@ const en = {
 
   rate: 'Your rating',
   stars: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
+  compliments: 'What went well?',
+  complimentNames: {
+    on_time: 'On time',
+    thorough: 'Thorough work',
+    friendly: 'Friendly',
+    careful: 'Careful with the home',
+    communicates: 'Good communication',
+  } as Record<Compliment, string>,
+  mattersMost: 'What matters most',
   comment: 'Comment, if you like',
   sendReview: 'Send my review',
   chooseRating: 'Choose a rating.',
@@ -270,6 +280,15 @@ const fr: SharedStrings = {
 
   rate: 'Votre note',
   stars: (n) => (n === 1 ? '1 étoile' : `${n} étoiles`),
+  compliments: 'Qu’est-ce qui s’est bien passé?',
+  complimentNames: {
+    on_time: 'Ponctualité',
+    thorough: 'Travail soigné',
+    friendly: 'Gentillesse',
+    careful: 'Respect du logement',
+    communicates: 'Bonne communication',
+  },
+  mattersMost: 'Le plus important',
   comment: 'Commentaire, si vous voulez',
   sendReview: 'Envoyer mon avis',
   chooseRating: 'Choisissez une note.',

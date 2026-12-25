@@ -86,7 +86,7 @@ update payment_mode set mode = 'off';
 
 -- Milestones
 select pg_temp.act_as(5);
-select is(get_my_milestones(), '{"jobs": 1, "five_stars": 0, "returning_customers": 0}', 'one job so far');
+select is(get_my_milestones() - 'compliments', '{"jobs": 1, "five_stars": 0, "returning_customers": 0}', 'one job so far');
 select pg_temp.act_as(3);
 select leave_review((select id from b where name = 'first'), 5, 'Great');
 select pg_temp.act_as(5);

@@ -179,9 +179,13 @@ For customers:
 - Someone who has finished a visit for this customer can be asked first. They alone get the offer for 12 hours, then everyone does. The price does not change.
 - A visit can be moved while nobody has accepted it, or as long as cancelling is free. The time is given up at once and the same cleaner is asked first.
 - During the clean, the customer sees the task list fill in.
+- Up to three tasks can be marked as what matters most, until the clean starts. The cleaner sees them with a star, and the next visit to the same home keeps them.
+- Once someone accepts, the booking lists a few things to do before the visit, chosen from the booking itself.
+- A rating of 4 or 5 can come with ready-made compliments. They follow the same rule as reviews: shown once both sides have written, or after 14 days.
 
 For cleaners:
 
+- "I am running late" works from the day of the visit. The customer gets a notification in their language, once for each new time.
 - Days off stop offers for those days. Jobs already accepted stay, and the page says so.
 - The weekly goal is kept on the phone only; we never see it. Milestones come from `get_my_milestones()`.
 

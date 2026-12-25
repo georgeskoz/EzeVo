@@ -1,8 +1,16 @@
-import type { AdminReview, AdminUser } from '@marketplace/core'
+import type { AdminReview, AdminUser, Compliment } from '@marketplace/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, errorText } from '../api'
 import { formatDay, t } from '../lang'
+
+const COMPLIMENTS: Record<Compliment, [string, string]> = {
+  on_time: ['On time', 'Ponctualité'],
+  thorough: ['Thorough work', 'Travail soigné'],
+  friendly: ['Friendly', 'Gentillesse'],
+  careful: ['Careful with the home', 'Respect du logement'],
+  communicates: ['Good communication', 'Bonne communication'],
+}
 
 function Row({ review, name, owner }: { review: AdminReview; name: string; owner: boolean }) {
   const queryClient = useQueryClient()
@@ -26,6 +34,9 @@ function Row({ review, name, owner }: { review: AdminReview; name: string; owner
       <p className="text-sm text-muted">
         {review.reference}, {formatDay(review.created_at)}
       </p>
+      {review.compliments.length > 0 && (
+        <p>{review.compliments.map((c) => t(...COMPLIMENTS[c])).join(', ')}</p>
+      )}
       {review.comment && <p className="whitespace-pre-wrap break-words">{review.comment}</p>}
       {review.hidden_reason && (
         <p className="font-semibold">{t('Hidden, and not counted. Reason: ', 'Masqué, et non compté. Raison : ')}
