@@ -63,10 +63,10 @@ test('every page has an address, and the browser can go back and reload', async 
 
   await signIn(page, unique('website'), 'Confirm')
   await page.getByRole('button', { name: 'Request this clean' }).click()
-  await expect(page.getByText('Looking for a cleaner')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
   await expect(page).toHaveURL(/\/bookings\/[0-9a-f-]{36}$/)
   await page.reload()
-  await expect(page.getByText('Looking for a cleaner')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
   await page.getByRole('link', { name: 'EzeVo' }).click()
   await expect(page).toHaveURL(`${CUSTOMER}/`)
 })

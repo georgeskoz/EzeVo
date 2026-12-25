@@ -171,6 +171,22 @@ npm run db:reset && npm run build && npm run e2e
 - Admins see a warning when an applicant's name and birth date, phone, or document file match
   another account. A person still decides.
 
+## Small things that keep people coming back
+
+For customers:
+
+- The home page shows the next visit, or offers the last one again at today's price. "Book again" copies everything but the day, the code to get in and any repeat plan.
+- Someone who has finished a visit for this customer can be asked first. They alone get the offer for 12 hours, then everyone does. The price does not change.
+- A visit can be moved while nobody has accepted it, or as long as cancelling is free. The time is given up at once and the same cleaner is asked first.
+- During the clean, the customer sees the task list fill in.
+
+For cleaners:
+
+- Days off stop offers for those days. Jobs already accepted stay, and the page says so.
+- The weekly goal is kept on the phone only; we never see it. Milestones come from `get_my_milestones()`.
+
+Both have a Help page (`HelpPage` in `packages/mobile`), ready-made messages that fill the field but are not sent until Send is pressed, and a button that adds a visit to a calendar. The answers about fees and hours read the current settings.
+
 ## How payments work
 
 - `private.plan_payments()` decides what should happen, and `run-payments` asks Stripe for it, every

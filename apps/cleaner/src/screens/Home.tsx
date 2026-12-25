@@ -206,6 +206,7 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
       )}
       <ErrorText>{problem && errorText(problem, t)}</ErrorText>
       <NextJob jobs={coming} onOpen={(id) => open('Job', id)} />
+      <WeekAhead jobs={coming} daysOff={daysOff} />
       <Columns
         main={
           <>
@@ -247,7 +248,6 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
         }
         side={
           <>
-            <WeekAhead jobs={coming} daysOff={daysOff} />
             <View className="gap-3">
               <Heading>{t.account}</Heading>
               <Row

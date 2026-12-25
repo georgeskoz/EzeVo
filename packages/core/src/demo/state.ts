@@ -15,6 +15,7 @@ import type {
 } from '../types'
 import { DOCUMENT_KINDS } from '../types'
 import catalogueJson from './catalogue.json'
+import { sampleVisits } from './sample'
 
 export const demoCatalogue = { ...catalogueJson, paymentMode: 'test' } as unknown as Catalogue
 
@@ -112,9 +113,8 @@ function sampleCleaner(id: string, name: string, legalName: string, approved: bo
 const fresh = (): DemoState =>
   structuredClone({
     catalogue: demoCatalogue,
-    bookings: [],
     history: [],
-    reviews: [],
+    ...sampleVisits(demoCatalogue, tasksFor, payFor),
     chats: [],
     positions: {},
     cards: [],
@@ -139,7 +139,7 @@ const fresh = (): DemoState =>
     ],
   })
 
-const KEY = 'marketplace-demo-v7'
+const KEY = 'marketplace-demo-v8'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

@@ -4,6 +4,7 @@ import { addDays, today } from '../dates'
 import { cityForPostalCode, isOpen, serviceStatus } from '../places'
 import { quoteClean, settingValue, withPromotion } from '../pricing'
 import type { Cleaner, HistoryEntry, Job, Rating } from '../types'
+import { SAMPLE_CUSTOMER } from './sample'
 import {
   type DemoBooking,
   type DemoState,
@@ -24,7 +25,7 @@ const inHours = (hours: number) => new Date(Date.now() + hours * HOUR).toISOStri
 const offersUntil = () => inHours(2)
 
 const START_USER: Record<'customer' | 'cleaner' | 'admin', User | null> = {
-  customer: null,
+  customer: SAMPLE_CUSTOMER,
   cleaner: { id: 'demo-ana', email: 'ana@example.com' },
   admin: { id: 'demo-admin', email: 'admin@example.com' },
 }
@@ -361,13 +362,13 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     async deleteAccount() {
       const id = user?.id
       changeState((state) => {
-        const mine = state.bookings.filter((b) => role === 'customer' || b.cleaner_id === id)
+        const mine = state.bookings.filter((b) => b.customer_id === id || b.cleaner_id === id)
         if (mine.some((b) => !['finished', 'cancelled', 'no_match'].includes(b.status))) {
           throw new ApiError('account_busy')
         }
         state.cards = state.cards.filter((c) => c !== id)
         state.cleaners = state.cleaners.filter((c) => c.user_id !== id)
-        if (role === 'customer') state.bookings = []
+        state.bookings = state.bookings.filter((b) => b.customer_id !== id)
       })
       setUser(null)
     },
@@ -460,7 +461,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         for (const b of state.bookings) {
           if (b.status === 'requested' && b.offers_until <= now()) b.status = 'no_match'
         }
-        return state.bookings.map((b) => ({
+        const mine = state.bookings.filter((b) => b.customer_id === user?.id)
+        return mine.map((b) => ({
           ...b,
           payments: state.payments.filter((p) => p.booking_id === b.id),
         }))

@@ -51,7 +51,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   )
   await expect(page.getByText('Visa ending in 0002')).toBeVisible()
   await page.getByRole('button', { name: 'Request this clean' }).click()
-  await expect(page.getByText('Looking for a cleaner')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
   await comeBack(cleaner)
   await cleaner.getByRole('button', { name: /Liberty Village.*\$146\.25/ }).first().click()
   await cleaner.getByRole('button', { name: 'Accept job' }).click()

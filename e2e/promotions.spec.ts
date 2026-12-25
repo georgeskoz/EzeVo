@@ -54,7 +54,7 @@ test('a promotion is made, shared, used, sent and stopped', async ({ page, brows
   await expect(page.getByText('PO Box 1, Toronto ON M5V 1A1', { exact: false })).toBeVisible()
   await byEmail.click()
   await page.getByRole('button', { name: 'Request this clean' }).click()
-  await expect(page.getByText('Looking for a cleaner')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
   await expect(page.getByText('-$39.00')).toBeVisible()
   expect(
     sql(`select total_cents, promo_cents, pay_cents from bookings b

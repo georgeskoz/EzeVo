@@ -95,3 +95,15 @@ test('every message the database can queue has words', () => {
     }
   }
 })
+
+test('a moved visit is told to both sides, in both languages', () => {
+  const again = { data: { same_cleaner_first: true } }
+  for (const language of ['en', 'fr'] as const) {
+    const moved = write(message({ kind: 'moved', language, ...again }))
+    const asked = write(message({ kind: 'moved', language }))
+    expect(toText(moved)).toContain('HC-1')
+    expect(toText(moved)).not.toBe(toText(asked))
+    const job = write(message({ kind: 'job_moved', app: 'cleaner', language, data: { date: '2027-01-10' } }))
+    expect(toText(job)).toContain(language === 'en' ? 'January 10' : '10 janvier')
+  }
+})

@@ -58,7 +58,7 @@ test('a customer books, the owner changes the price, and the booking keeps its o
   await page.getByRole('button', { name: 'Request this clean' }).click()
   await expect(page.getByRole('alert')).toContainText('The total is now $265.55')
   await page.getByRole('button', { name: 'Request this clean' }).click()
-  await expect(page.getByText('Looking for a cleaner')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
 
   // Another change leaves the booking alone.
   await price.fill('195')
@@ -91,7 +91,7 @@ test('a move-out clean needs a photo, and uploads it', async ({ page }) => {
   await page.getByRole('button', { name: 'Review booking' }).click()
   await signIn(page, unique('mover'), 'Confirm')
   await page.getByRole('button', { name: 'Request this clean' }).click()
-  await expect(page.getByText('Looking for a cleaner')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
   expect(
     sql(`select count(*) from storage.objects o join bookings b on o.name = b.photo_paths[1]
          where b.clean_type = 'move'`),
@@ -230,7 +230,7 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await page.getByRole('button', { name: 'Review booking' }).click()
   await signIn(page, unique('booker'), 'Confirm')
   await page.getByRole('button', { name: 'Request this clean' }).click()
-  await expect(page.getByText('Looking for a cleaner')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
 
   await cleaner.reload()
   await cleaner.getByRole('button', { name: /Liberty Village.*\$146\.25/ }).first().click()
