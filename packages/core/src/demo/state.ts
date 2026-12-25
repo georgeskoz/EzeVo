@@ -1,13 +1,14 @@
 import type { Expense, TaxSettings } from '../books'
 import type {
   AdminPayment,
-  AdminUser,
+  AdminInput,
   AdminReview,
   Booking,
   Catalogue,
   Cleaner,
   CleanerDocument,
   HistoryEntry,
+  JobRole,
   OfferChoices,
   Position,
   Promotion,
@@ -51,7 +52,8 @@ export interface DemoState {
   cards: string[]
   payments: AdminPayment[]
   cleaners: Cleaner[]
-  team: AdminUser[]
+  team: AdminInput[]
+  jobRoles: JobRole[]
   blocked: Record<string, string>
   expenses: Expense[]
   taxSettings: TaxSettings
@@ -120,6 +122,20 @@ const fresh = (): DemoState =>
     cards: [],
     payments: [],
     team: [],
+    jobRoles: [
+      {
+        id: 'demo-support',
+        name_en: 'Customer support',
+        name_fr: 'Service à la clientèle',
+        rights: { prices: 'see', services: 'see', bookings: 'change', cleaners: 'see', reviews: 'change', payments: 'see' },
+      },
+      {
+        id: 'demo-accountant',
+        name_en: 'Accountant',
+        name_fr: 'Comptable',
+        rights: { payments: 'see', accounting: 'change' },
+      },
+    ],
     blocked: {},
     expenses: [],
     taxSettings: {

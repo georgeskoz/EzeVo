@@ -11,6 +11,7 @@ import {
   formatPercent,
   settingValue,
   today,
+  can,
 } from '@marketplace/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -48,7 +49,7 @@ function Problem({ error }: { error: unknown }) {
   ) : null
 }
 
-function Address({ data, owner }: { data: Data; owner: boolean }) {
+function Address({ data, canChange }: { data: Data; canChange: boolean }) {
   const refresh = useRefresh()
   const [text, setText] = useState(data.mailing_address ?? '')
   const save = useMutation({ mutationFn: api.saveMailingAddress, onSuccess: refresh })
@@ -83,7 +84,7 @@ function Address({ data, owner }: { data: Data; owner: boolean }) {
           minLength={10}
           maxLength={200}
           required
-          disabled={!owner}
+          disabled={!canChange}
           onChange={(e) => {
             save.reset()
             setText(e.target.value)
@@ -94,7 +95,7 @@ function Address({ data, owner }: { data: Data; owner: boolean }) {
         </span>
       </label>
       <Problem error={save.error} />
-      {owner && (
+      {canChange && (
         <button type="submit" className="button" disabled={save.isPending || text.trim() === data.mailing_address}>
           {save.isSuccess ? t('Saved', 'Enregistrée') : t('Save the address', 'Enregistrer l’adresse')}
         </button>
@@ -400,7 +401,7 @@ function Item(props: { promotion: Promotion; catalogue: Catalogue; data: Data; a
   const [ending, setEnding] = useState(false)
   const stop = useMutation({ mutationFn: api.stopPromotion, onSuccess: refresh })
   const status = statusOf(p)
-  const owner = admin.role === 'owner'
+  const canChange = can(admin, 'promotions', 'change')
   const names = catalogue.cities.filter((c) => p.city_ids?.includes(c.id)).map(nameOf)
   const sent = (channel: OfferChannel) => p.sends.find((s) => s.channel === channel)
   const tab = (id: 'share' | OfferChannel, label: string) => (
@@ -452,9 +453,9 @@ function Item(props: { promotion: Promotion; catalogue: Catalogue; data: Data; a
       {status !== 'ended' && (
         <div className="flex flex-wrap gap-3">
           {tab('share', t('Share on social media', 'Publier sur les réseaux sociaux'))}
-          {owner && status === 'running' && !sent('email') && tab('email', t('Send by email', 'Envoyer par courriel'))}
-          {owner && status === 'running' && !sent('sms') && data.sms_ready && tab('sms', t('Send by text message', 'Envoyer par texto'))}
-          {(owner || admin.can_edit_prices) && (
+          {canChange && status === 'running' && !sent('email') && tab('email', t('Send by email', 'Envoyer par courriel'))}
+          {canChange && status === 'running' && !sent('sms') && data.sms_ready && tab('sms', t('Send by text message', 'Envoyer par texto'))}
+          {canChange && (
             <button
               type="button"
               className="min-h-[44px] px-2 font-semibold text-danger underline"
@@ -498,7 +499,7 @@ export function Promotions({ catalogue, admin }: { catalogue: Catalogue; admin: 
       {creating ? (
         <Create catalogue={catalogue} onDone={() => setCreating(false)} />
       ) : (
-        (admin.role === 'owner' || admin.can_edit_prices) && (
+        can(admin, 'promotions', 'change') && (
           <button type="button" className="button self-start" onClick={() => setCreating(true)}>
             {t('New promotion', 'Nouvelle promotion')}
           </button>
@@ -510,7 +511,7 @@ export function Promotions({ catalogue, admin }: { catalogue: Catalogue; admin: 
       {data?.promotions.map((p) => (
         <Item key={p.id} promotion={p} catalogue={catalogue} data={data} admin={admin} />
       ))}
-      {data && <Address data={data} owner={admin.role === 'owner'} />}
+      {data && <Address data={data} canChange={can(admin, 'promotions', 'change')} />}
     </div>
   )
 }

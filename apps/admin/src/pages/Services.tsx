@@ -5,6 +5,7 @@ import {
   type ServiceStatus,
   isOpen,
   serviceStatus,
+  can,
 } from '@marketplace/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CitySites } from '../CitySites'
@@ -68,7 +69,7 @@ export function Services({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
                           `${category.name_fr} à ${city.name_fr}`,
                         )}
                         className={`input w-full min-w-[130px] ${isOpen(status) ? 'bg-brand-soft font-bold' : ''}`}
-                        disabled={admin.role !== 'owner' || change.isPending}
+                        disabled={!can(admin, 'services', 'change') || change.isPending}
                         value={status}
                         onChange={(e) =>
                           change.mutate({

@@ -350,9 +350,11 @@ function TaxForm({ settings }: { settings: TaxSettings }) {
 
 function Expenses({
   entries,
+  canChange,
   onOpen,
 }: {
   entries: BookEntry[]
+  canChange: boolean
   onOpen: (expense: Expense, correct: boolean) => void
 }) {
   const queryClient = useQueryClient()
@@ -409,31 +411,35 @@ function Expenses({
                         {t('Receipt', 'Reçu')}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className={`${LINK} text-brand`}
-                      aria-label={`${t('Correct', 'Corriger')} ${e.label}`}
-                      onClick={() => open.mutate({ id: e.id, correct: true })}
-                    >
-                      {t('Correct', 'Corriger')}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${LINK} text-brand`}
-                      aria-label={`${t('Enter again', 'Entrer de nouveau')} ${e.label}`}
-                      onClick={() => open.mutate({ id: e.id, correct: false })}
-                    >
-                      {t('Enter again', 'Entrer de nouveau')}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${LINK} text-danger`}
-                      aria-label={`${removing === e.id ? t('Yes, remove', 'Oui, retirer') : t('Remove', 'Retirer')} ${e.label}`}
-                      disabled={remove.isPending}
-                      onClick={() => (removing === e.id ? remove.mutate(e.id) : setRemoving(e.id))}
-                    >
-                      {removing === e.id ? t('Yes, remove', 'Oui, retirer') : t('Remove', 'Retirer')}
-                    </button>
+                    {canChange && (
+                      <>
+                        <button
+                          type="button"
+                          className={`${LINK} text-brand`}
+                          aria-label={`${t('Correct', 'Corriger')} ${e.label}`}
+                          onClick={() => open.mutate({ id: e.id, correct: true })}
+                        >
+                          {t('Correct', 'Corriger')}
+                        </button>
+                        <button
+                          type="button"
+                          className={`${LINK} text-brand`}
+                          aria-label={`${t('Enter again', 'Entrer de nouveau')} ${e.label}`}
+                          onClick={() => open.mutate({ id: e.id, correct: false })}
+                        >
+                          {t('Enter again', 'Entrer de nouveau')}
+                        </button>
+                        <button
+                          type="button"
+                          className={`${LINK} text-danger`}
+                          aria-label={`${removing === e.id ? t('Yes, remove', 'Oui, retirer') : t('Remove', 'Retirer')} ${e.label}`}
+                          disabled={remove.isPending}
+                          onClick={() => (removing === e.id ? remove.mutate(e.id) : setRemoving(e.id))}
+                        >
+                          {removing === e.id ? t('Yes, remove', 'Oui, retirer') : t('Remove', 'Retirer')}
+                        </button>
+                      </>
+                    )}
                   </div>
                   {receipt === e.id && e.receipt_path && (
                     <Files bucket="receipts" paths={[e.receipt_path]} label={t('Receipt', 'Reçu')} />
@@ -448,7 +454,7 @@ function Expenses({
   )
 }
 
-export function Accounting({ catalogue }: { catalogue: Catalogue }) {
+export function Accounting({ catalogue, canChange }: { catalogue: Catalogue; canChange: boolean }) {
   const [period, setPeriod] = useState<Period>('this_year')
   const [custom, setCustom] = useState(() => daysOf('this_year', today()))
   const [withTests, setWithTests] = useState(false)
@@ -673,7 +679,7 @@ export function Accounting({ catalogue }: { catalogue: Catalogue }) {
                 )}
               </p>
             )}
-            {form ? (
+            {!canChange ? null : form ? (
               <ExpenseForm
                 key={`${form.replaces}-${form.start?.id}`}
                 {...form}
@@ -701,13 +707,14 @@ export function Accounting({ catalogue }: { catalogue: Catalogue }) {
             {spent.length > 0 && (
               <Expenses
                 entries={spent}
+                canChange={canChange}
                 onOpen={(start, correct) => setForm({ start, replaces: correct ? start.id : null })}
               />
             )}
           </section>
         </>
       )}
-      {settings.data && <TaxForm settings={settings.data} />}
+      {canChange && settings.data && <TaxForm settings={settings.data} />}
     </div>
   )
 }

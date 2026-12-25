@@ -8,6 +8,7 @@ import {
   formatMoney,
   formatWindow,
   type Problem,
+  can,
 } from '@marketplace/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -75,8 +76,8 @@ function Conversation({ bookingId }: { bookingId: string }) {
   )
 }
 
-/** Only owners block. Everyone sees that a customer is blocked, and why. */
-function Block({ customerId, owner }: { customerId: string; owner: boolean }) {
+/** Everyone who sees bookings sees that a customer is blocked, and why. */
+function Block({ customerId, canBlock }: { customerId: string; canBlock: boolean }) {
   const queryClient = useQueryClient()
   const [asking, setAsking] = useState(false)
   const [reason, setReason] = useState('')
@@ -95,12 +96,12 @@ function Block({ customerId, owner }: { customerId: string; owner: boolean }) {
     <div className="flex flex-col items-start gap-1">
       {why && <span className="text-sm font-semibold text-danger">{t('Blocked: ', 'Bloqué : ')}
           {why}</span>}
-      {owner && why && (
+      {canBlock && why && (
         <button type="button" className={link} onClick={() => change.mutate(null)}>
           {t('Lift the block', 'Lever le blocage')}
         </button>
       )}
-      {owner && blocked.data && !why && !asking && (
+      {canBlock && blocked.data && !why && !asking && (
         <button type="button" className={link} onClick={() => setAsking(true)}>
           {t('Block', 'Bloquer')}
         </button>
@@ -170,7 +171,7 @@ function Report(props: { booking: Booking; problem: Problem; cleaner: string; ad
         label={t('Photo of the finished work', 'Photo du travail terminé')}
       />
       <Conversation bookingId={booking.id} />
-      {admin.role === 'owner' && (
+      {can(admin, 'bookings', 'change') && (
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
           onSubmit={(e) => {
@@ -292,7 +293,7 @@ export function Bookings({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
                   <td>
                     {b.contact_name}
                     <span className="block text-sm text-muted">{b.contact_phone}</span>
-                    <Block customerId={b.customer_id} owner={admin.role === 'owner'} />
+                    <Block customerId={b.customer_id} canBlock={can(admin, 'bookings', 'change')} />
                   </td>
                   <td>{cityName(b.city_id)}</td>
                   <td>{formatMoney(b.total_cents, lang, true)}</td>

@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test'
+import { ADMIN, emailedCode, signIn, sql, unique } from './helpers'
+
+test('the superadmin gives people job roles, before and after they sign in', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const boss = unique('boss')
+  const newcomer = unique('newcomer')
+  await page.goto(`${ADMIN}#team`)
+  await signIn(page, boss, 'Sign in')
+  await expect(page.getByText('is not an admin account')).toBeVisible()
+  sql(`select private.make_owner('${boss}')`)
+  await page.reload()
+  await expect(page.getByRole('row', { name: new RegExp(boss) })).toContainText('Main account')
+  await expect(page.getByRole('row', { name: new RegExp(boss) })).toContainText('This is you')
+
+  // A job role of their own
+  const role = `Night shift ${Date.now()}`
+  await page.getByRole('button', { name: 'New job role' }).click()
+  await page.getByLabel('Name in English').fill(role)
+  await page.getByLabel('Name in French').fill(`${role} FR`)
+  await page.getByRole('radio', { name: 'Reviews: See and change' }).check()
+  await page.getByRole('radio', { name: 'Payments: See only' }).check()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('row', { name: new RegExp(role) })).toContainText('See and change: Reviews')
+
+  // For someone who has never signed in
+  await page.getByRole('button', { name: 'Add someone' }).click()
+  await page.getByLabel('Their email').fill(newcomer)
+  await page.getByLabel('Their name').fill('Robin Example')
+  await page.getByLabel('Position').fill('Evening lead')
+  await page.getByLabel('Job role').selectOption(role)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('status')).toContainText('No email was sent')
+  const row = page.getByRole('row', { name: new RegExp(newcomer) })
+  await expect(row).toContainText('Has not signed in yet')
+
+  // On a phone, in French
+  const other = await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-CA' })).newPage()
+  await other.goto(ADMIN)
+  await other.getByRole('textbox', { name: 'Courriel' }).fill(newcomer)
+  await other.getByRole('button', { name: 'Envoyer le code' }).click()
+  await other.getByRole('textbox', { name: /6 chiffres/ }).fill(await emailedCode(newcomer))
+  await other.getByRole('button', { name: 'Se connecter', exact: true }).click()
+  const menu = other.getByRole('navigation').getByRole('button')
+  await expect(menu.filter({ hasText: /^(Avis|Paiements|Équipe)$/ })).toHaveCount(3)
+  await expect(menu.filter({ hasText: /^(Prix|Services|Réservations|Préposés|Comptabilité|Promotions)/ })).toHaveCount(0)
+  await expect(other.getByRole('heading', { level: 1 })).toHaveText('Avis')
+  await other.getByRole('button', { name: 'Équipe' }).click()
+  await expect(other.getByRole('row', { name: /Robin Example/ })).toContainText('Evening lead')
+  await expect(other.getByRole('button', { name: 'Ajouter quelqu’un' })).toHaveCount(0)
+  await expect(other.getByRole('heading', { name: 'Rôles' })).toHaveCount(0)
+  expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+
+  // Another job role, then none
+  await page.reload()
+  await expect(row).not.toContainText('Has not signed in yet')
+  await row.getByRole('button', { name: /^Change/ }).click()
+  await page.getByLabel('Job role').selectOption('Marketing')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(row).toContainText('Marketing')
+  await other.reload()
+  await expect(other.getByRole('button', { name: 'Promotions' })).toBeVisible()
+  await expect(other.getByRole('button', { name: 'Paiements' })).toHaveCount(0)
+  await row.getByRole('button', { name: /^Remove/ }).click()
+  await row.getByRole('button', { name: /^Yes, remove/ }).click()
+  await expect(row).toHaveCount(0)
+  await other.reload()
+  await expect(other.getByText('n’est pas un compte d’administration')).toBeVisible()
+  await page.getByRole('button', { name: `Remove ${role}` }).click()
+  await page.getByRole('button', { name: `Yes, remove ${role}` }).click()
+  await expect(page.getByRole('row', { name: new RegExp(role) })).toHaveCount(0)
+})

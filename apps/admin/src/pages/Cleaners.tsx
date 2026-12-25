@@ -7,6 +7,7 @@ import {
   type CleanerStatus,
   DOCUMENT_KINDS,
   type DocumentKind,
+  can,
 } from '@marketplace/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -324,7 +325,7 @@ function CleanerPage(props: { cleaner: Cleaner; catalogue: Catalogue; onBack: ()
 }
 
 export function Cleaners({ catalogue, admin }: { catalogue: Catalogue; admin: AdminUser }) {
-  const canReview = admin.role === 'owner' || admin.can_review_cleaners
+  const canReview = can(admin, 'cleaners', 'change')
   const [openId, setOpenId] = useState<string | null>(null)
   const summaries = useQuery({ queryKey: ['cleaner-summaries'], queryFn: api.getCleanerSummaries })
   const applications = useQuery({
@@ -351,8 +352,8 @@ export function Cleaners({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
         <h1 className="text-3xl font-bold">{t('Cleaners', 'Préposés')}</h1>
         <p className="mt-1 text-muted">
           {t(
-            'A person approves every cleaner. Documents are visible only to the owner and to admins the owner allows.',
-            'Chaque préposé est approuvé par une personne. Les documents sont visibles seulement pour le propriétaire et les administrateurs qu’il autorise.',
+            'A person approves every cleaner. Documents are visible only to people whose job role is to review cleaners.',
+            'Chaque préposé est approuvé par une personne. Seules les personnes dont le rôle est d’évaluer les préposés voient les documents.',
           )}
         </p>
       </header>

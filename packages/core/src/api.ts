@@ -2,7 +2,9 @@ import type { Books, Expense, TaxSettings } from './books'
 import type {
   AdminPayment,
   AdminReview,
+  AdminInput,
   AdminUser,
+  Team,
   ApplicationWarning,
   Booking,
   BookingInput,
@@ -17,6 +19,7 @@ import type {
   HistoryEntry,
   Job,
   JobPayment,
+  JobRole,
   Lang,
   Milestones,
   MyCleaner,
@@ -88,6 +91,8 @@ export const DATABASE_ERRORS = [
   'account_blocked',
   'no_such_user',
   'not_yourself',
+  'main_account',
+  'job_role_in_use',
   'promo_unknown',
   'promo_not_started',
   'promo_ended',
@@ -234,10 +239,14 @@ export interface Api {
   /** By booking. Only bookings made while payments are on. */
   getJobPayments(): Promise<Record<string, JobPayment>>
 
+  /** Null for someone who is not on the team. Lets in someone who was added before signing in. */
   getAdmin(): Promise<AdminUser | null>
-  getTeam(): Promise<AdminUser[]>
-  saveAdmin(admin: Omit<AdminUser, 'user_id'>): Promise<void>
-  removeAdmin(userId: string): Promise<void>
+  getTeam(): Promise<Team>
+  saveAdmin(admin: AdminInput): Promise<void>
+  removeAdmin(email: string): Promise<void>
+  /** Adds a job role when there is no id. */
+  saveJobRole(role: Omit<JobRole, 'id'> & { id: string | null }): Promise<void>
+  deleteJobRole(id: string): Promise<void>
   /** Why, by customer. */
   getBlockedCustomers(): Promise<Record<string, string>>
   /** Stops new bookings and repeat visits. No reason lifts the block. */

@@ -1,4 +1,4 @@
-import type { AdminUser, Catalogue, City, Setting } from '@marketplace/core'
+import { type AdminUser, type Catalogue, type City, type Setting, can } from '@marketplace/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { History } from '../History'
@@ -31,7 +31,7 @@ export function Prices(props: {
   const { catalogue, admin, onUnsaved } = props
   const queryClient = useQueryClient()
   const [edits, setEdits] = useState<Record<string, Edit>>({})
-  const canEdit = admin.role === 'owner' || admin.can_edit_prices
+  const canEdit = can(admin, 'prices', 'change')
   const settings = new Map(catalogue.settings.map((s) => [idOf(s), s]))
 
   const valueOf = (setting: Setting) => {

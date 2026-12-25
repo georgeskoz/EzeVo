@@ -100,6 +100,8 @@ async function setup() {
   const signIn = {
     site_url: env('SITE_URL') || 'https://ezevo.ca',
     uri_allow_list: ['ezevo://**', 'ezevopro://**', ...WEBSITES.map((site) => `${site}**`)].join(','),
+    // Nobody signs in with an address before proving that it is theirs.
+    mailer_autoconfirm: false,
     mailer_otp_length: 6,
     mailer_otp_exp: 600,
   }

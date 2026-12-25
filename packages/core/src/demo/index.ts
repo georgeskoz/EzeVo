@@ -3,7 +3,7 @@ import { type BookEntry, isTaxPayment } from '../books'
 import { addDays, today } from '../dates'
 import { cityForPostalCode, isOpen, serviceStatus } from '../places'
 import { quoteClean, settingValue, withPromotion } from '../pricing'
-import type { Cleaner, HistoryEntry, Job, Rating } from '../types'
+import type { AdminUser, Cleaner, HistoryEntry, Job, Rating } from '../types'
 import { SAMPLE_CUSTOMER } from './sample'
 import {
   type DemoBooking,
@@ -100,6 +100,17 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     user = next
     for (const listener of listeners) listener(user)
   }
+
+  const superadmin = (): AdminUser | null =>
+    user && {
+      user_id: user.id,
+      email: user.email,
+      name: '',
+      position: '',
+      superadmin: true,
+      main_account: true,
+      job_role: null,
+    }
 
   const feeFor = (b: DemoBooking) => {
     const early = Date.parse(b.starts_at) - Date.now() >= b.free_cancel_hours * HOUR
@@ -860,30 +871,43 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         b.price_requests.push({ id: `${id}-price`, extra_cents, reason, status: 'pending' })
       }),
 
-    getAdmin: async () =>
-      user && {
-        user_id: user.id,
-        email: user.email,
-        role: 'owner',
-        can_edit_prices: true,
-        can_review_cleaners: true,
-        can_keep_books: true,
-      },
-    getTeam: async () => [
-      ...(user
-        ? [{ user_id: user.id, email: user.email, role: 'owner' as const, can_edit_prices: true, can_review_cleaners: true, can_keep_books: true }]
-        : []),
-      ...readState().team,
-    ],
+    getAdmin: async () => superadmin(),
+    getTeam: async () => {
+      const { team, jobRoles } = readState()
+      const me = superadmin()
+      return {
+        people: [
+          ...(me ? [me] : []),
+          ...team.map(({ job_role_id, ...person }) => ({
+            ...person,
+            user_id: null,
+            main_account: false,
+            job_role: jobRoles.find((r) => r.id === job_role_id) ?? null,
+          })),
+        ],
+        job_roles: jobRoles,
+      }
+    },
     saveAdmin: async (admin) =>
       changeState((state) => {
         if (admin.email === user?.email) throw new ApiError('not_yourself')
         state.team = state.team.filter((a) => a.email !== admin.email)
-        state.team.push({ ...admin, user_id: `demo-${admin.email}` })
+        state.team.push(admin)
       }),
-    removeAdmin: async (id) =>
+    removeAdmin: async (email) =>
       changeState((state) => {
-        state.team = state.team.filter((a) => a.user_id !== id)
+        state.team = state.team.filter((a) => a.email !== email)
+      }),
+    saveJobRole: async ({ id, ...role }) =>
+      changeState((state) => {
+        const existing = state.jobRoles.find((r) => r.id === id)
+        if (existing) Object.assign(existing, role)
+        else state.jobRoles.push({ ...role, id: crypto.randomUUID() })
+      }),
+    deleteJobRole: async (id) =>
+      changeState((state) => {
+        if (state.team.some((a) => a.job_role_id === id)) throw new ApiError('job_role_in_use')
+        state.jobRoles = state.jobRoles.filter((r) => r.id !== id)
       }),
     getBlockedCustomers: async () => readState().blocked,
     blockCustomer: async (id, reason) =>

@@ -6,8 +6,9 @@ insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-00000000000' || n)::uuid, 'person' || n || '@example.com'
 from generate_series(1, 9) n;
 select private.make_owner('person1@example.com');
-insert into admin_users (user_id, email, role)
-values ('00000000-0000-0000-0000-000000000008', 'person8@example.com', 'operator');
+insert into admin_users (user_id, email, job_role_id)
+values ('00000000-0000-0000-0000-000000000008', 'person8@example.com',
+  (select id from job_roles where name_en = 'Operator'));
 
 create function pg_temp.id(n integer) returns uuid language sql immutable as $$
   select ('00000000-0000-0000-0000-00000000000' || n)::uuid;
