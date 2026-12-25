@@ -139,6 +139,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   return (
     <Screen
       title={t.review}
+      step={t.stepOf(3, 3)}
       onBack={navigation.goBack}
       footer={
         user ? (
@@ -175,6 +176,11 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           frequency: draft.frequency,
         }}
       />
+      {!draft.unit.trim() && draft.homeType !== 'house' && (
+        <Card>
+          <Body>{t.noUnit}</Body>
+        </Card>
+      )}
       <PromoCode promotion={promotion} />
       <Card>
         <Heading>{t.plansChange}</Heading>

@@ -1,4 +1,4 @@
-import { type CleanerDetails, addDays, normalizePhone, today } from '@marketplace/core'
+import { type CleanerDetails, addDays, normalizePhone, today, typeDate } from '@marketplace/core'
 import {
   Body,
   Button,
@@ -6,6 +6,7 @@ import {
   Field,
   Heading,
   Loading,
+  PleaseCheck,
   Screen,
   api,
   errorText,
@@ -67,6 +68,19 @@ function DetailsForm(props: { start: Form; onDone: () => void }) {
       onBack={props.onDone}
       footer={
         <>
+          {tried && (
+            <PleaseCheck
+              fields={[
+                !!errors.display_name && t.displayName,
+                !!errors.legal_name && t.legalName,
+                !!errors.phone && t.phone,
+                !!errors.birth_date && t.birthDate,
+                !!errors.home_address && t.homeAddress,
+                !!errors.hst_number && t.hstShort,
+                errors.references && t.references,
+              ]}
+            />
+          )}
           <ErrorText>{save.error && errorText(save.error, t)}</ErrorText>
           <Button
             label={t.save}
@@ -110,9 +124,9 @@ function DetailsForm(props: { start: Form; onDone: () => void }) {
         label={t.birthDate}
         help={t.birthDateHelp}
         value={form.birth_date}
-        onChangeText={(birth_date) => set({ birth_date })}
+        onChangeText={(text) => set({ birth_date: typeDate(text) })}
         maxLength={10}
-        keyboardType="numbers-and-punctuation"
+        keyboardType="number-pad"
         error={show(errors.birth_date)}
       />
       <Field

@@ -141,7 +141,7 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   // Emails follow the language chosen in the app
   const language = () => sql(`select language from cleaners where email = '${address}'`)
   await cleaner.getByRole('button', { name: 'Français' }).click()
-  await expect(cleaner.getByText('0 étapes sur 6 terminées')).toBeVisible()
+  await expect(cleaner.getByText('0 étape sur 6 terminée')).toBeVisible()
   await expect.poll(language).toBe('fr')
   await cleaner.getByRole('button', { name: 'English' }).click()
   await expect.poll(language).toBe('en')
@@ -157,7 +157,9 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   }
   await cleaner.getByRole('button', { name: 'Save' }).click()
   await expect(cleaner.getByText('You must be at least 18')).toBeVisible()
-  await cleaner.getByLabel('Date of birth').fill('1990-05-31')
+  await expect(cleaner.getByText('Please fill in or correct: Date of birth.')).toBeVisible()
+  await cleaner.getByLabel('Date of birth').fill('19900531')
+  await expect(cleaner.getByLabel('Date of birth')).toHaveValue('1990-05-31')
   await cleaner.getByRole('button', { name: 'Save' }).click()
   await expect(cleaner.getByText('1 of 6 steps done')).toBeVisible()
 
@@ -183,9 +185,11 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   }
   await cleaner.getByRole('button', { name: /Areas and hours/ }).click()
   await cleaner.getByRole('checkbox', { name: /Liberty Village/ }).click()
-  for (const box of await cleaner.getByRole('checkbox', { name: /11:00 AM to 1:00 PM/ }).all()) {
-    await box.click()
-  }
+  const times = cleaner.getByRole('checkbox', { name: /day, .* to /, checked: true })
+  await cleaner.getByRole('button', { name: 'Weekend' }).click()
+  await expect(times).toHaveCount(8)
+  await cleaner.getByRole('button', { name: 'Every day' }).click()
+  await expect(times).toHaveCount(28)
   await cleaner.getByRole('checkbox', { name: 'English' }).click()
   await cleaner.getByRole('checkbox', { name: /I bring my own supplies/ }).click()
   await cleaner.getByRole('button', { name: 'Save' }).click()
@@ -291,6 +295,7 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   for (const box of await cleaner.getByRole('checkbox').all()) await box.click()
   await expect(cleaner.getByText('6 of 6 done')).toBeVisible()
   await expect(cleaner.getByRole('button', { name: 'Finish job' })).toBeDisabled()
+  await expect(cleaner.getByText(/^Tick every task/)).toBeVisible()
   await choosePhoto(cleaner, 'Kitchen photo')
   await choosePhoto(cleaner, 'Bathroom photo')
   await cleaner.getByRole('button', { name: 'Finish job' }).click()

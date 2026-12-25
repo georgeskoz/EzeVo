@@ -21,6 +21,7 @@ import {
   Field,
   Heading,
   PhotoPicker,
+  PleaseCheck,
   Screen,
   nameOf,
   useCatalogue,
@@ -52,7 +53,8 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
     (c) => postalCode && c.id === cityForPostalCode(catalogue, postalCode),
   )
   const cityOpen = foundCity && isOpen(serviceStatus(catalogue, 'home_cleaning', foundCity.id))
-  const needsCode = draft.accessMethod === 'lockbox' || draft.accessMethod === 'door_code'
+  const { accessMethod } = draft
+  const needsCode = accessMethod === 'lockbox' || accessMethod === 'door_code'
 
   const postalError = postalCode
     ? !foundCity
@@ -93,12 +95,23 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
   return (
     <Screen
       title={t.timeAndAccess}
+      step={t.stepOf(2, 3)}
       onBack={navigation.goBack}
       footer={
         <>
           <PriceSoFar />
-          {tried && incomplete && (
-            <ErrorText>{Object.values(errors).find(Boolean) || null}</ErrorText>
+          {tried && (
+            <PleaseCheck
+              fields={[
+                !!errors.street && t.street,
+                !!errors.postalCode && t.postalCode,
+                !!errors.visitDate && t.date,
+                needsCode && !!errors.accessCode && t.accessCode[accessMethod],
+                !!errors.photos && t.photos,
+                !!errors.name && t.name,
+                !!errors.phone && t.phone,
+              ]}
+            />
           )}
           <Button label={t.review} onPress={review} />
         </>

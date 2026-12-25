@@ -46,6 +46,7 @@ export function CleanScreen({ navigation }: ScreenProps<'Clean'>) {
   return (
     <Screen
       title={t.yourClean}
+      step={t.stepOf(1, 3)}
       onBack={navigation.goBack}
       footer={
         <>

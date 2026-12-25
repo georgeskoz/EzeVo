@@ -21,6 +21,12 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+/** Adds the dashes of 1990-05-31 while someone types the digits. */
+export function typeDate(text: string): string {
+  const digits = text.replace(/\D/g, '').slice(0, 8)
+  return [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6)].filter(Boolean).join('-')
+}
+
 export const daysUntil = (date: string, from = today()): number =>
   Math.round((Date.parse(date) - Date.parse(from)) / 86_400_000)
 

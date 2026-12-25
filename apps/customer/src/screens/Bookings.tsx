@@ -1,4 +1,4 @@
-import { formatDate, formatWindow } from '@marketplace/core'
+import { type Booking, formatDate, formatWindow } from '@marketplace/core'
 import {
   Account,
   Body,
@@ -7,12 +7,13 @@ import {
   Heading,
   Loading,
   Screen,
+  ShortList,
   SignIn,
   errorText,
   useUser,
 } from '@marketplace/mobile'
-import { Pressable, Text } from 'react-native'
-import { useBookingsQuery, useMailingAddress } from '../data'
+import { Pressable, Text, View } from 'react-native'
+import { isOver, useBookingsQuery, useMailingAddress } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useStrings } from '../store'
 
@@ -25,6 +26,23 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
   if (user === undefined || (user && !bookings.data)) {
     return <Loading failed={bookings.isError} onRetry={bookings.refetch} />
   }
+  const byDate = [...(bookings.data ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+  const coming = byDate.filter((b) => !isOver(b))
+  const earlier = byDate.filter(isOver).reverse()
+  const card = (b: Booking) => (
+    <Pressable
+      key={b.id}
+      role="button"
+      onPress={() => navigation.navigate('Booking', { id: b.id })}
+      className="gap-1 rounded-2xl border border-line bg-white p-[18px] active:bg-ground"
+    >
+      <Text className="font-semibold text-[15px] text-brand">{t.statuses[b.status]}</Text>
+      <Heading>{t.summary(b.clean_type, b.bedrooms, b.bathrooms)}</Heading>
+      <Body muted>
+        {t.arriving(formatDate(b.visit_date, lang), formatWindow(b.window_start, lang))}
+      </Body>
+    </Pressable>
+  )
   return (
     <Screen title={t.myBookings} onBack={navigation.goBack}>
       {!user ? (
@@ -35,20 +53,20 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
       ) : (
         <>
           {bookings.data?.length === 0 && <Body>{t.noBookings}</Body>}
-          {bookings.data?.map((b) => (
-            <Pressable
-              key={b.id}
-              role="button"
-              onPress={() => navigation.navigate('Booking', { id: b.id })}
-              className="gap-1 rounded-2xl border border-line bg-white p-[18px] active:bg-ground"
-            >
-              <Text className="font-semibold text-[15px] text-brand">{t.statuses[b.status]}</Text>
-              <Heading>{t.summary(b.clean_type, b.bedrooms, b.bathrooms)}</Heading>
-              <Body muted>
-                {t.arriving(formatDate(b.visit_date, lang), formatWindow(b.window_start, lang))}
-              </Body>
-            </Pressable>
-          ))}
+          {coming.length > 0 && (
+            <View className="gap-3">
+              <Heading>{t.comingBookings}</Heading>
+              {coming.map(card)}
+            </View>
+          )}
+          {earlier.length > 0 && (
+            <View className="gap-3">
+              <Heading>{t.earlierBookings}</Heading>
+              <ShortList items={earlier} first={5}>
+                {card}
+              </ShortList>
+            </View>
+          )}
           {address && (
             <Button kind="plain" label={t.offers} onPress={() => navigation.navigate('Offers')} />
           )}

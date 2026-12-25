@@ -46,6 +46,7 @@ const en = {
   sameTime: 'This is the time you already have. Choose another.',
   steps: ['Request sent', 'Cleaner found', 'On the way', 'Cleaning', 'Finished'],
   stepOf: (step: number, all: number) => `Step ${step} of ${all}`,
+  atYourHome: 'at your home',
   focusHelp: (max: number) => `Choose up to ${max}. Everything on the list is still done.`,
   focusNone: 'Tell your cleaner what you care about most.',
   save: 'Save',
@@ -135,6 +136,7 @@ const en = {
   dateRequired: 'Choose a date.',
   photoRequired: 'Add at least one photo.',
   review: 'Review booking',
+  noUnit: 'You gave no unit number. If your home has one, go back and add it, so your cleaner finds the door.',
 
   lines: {
     base: 'Standard clean',
@@ -164,6 +166,7 @@ const en = {
 
   signInFirst: 'Last step: confirm your email above, then send your request.',
 
+  haveCode: 'I have a promotion code',
   promoCode: 'Promotion code',
   applyCode: 'Use this code',
   removeCode: 'Remove the code',
@@ -187,6 +190,8 @@ const en = {
   stopOffersUnknown: 'This link does not work any more. Sign in below to change what we send you.',
 
   noBookings: 'You have no bookings yet.',
+  comingBookings: 'Coming up',
+  earlierBookings: 'Earlier',
   signInForBookings: 'Sign in to see your bookings.',
   yourBooking: 'Your booking',
   reference: (ref: string) => `Booking ${ref}`,
@@ -328,6 +333,7 @@ const fr: Strings = {
   sameTime: 'C’est le moment que vous avez déjà. Choisissez-en un autre.',
   steps: ['Demande envoyée', 'Ménage accepté', 'En route', 'Ménage en cours', 'Terminé'],
   stepOf: (step, all) => `Étape ${step} sur ${all}`,
+  atYourHome: 'chez vous',
   focusHelp: (max) => `Choisissez-en ${max} au plus. Tout le reste de la liste est fait aussi.`,
   focusNone: 'Dites ce qui compte le plus pour vous.',
   save: 'Enregistrer',
@@ -417,6 +423,7 @@ const fr: Strings = {
   dateRequired: 'Choisissez une date.',
   photoRequired: 'Ajoutez au moins une photo.',
   review: 'Vérifier la réservation',
+  noUnit: 'Vous n’avez pas indiqué de numéro d’appartement. S’il y en a un, revenez l’ajouter pour que l’on trouve votre porte.',
 
   lines: {
     base: 'Ménage régulier',
@@ -446,6 +453,7 @@ const fr: Strings = {
 
   signInFirst: 'Dernière étape : confirmez votre courriel ci-dessus, puis envoyez votre demande.',
 
+  haveCode: 'J’ai un code promotionnel',
   promoCode: 'Code promotionnel',
   applyCode: 'Utiliser ce code',
   removeCode: 'Retirer le code',
@@ -469,6 +477,8 @@ const fr: Strings = {
   stopOffersUnknown: 'Ce lien ne fonctionne plus. Ouvrez une session ci-dessous pour changer ce que nous vous envoyons.',
 
   noBookings: 'Vous n’avez pas encore de réservation.',
+  comingBookings: 'À venir',
+  earlierBookings: 'Passées',
   signInForBookings: 'Connectez-vous pour voir vos réservations.',
   yourBooking: 'Votre réservation',
   reference: (ref) => `Réservation ${ref}`,

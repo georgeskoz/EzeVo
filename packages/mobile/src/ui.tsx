@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -25,6 +25,8 @@ const ASIDE = 344
 
 export function Screen(props: {
   title?: string
+  /** Where this page is in a series, such as "Step 1 of 3". */
+  step?: string
   onBack?: () => void
   children: ReactNode
   footer?: ReactNode
@@ -72,6 +74,9 @@ export function Screen(props: {
             <Text role="heading" aria-level={1} className="flex-1 font-title text-[22px] text-ink">
               {props.title}
             </Text>
+            {props.step && (
+              <Text className="font-medium text-[15px] text-muted">{props.step}</Text>
+            )}
           </View>
         )}
         {props.children}
@@ -236,6 +241,32 @@ export function ErrorText({ children }: { children?: string | null | false }) {
     <Text role="alert" className="font-medium text-[15px] text-danger">
       {children}
     </Text>
+  )
+}
+
+/** By the button of a long form: names the fields to go back to, which may be out of sight. */
+export function PleaseCheck({ fields }: { fields: (string | false)[] }) {
+  const t = useSharedStrings()
+  const names = [...new Set(fields.filter((name) => name !== false))]
+  return <ErrorText>{names.length > 0 && t.pleaseCheck(names)}</ErrorText>
+}
+
+/** The first few of a list, and a button for the rest. */
+export function ShortList<T>(props: {
+  items: T[]
+  first: number
+  children: (item: T) => ReactNode
+}) {
+  const t = useSharedStrings()
+  const [all, setAll] = useState(false)
+  const { items, first } = props
+  return (
+    <>
+      {(all ? items : items.slice(0, first)).map(props.children)}
+      {!all && items.length > first && (
+        <Button kind="plain" label={t.showAll(items.length)} onPress={() => setAll(true)} />
+      )}
+    </>
   )
 }
 

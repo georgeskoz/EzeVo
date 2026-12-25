@@ -50,6 +50,8 @@ const en = {
   bathroom: 'Bathroom',
 
   required: 'Please fill this in.',
+  pleaseCheck: (fields: string[]) => `Please fill in or correct: ${fields.join(', ')}.`,
+  showAll: (count: number) => `Show all ${count}`,
   phoneInvalid: 'Enter a 10-digit phone number.',
 
   bedroomOptions: ['Studio or 1', '2', '3', '4'],
@@ -214,6 +216,8 @@ const fr: SharedStrings = {
   bathroom: 'Salle de bain',
 
   required: 'Veuillez remplir ce champ.',
+  pleaseCheck: (fields) => `À remplir ou à corriger\u00a0: ${fields.join(', ')}.`,
+  showAll: (count) => `Tout afficher (${count})`,
   phoneInvalid: 'Entrez un numéro de téléphone à 10 chiffres.',
 
   bedroomOptions: ['3½ ou moins', '4½', '5½', '4 ch.'],

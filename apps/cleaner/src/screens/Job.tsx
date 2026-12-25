@@ -256,6 +256,13 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
   const [bathroomPhoto] = bathroom
   const photos = kitchenPhoto && bathroomPhoto ? { kitchen: kitchenPhoto, bathroom: bathroomPhoto } : null
 
+  const finishNote =
+    allDone && (photos || !job.photo_consent)
+      ? t.finishNote
+      : job.photo_consent
+        ? t.finishFirstPhotos
+        : t.finishFirst
+
   const next = {
     accepted: { label: t.startWay, note: t.startWayNote, run: () => api.advanceJob(id, 'on_the_way') },
     on_the_way: { label: t.haveArrived, note: null, run: () => api.advanceJob(id, 'arrived') },
@@ -264,7 +271,7 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
       note: t.checkHome,
       run: () => api.advanceJob(id, 'in_progress'),
     },
-    in_progress: { label: t.finish, note: t.finishNote, run: () => api.finishJob(id, photos) },
+    in_progress: { label: t.finish, note: finishNote, run: () => api.finishJob(id, photos) },
   }[status as string]
   const blocked =
     (status === 'arrived' && priceWaits) ||

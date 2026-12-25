@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { calendarFile, googleCalendarUrl, visitTimes } from './calendar'
-import { daysUntil, weekStart } from './dates'
+import { daysUntil, typeDate, weekStart } from './dates'
 
 const event = {
   id: 'b1',
@@ -30,4 +30,13 @@ test('days are counted, and weeks start on Monday, across a new year', () => {
   expect(daysUntil('2027-01-02', '2026-12-31')).toBe(2)
   expect(weekStart('2027-01-03')).toBe('2026-12-28')
   expect(weekStart('2027-01-04')).toBe('2027-01-04')
+})
+
+test('a typed date gets its dashes, and can be deleted again', () => {
+  expect(typeDate('1990')).toBe('1990')
+  expect(typeDate('19900')).toBe('1990-0')
+  expect(typeDate('19900531')).toBe('1990-05-31')
+  expect(typeDate('1990-05-31')).toBe('1990-05-31')
+  expect(typeDate('1990-05-')).toBe('1990-05')
+  expect(typeDate('1990/05/31')).toBe('1990-05-31')
 })

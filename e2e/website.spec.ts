@@ -43,6 +43,11 @@ test('every page has an address, and the browser can go back and reload', async 
   await expect(page).toHaveURL(`${CUSTOMER}/book`)
   await expect(page).toHaveTitle('Your clean | EzeVo')
   await page.getByRole('button', { name: 'Choose a time' }).click()
+  await expect(page.getByText('Step 2 of 3')).toBeVisible()
+  await page.getByRole('button', { name: 'Review booking' }).click()
+  await expect(
+    page.getByText('Please fill in or correct: Street address, Postal code, Date, Your name, Phone number.'),
+  ).toBeVisible()
   await fillTime(page)
   await page.reload()
   await expect(page.getByLabel('Street address')).toHaveValue('1 Example Street')
@@ -50,6 +55,9 @@ test('every page has an address, and the browser can go back and reload', async 
   await page.getByLabel('Lockbox code').fill('4821')
   await page.getByRole('button', { name: 'Review booking' }).click()
   await expect(page).toHaveURL(`${CUSTOMER}/book/review`)
+  await expect(page.getByText('You gave no unit number.', { exact: false })).toBeHidden()
+  await page.getByRole('button', { name: 'I have a promotion code' }).click()
+  await expect(page.getByLabel('Promotion code')).toBeVisible()
 
   // The code is not kept, so it is asked again.
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain('4821')

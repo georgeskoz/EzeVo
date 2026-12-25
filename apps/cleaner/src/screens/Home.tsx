@@ -20,6 +20,7 @@ import {
   LanguageSwitch,
   Loading,
   Screen,
+  ShortList,
   SignIn,
   api,
   errorText,
@@ -134,6 +135,7 @@ function Application({ cleaner, navigation }: { cleaner: Cleaner; navigation: Na
         disabled={done < STEPS.length}
         onPress={() => send.mutate()}
       />
+      {done < STEPS.length && <Body muted>{t.sendAfter}</Body>}
     </>
   )
 }
@@ -234,14 +236,16 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
             {earlier.length > 0 && (
               <View className="gap-3">
                 <Heading>{t.earlierJobs}</Heading>
-                {earlier.map((j) => (
-                  <WorkCard
-                    key={j.id}
-                    work={j}
-                    label={t.statuses[j.status]}
-                    onPress={() => open('Job', j.id)}
-                  />
-                ))}
+                <ShortList items={earlier} first={3}>
+                  {(j) => (
+                    <WorkCard
+                      key={j.id}
+                      work={j}
+                      label={t.statuses[j.status]}
+                      onPress={() => open('Job', j.id)}
+                    />
+                  )}
+                </ShortList>
               </View>
             )}
           </>
@@ -275,13 +279,32 @@ function Columns(props: { main: ReactNode; side: ReactNode }) {
   )
 }
 
+function HowItWorks() {
+  const { t } = useStrings()
+  return (
+    <View className="gap-2.5">
+      <Heading>{t.howItWorks}</Heading>
+      {t.howSteps.map((text, i) => (
+        <View key={text} className="flex-row gap-3">
+          <View className="h-7 w-7 items-center justify-center rounded-full bg-brand-soft">
+            <Text className="font-bold text-[15px] text-brand">{i + 1}</Text>
+          </View>
+          <View className="flex-1">
+            <Body>{text}</Body>
+          </View>
+        </View>
+      ))}
+    </View>
+  )
+}
+
 function WhatYouNeed() {
   const { t } = useStrings()
   return (
     <View className="gap-2.5">
       <Heading>{t.whatYouNeed}</Heading>
       {STEPS.map((step) => (
-        <Body key={step.id}>✓ {t.steps[step.id]}</Body>
+        <Body key={step.id}>• {t.steps[step.id]}</Body>
       ))}
       <Body muted>{t.whatYouNeedText}</Body>
       <Body muted>{t.recordNote}</Body>
@@ -325,7 +348,12 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
               <Button kind="plain" label={t.help} onPress={() => navigation.navigate('Help')} />
             </>
           }
-          side={isWeb && <WhatYouNeed />}
+          side={
+            <>
+              <HowItWorks />
+              {isWeb && <WhatYouNeed />}
+            </>
+          }
         />
       </Frame>
     )

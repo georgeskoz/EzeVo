@@ -28,7 +28,7 @@ export function VisitSteps({ status }: { status: BookingStatus }) {
         ))}
       </View>
       <Text className="font-medium text-[15px] text-ink">
-        {t.stepOf(step, t.steps.length)}, {t.steps[step - 1]?.toLowerCase()}
+        {t.stepOf(step, t.steps.length)}, {status === 'arrived' ? t.atYourHome : t.steps[step - 1]?.toLowerCase()}
       </Text>
     </View>
   )

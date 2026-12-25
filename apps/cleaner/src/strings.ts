@@ -14,6 +14,13 @@ const en = {
   whatYouNeedText: 'You can stop at any step and come back later.',
   intro:
     'Choose your areas and hours. You see what you receive before you accept a job, and you can always say no.',
+  howItWorks: 'How it works',
+  howSteps: [
+    'Sign in with your email and fill in your application.',
+    'A person checks your documents, calls your references and meets you on a short video call.',
+    'You get offers that match your areas and hours. Take the ones you like.',
+    'You do the job, tick off each task, and see what you earned.',
+  ],
 
   getReady: 'Get ready for your first job',
   stepsDone: (done: number, all: number) => `${done} of ${all} steps done`,
@@ -34,6 +41,7 @@ const en = {
     'You see your record check first. A record does not reject you automatically. A person looks at whether it relates to this work.',
   notYet: 'We will ask for bank details later, when payments are ready.',
   send: 'Send my application',
+  sendAfter: 'You can send it once every step above is done.',
   sentBack: 'We need a change before we can go on:',
   submitted: 'We are reviewing your application',
   submittedText:
@@ -54,6 +62,7 @@ const en = {
   birthDateInvalid: 'Write the date like 1990-05-31.',
   homeAddress: 'Home address',
   hst: 'HST or GST number, if you have one',
+  hstShort: 'HST or GST number',
   hstHelp:
     'Leave it empty if you are not registered. Never write your social insurance number here.',
   hstInvalid: 'Write the full number, or leave it empty.',
@@ -94,7 +103,8 @@ const en = {
   whereWork: 'Where do you want to work?',
   opensSoon: (city: string) => `${city} (opens soon)`,
   whenWork: 'When can you arrive?',
-  whenHelp: 'Tick each arrival window that suits you.',
+  whenHelp: 'Tick each arrival window that suits you, or start with a quick choice.',
+  quickTimes: { all: 'Every day', week: 'Monday to Friday', weekend: 'Weekend', none: 'Clear all' },
   days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
   whichLanguages: 'Languages you speak',
   bringSupplies: 'I bring my own supplies and equipment',
@@ -200,8 +210,10 @@ const en = {
   kitchenPhoto: 'Kitchen photo',
   bathroomPhoto: 'Bathroom photo',
   finish: 'Finish job',
-  finishNote: 'The customer has 24 hours to review.',
-  finishedText: 'Thank you. The customer has 24 hours to review your work.',
+  finishNote: 'After that, the customer has 24 hours to tell us if something was missed.',
+  finishFirst: 'Tick every task above first.',
+  finishFirstPhotos: 'Tick every task and add both photos above first.',
+  finishedText: 'Thank you. The customer has 24 hours to tell us if something was missed.',
   cancelledShare: (amount: string) => `Your part of the late-cancellation fee: ${amount}.`,
   noPayYet: 'Payouts are not switched on yet.',
 
@@ -307,9 +319,16 @@ const fr: Strings = {
   whatYouNeedText: 'Vous pouvez vous arrêter à toute étape et revenir plus tard.',
   intro:
     'Choisissez vos secteurs et vos heures. Vous voyez ce que vous recevez avant d’accepter, et vous pouvez toujours refuser.',
+  howItWorks: 'Comment ça marche',
+  howSteps: [
+    'Connectez-vous avec votre courriel et remplissez votre demande.',
+    'Une personne vérifie vos documents, appelle vos références et vous rencontre lors d’un court appel vidéo.',
+    'Vous recevez les offres qui correspondent à vos secteurs et à vos heures. Prenez celles qui vous plaisent.',
+    'Vous faites le ménage, cochez chaque tâche et voyez ce que vous avez gagné.',
+  ],
 
   getReady: 'Préparez votre premier ménage',
-  stepsDone: (done, all) => `${done} étapes sur ${all} terminées`,
+  stepsDone: (done, all) => `${done} ${done > 1 ? 'étapes' : 'étape'} sur ${all} ${done > 1 ? 'terminées' : 'terminée'}`,
   steps: {
     details: 'Vos coordonnées et deux références',
     identity: 'Pièce d’identité et égoportrait',
@@ -324,9 +343,10 @@ const fr: Strings = {
   inReview: 'En vérification',
   expired: 'Expiré',
   recordNote:
-    'Vous voyez le résultat en premier. Un casier ne vous exclut pas automatiquement. Une personne regarde s’il a un lien avec ce travail.',
+    'Vous voyez le résultat de la vérification du casier avant nous. Un casier ne vous exclut pas automatiquement. Une personne regarde s’il a un lien avec ce travail.',
   notYet: 'Nous demanderons vos coordonnées bancaires plus tard, quand les paiements seront prêts.',
   send: 'Envoyer ma demande',
+  sendAfter: 'Vous pourrez l’envoyer quand toutes les étapes ci-dessus seront terminées.',
   sentBack: 'Il faut une correction avant de continuer :',
   submitted: 'Nous étudions votre demande',
   submittedText:
@@ -347,6 +367,7 @@ const fr: Strings = {
   birthDateInvalid: 'Écrivez la date comme 1990-05-31.',
   homeAddress: 'Adresse de votre domicile',
   hst: 'Numéro de TPS ou de TVH, si vous en avez un',
+  hstShort: 'Numéro de TPS ou de TVH',
   hstHelp:
     'Laissez vide si vous n’êtes pas inscrit. N’écrivez jamais votre numéro d’assurance sociale ici.',
   hstInvalid: 'Écrivez le numéro au complet, ou laissez vide.',
@@ -387,7 +408,8 @@ const fr: Strings = {
   whereWork: 'Où voulez-vous travailler?',
   opensSoon: (city) => `${city} (bientôt)`,
   whenWork: 'Quand pouvez-vous arriver?',
-  whenHelp: 'Cochez chaque plage d’arrivée qui vous convient.',
+  whenHelp: 'Cochez chaque plage d’arrivée qui vous convient, ou partez d’un choix rapide.',
+  quickTimes: { all: 'Tous les jours', week: 'Lundi à vendredi', weekend: 'Fin de semaine', none: 'Tout effacer' },
   days: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'],
   whichLanguages: 'Langues parlées',
   bringSupplies: 'J’apporte mes produits et mon équipement',
@@ -495,8 +517,10 @@ const fr: Strings = {
   kitchenPhoto: 'Photo de la cuisine',
   bathroomPhoto: 'Photo de la salle de bain',
   finish: 'Terminer le ménage',
-  finishNote: 'La personne qui a réservé a 24 heures pour donner son avis.',
-  finishedText: 'Merci. La personne qui a réservé a 24 heures pour donner son avis.',
+  finishNote: 'Ensuite, la personne qui a réservé a 24 heures pour signaler un oubli.',
+  finishFirst: 'Cochez d’abord chaque tâche ci-dessus.',
+  finishFirstPhotos: 'Cochez d’abord chaque tâche et ajoutez les deux photos ci-dessus.',
+  finishedText: 'Merci. La personne qui a réservé a 24 heures pour signaler un oubli.',
   cancelledShare: (amount) => `Votre part des frais d’annulation tardive : ${amount}.`,
   noPayYet: 'Les versements ne sont pas encore activés.',
 

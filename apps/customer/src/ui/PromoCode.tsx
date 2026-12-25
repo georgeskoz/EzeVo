@@ -8,8 +8,10 @@ export function PromoCode({ promotion }: { promotion: UseQueryResult<number> }) 
   const { lang, t } = useStrings()
   const { draft, update } = useDraft()
   const [text, setText] = useState(draft.promoCode)
+  const [open, setOpen] = useState(!!draft.promoCode)
   const code = tidyCode(text)
   const works = !!draft.promoCode && promotion.data !== undefined
+  if (!open) return <Button kind="plain" label={t.haveCode} onPress={() => setOpen(true)} />
   return (
     <Card>
       {works ? (

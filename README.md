@@ -189,6 +189,8 @@ For cleaners:
 - Days off stop offers for those days. Jobs already accepted stay, and the page says so.
 - The weekly goal is kept on the phone only; we never see it. Milestones come from `get_my_milestones()`.
 
+A button that cannot be used yet says why under it, and a long form names the fields to go back to (`PleaseCheck`). Long lists show the first few, then "Show all" (`ShortList`).
+
 Both have a Help page (`HelpPage` in `packages/mobile`), ready-made messages that fill the field but are not sent until Send is pressed, and a button that adds a visit to a calendar. The answers about fees and hours read the current settings.
 
 ## How payments work

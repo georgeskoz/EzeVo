@@ -21,6 +21,16 @@ import type { ScreenProps } from '../navigation'
 const toggle = <T,>(list: T[], item: T, on: boolean) =>
   on ? [...list, item] : list.filter((x) => x !== item)
 
+const slotsOn = (days: readonly number[]) =>
+  days.flatMap((day) => WINDOWS.map((hour) => day * 100 + hour))
+
+const QUICK = [
+  { id: 'all', days: [1, 2, 3, 4, 5, 6, 0] },
+  { id: 'week', days: [1, 2, 3, 4, 5] },
+  { id: 'weekend', days: [6, 0] },
+  { id: 'none', days: [] },
+] as const
+
 function AvailabilityForm(props: { start: CleanerAvailability; onDone: () => void }) {
   const { lang, t } = useStrings()
   const { areas } = useCatalogue()
@@ -81,6 +91,18 @@ function AvailabilityForm(props: { start: CleanerAvailability; onDone: () => voi
       <View className="gap-3">
         <Heading>{t.whenWork}</Heading>
         <Body muted>{t.whenHelp}</Body>
+        <View className="flex-row flex-wrap gap-2">
+          {QUICK.map(({ id, days }) => (
+            <Pressable
+              key={id}
+              role="button"
+              onPress={() => set({ slots: slotsOn(days) })}
+              className="min-h-[44px] justify-center rounded-full border border-line bg-white px-4 active:bg-ground"
+            >
+              <Text className="font-semibold text-[15px] text-brand">{t.quickTimes[id]}</Text>
+            </Pressable>
+          ))}
+        </View>
         {[1, 2, 3, 4, 5, 6, 0].map((day) => (
           <View key={day} className="gap-1.5">
             <Text className="font-semibold text-base text-ink">{t.days[day]}</Text>
