@@ -19,10 +19,14 @@ import type {
   JobPayment,
   Lang,
   MyCleaner,
+  NewPromotion,
   Offer,
+  OfferChannel,
+  OfferChoices,
   PaymentMode,
   PayoutStatus,
   Position,
+  Promotions,
   Rating,
   Review,
   SavedCard,
@@ -81,6 +85,22 @@ export const DATABASE_ERRORS = [
   'account_blocked',
   'no_such_user',
   'not_yourself',
+  'promo_unknown',
+  'promo_not_started',
+  'promo_ended',
+  'promo_not_here',
+  'promo_minimum',
+  'promo_first_only',
+  'promo_used',
+  'promo_used_up',
+  'code_taken',
+  'discount_above_share',
+  'address_needed',
+  'sms_not_ready',
+  'phone_needed',
+  'note_needs_both',
+  'already_sent',
+  'nobody_to_send',
 ] as const
 
 export type ErrorCode =
@@ -127,6 +147,8 @@ export interface Api {
     input: BookingInput,
     expectedTotal: number,
   ): Promise<{ id: string; reference: string }>
+  /** The discount in cents before tax. Refused with the reason when the code does not apply. */
+  checkPromotion(code: string, cityId: string, subtotal: number): Promise<number>
   getBookings(): Promise<Booking[]>
   previewCancellation(bookingId: string): Promise<number>
   cancelBooking(bookingId: string, expectedFee: number): Promise<number>
@@ -146,6 +168,15 @@ export interface Api {
   stopRepeating(planId: string): Promise<void>
   /** Where the cleaner is, while they are on the way and share it. */
   getPosition(bookingId: string): Promise<Position | null>
+
+  /** Null for someone who was never asked. */
+  getOfferChoices(): Promise<OfferChoices | null>
+  saveOfferChoices(
+    choices: OfferChoices & { city_id: string; language: Lang; place: 'booking' | 'offers_page' },
+  ): Promise<void>
+  /** From the link in an offer, without signing in. False when the link is unknown. */
+  stopOffers(token: string): Promise<boolean>
+  getMailingAddress(): Promise<string | null>
 
   getMyCard(): Promise<SavedCard | null>
   /** The address of a Stripe page for typing a card. `back` is where it returns to. */
@@ -230,6 +261,18 @@ export interface Api {
   voidExpense(id: string): Promise<void>
   getTaxSettings(): Promise<TaxSettings>
   saveTaxSettings(settings: TaxSettings): Promise<void>
+  getPromotions(): Promise<Promotions>
+  createPromotion(promotion: NewPromotion): Promise<void>
+  /** Bookings already made keep their discount. */
+  stopPromotion(id: string): Promise<void>
+  saveMailingAddress(address: string): Promise<void>
+  /** To everyone who agreed, once per channel, or as a test to the signed-in owner only. */
+  sendPromotion(
+    id: string,
+    channel: OfferChannel,
+    note: { en: string; fr: string },
+    test: boolean,
+  ): Promise<number>
   /** Signs that an applicant may already have, or have had, an account. */
   getApplicationWarnings(cleanerId: string): Promise<ApplicationWarning[]>
   getAllReviews(): Promise<AdminReview[]>

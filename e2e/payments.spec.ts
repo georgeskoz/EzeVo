@@ -53,7 +53,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await page.getByRole('button', { name: 'Request this clean' }).click()
   await expect(page.getByText('Looking for a cleaner')).toBeVisible()
   await comeBack(cleaner)
-  await cleaner.getByRole('button', { name: /Liberty Village.*\$159\.90/ }).first().click()
+  await cleaner.getByRole('button', { name: /Liberty Village.*\$146\.25/ }).first().click()
   await cleaner.getByRole('button', { name: 'Accept job' }).click()
   await expect(cleaner.getByText('1204 - 1 Example Street, M6K 3P6')).toBeVisible()
   await comeBack(page)
@@ -107,7 +107,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await admin.reload()
   await expect(admin.getByRole('heading', { name: 'Test payments are on' })).toBeVisible()
   const visit = admin.getByRole('row', { name: /Clean.*\$220\.35.*Paid/ })
-  await expect(visit).toContainText('$60.45')
+  await expect(visit).toContainText('$74.10')
   await visit.getByRole('button', { name: /Refund/ }).click()
   await admin.getByLabel('Amount in dollars').fill('50')
   await admin.getByLabel('Reason, for our records').fill('The tub was missed')
@@ -159,7 +159,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
     on c.user_id = a.cleaner_id where c.email = '${cleanerEmail}'`)
   expect(sent('/capture').at(-1)).toMatchObject({
     account,
-    form: { amount_to_capture: '22035', application_fee_amount: '6045' },
+    form: { amount_to_capture: '22035', application_fee_amount: '7410' },
   })
   const tip = sent('payment_intents').at(-1)
   expect(tip).toMatchObject({ account, form: { amount: '3000', capture_method: 'automatic' } })

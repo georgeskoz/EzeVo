@@ -1,31 +1,8 @@
 // Delivers what is waiting in private.outbox. The database calls this every 10 seconds while
 // something is waiting. Emails go through Resend and phone notifications through Expo.
 import { env, isDatabase, post, rpc } from '../_shared/server.ts'
-import { APP_NAME, type Message, toHtml, toText, write } from '../_shared/messages.ts'
-
-const FROM = env('EMAIL_FROM') || `${APP_NAME} <hello@example.com>`
-const REPLY_TO = env('EMAIL_REPLY_TO')
-
-async function sendEmail(message: Message, subject: string, html: string, text: string) {
-  if (env('RESEND_API_KEY')) {
-    await post(
-      'https://api.resend.com/emails',
-      { from: FROM, to: [message.email], subject, html, text, ...(REPLY_TO && { reply_to: REPLY_TO }) },
-      // The same message sent twice, after a lost answer, arrives once.
-      { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Idempotency-Key': message.id },
-    )
-  } else if (env('MAILPIT_URL')) {
-    await post(`${env('MAILPIT_URL')}/api/v1/send`, {
-      From: { Email: 'hello@example.com', Name: APP_NAME },
-      To: [{ Email: message.email }],
-      Subject: subject,
-      HTML: html,
-      Text: text,
-    })
-  } else {
-    throw new Error('Set RESEND_API_KEY')
-  }
-}
+import { sendEmail } from '../_shared/email.ts'
+import { type Message, toHtml, toText, write } from '../_shared/messages.ts'
 
 /** Returns the phones that no longer have the app. */
 async function sendPush(message: Message, title: string, body: string): Promise<string[]> {
@@ -66,7 +43,13 @@ Deno.serve(async (request) => {
         }
         const reached = push && dead.length < message.push_tokens.length
         if (written.alwaysEmail || !reached) {
-          await sendEmail(message, written.title, toHtml(written, message.language), toText(written))
+          await sendEmail({
+            id: message.id,
+            to: message.email,
+            subject: written.title,
+            html: toHtml(written, message.language),
+            text: toText(written),
+          })
         }
       } catch (e) {
         failure = e instanceof Error ? e.message : String(e)

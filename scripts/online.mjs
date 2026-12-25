@@ -62,6 +62,9 @@ async function setup() {
     EMAIL_REPLY_TO: env('EMAIL_REPLY_TO'),
     RESEND_API_KEY: env('RESEND_API_KEY'),
     STRIPE_SECRET_KEY: stripe,
+    TWILIO_ACCOUNT_SID: env('TWILIO_ACCOUNT_SID'),
+    TWILIO_AUTH_TOKEN: env('TWILIO_AUTH_TOKEN'),
+    TWILIO_FROM: env('TWILIO_FROM'),
     STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'),
     STRIPE_CONNECT_WEBHOOK_SECRET: env('STRIPE_CONNECT_WEBHOOK_SECRET'),
   }
@@ -89,6 +92,10 @@ async function setup() {
       .join('\n'),
   )
   console.log('The database can reach its functions.')
+
+  const texts = values.TWILIO_ACCOUNT_SID && values.TWILIO_AUTH_TOKEN && values.TWILIO_FROM
+  if (texts) await query('update private.offer_settings set sms_ready = true')
+  console.log(texts ? 'Offers can go out by text message.' : 'No Twilio account: offers go out by email only.')
 
   const signIn = {
     site_url: env('SITE_URL') || 'https://ezevo.ca',

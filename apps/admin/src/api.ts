@@ -33,6 +33,15 @@ const MESSAGES: Partial<Record<ErrorCode, Words>> = {
   photo_missing: ['The receipt did not arrive. Choose the file again.', 'Le reçu n’est pas arrivé. Choisissez le fichier de nouveau.'],
   no_such_user: ['Nobody has signed in with that address yet. Ask them to sign in on this site once.', 'Personne ne s’est encore connecté avec cette adresse. Demandez à la personne de se connecter une fois sur ce site.'],
   not_yourself: ['You cannot change your own access. Another owner can.', 'Vous ne pouvez pas modifier votre propre accès. Un autre propriétaire le peut.'],
+  code_taken: ['This code already exists. Choose another one.', 'Ce code existe déjà. Choisissez-en un autre.'],
+  promo_ended: ['This promotion is not running, or its last day has passed.', 'Cette promotion n’est pas en cours, ou son dernier jour est passé.'],
+  discount_above_share: ['This is more than EzeVo’s share on the smallest clean, so EzeVo would lose money. Lower the discount or raise the smallest price it works for.', 'C’est plus que la part d’EzeVo sur le plus petit ménage, et EzeVo perdrait de l’argent. Baissez le rabais ou augmentez le prix minimum.'],
+  address_needed: ['Save your mailing address first. The law asks for it in every offer.', 'Enregistrez d’abord votre adresse postale. La loi la demande dans chaque offre.'],
+  sms_not_ready: ['No account for text messages is connected yet.', 'Aucun compte de textos n’est encore connecté.'],
+  phone_needed: ['To test a text, first save your own phone number on the “Our offers” page of the website, with the same email.', 'Pour essayer un texto, enregistrez d’abord votre numéro à la page « Nos offres » du site, avec le même courriel.'],
+  note_needs_both: ['Write your message in both languages, or in neither.', 'Écrivez votre message dans les deux langues, ou dans aucune.'],
+  already_sent: ['This was already sent this way. Create a new promotion to write again.', 'Cette offre a déjà été envoyée ainsi. Créez une nouvelle promotion pour écrire de nouveau.'],
+  nobody_to_send: ['Nobody who agreed to receive offers can use this code yet. Nothing was sent.', 'Personne ayant accepté de recevoir des offres ne peut encore utiliser ce code. Rien n’a été envoyé.'],
   service_not_ready: ['This service is not built yet, so it cannot be opened.', 'Ce service n’est pas encore prêt et ne peut donc pas être ouvert.'],
 }
 

@@ -24,7 +24,7 @@ const fits = (page: Page) =>
 for (const viewport of SIZES) {
   test(`pages fit a screen ${viewport.width} wide, in French`, async ({ browser }) => {
     const page = await (await browser.newContext({ viewport, locale: 'fr-CA' })).newPage()
-    for (const path of ['', '/book', '/book/time', '/bookings']) {
+    for (const path of ['', '/book', '/book/time', '/bookings', '/offers', '/offers/test']) {
       await page.goto(CUSTOMER + path)
       await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true })).toBeVisible()
       await fits(page)
@@ -123,6 +123,8 @@ test('the admin pages are in French too, and fit a phone', async ({ browser }) =
     'Préposés',
     'Avis',
     'Paiements',
+    'Promotions',
+    'Comptabilité',
     'Équipe',
   ]) {
     await page.getByRole('button', { name }).click()

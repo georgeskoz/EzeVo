@@ -14,12 +14,14 @@ export function History({ cities, categories }: { cities: City[]; categories: Ca
   const what = (h: HistoryEntry) => {
     const row = ROWS.get(h.item)
     if (row) return t(...row.label)
+    if (h.item === 'promotion') return t('Promotion', 'Promotion')
     if (h.item === 'payments') return t('Payments', 'Paiements')
     const category = categories.find((c) => c.id === h.category_id)
     return t(`${category?.name_en}: status`, `${category?.name_fr} : statut`)
   }
   const value = (item: string, stored: string | null) => {
     if (stored && stored in STATUS) return t(...STATUS[stored as ServiceStatus])
+    if (item === 'promotion') return stored === 'stopped' ? t('Ended', 'Terminée') : (stored ?? '')
     if (stored === 'off') return t('Off', 'Désactivés')
     if (stored === 'test') return t('Test', 'Test')
     return display(item, stored)

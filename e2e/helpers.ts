@@ -4,7 +4,7 @@ import { type Page, expect } from '@playwright/test'
 export const CUSTOMER = 'http://localhost:4101'
 export const ADMIN = 'http://localhost:4102'
 export const CLEANER = 'http://localhost:4103'
-const MAIL = 'http://127.0.0.1:54324'
+export const MAIL = 'http://127.0.0.1:54324'
 const DB = process.env.DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 
 export const sql = (query: string) => execFileSync('psql', [DB, '-Atqc', query]).toString().trim()

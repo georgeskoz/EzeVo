@@ -1,6 +1,7 @@
 // Stands in for Stripe in the browser tests. It remembers what it is told, and answers like Stripe
 // for the few requests we make. When STRIPE_MOCK_URL is set, it also passes every request to
 // Stripe's own stripe-mock, which refuses anything the real API would not understand.
+// It also stands in for Twilio, under /twilio, and keeps the text messages in /log.
 import { createHmac } from 'node:crypto'
 import { createServer } from 'node:http'
 
@@ -92,6 +93,10 @@ createServer(async (request, response) => {
     Object.assign(things.get(id), { charges_enabled: true, payouts_enabled: true })
     await tell('account.updated', { id })
     return go(url.searchParams.get('back'))
+  }
+  if (kind === 'twilio') {
+    log.push({ text: Object.fromEntries(new URLSearchParams(body)) })
+    return json(201, { sid: 'SM1' })
   }
   if (kind !== 'v1') return html('Payouts')
 

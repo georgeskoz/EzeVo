@@ -14,7 +14,7 @@ import {
 } from '@marketplace/core'
 import { Button, CLEANER_SITE, Choices, citySite, nameOf, useCatalogue } from '@marketplace/mobile'
 import type { ReactNode } from 'react'
-import { useQuote } from '../data'
+import { useMailingAddress, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
 import { siteStrings } from '../site-strings'
 import { useDraft, usePreferences, useStrings } from '../store'
@@ -40,6 +40,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const { draft, setBedrooms } = useDraft()
   const catalogue = useCatalogue()
   const quote = useQuote()
+  const offers = useMailingAddress()
   const city = catalogue.cities.find((c) => c.id === cityId)
   const cityName = city ? nameOf(city, lang) : ''
   // An address elsewhere moves the booking to that city, so the chosen one is always listed.
@@ -117,6 +118,9 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
                 <p className="m-0 font-title text-lg text-ink" aria-live="polite">
                   {s.yourPrice(formatMoney(quote.subtotal, lang), formatHours(quote.minutes, lang))}
                 </p>
+                {draft.promoCode !== '' && (
+                  <p className="m-0 font-body text-base text-ink">{t.codeAdded(draft.promoCode)}</p>
+                )}
                 <Button label={t.book} onPress={() => navigation.navigate('Clean')} />
               </>
             ) : (
@@ -256,6 +260,17 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
                   </a>
                 </span>
               ))}
+          </p>
+        )}
+        {offers && (
+          <p className="m-0 mb-3">
+            <button
+              type="button"
+              className="cursor-pointer border-0 bg-transparent py-2 font-semibold text-[15px] text-brand underline"
+              onClick={() => navigation.navigate('Offers')}
+            >
+              {t.getOffers}
+            </button>
           </p>
         )}
         © {new Date().getFullYear()} {APP_NAME}

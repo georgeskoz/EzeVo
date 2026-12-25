@@ -1,5 +1,13 @@
 import type { Catalogue, Quote, QuoteInput, Setting } from './types'
 
+const tax = (cents: number, rate: number) => Math.floor((cents * rate + 50_000) / 100_000)
+const taxesIn = (catalogue: Catalogue, cityId: string) => {
+  const city = catalogue.cities.find((c) => c.id === cityId)
+  return catalogue.taxes
+    .filter((t) => t.province === city?.province)
+    .sort((a, b) => a.sort - b.sort)
+}
+
 export function settingValue(settings: Setting[], key: string, cityId: string): number {
   const row = settings.find((s) => s.key === key && (s.city_id === null || s.city_id === cityId))
   if (!row) throw new Error(`Missing setting ${key} for ${cityId}`)
@@ -14,11 +22,7 @@ export const includedBathrooms = (bedrooms: number) => (bedrooms <= 2 ? 1 : 2)
  */
 export function quoteClean(catalogue: Catalogue, input: QuoteInput): Quote {
   const value = (key: string) => settingValue(catalogue.settings, key, input.cityId)
-  const city = catalogue.cities.find((c) => c.id === input.cityId)
-  const taxRates = catalogue.taxes
-    .filter((t) => t.province === city?.province)
-    .sort((a, b) => a.sort - b.sort)
-  const tax = (cents: number, rate: number) => Math.floor((cents * rate + 50_000) / 100_000)
+  const taxRates = taxesIn(catalogue, input.cityId)
   const withTax = (cents: number) => taxRates.reduce((sum, t) => sum + tax(cents, t.rate), cents)
 
   const extraBathrooms = Math.max(0, input.bathrooms - includedBathrooms(input.bedrooms))
@@ -56,5 +60,26 @@ export function quoteClean(catalogue: Catalogue, input: QuoteInput): Quote {
     minutes,
     discount_bps: discount,
     repeat_total: repeatTotal,
+  }
+}
+
+/** The same price with a discount before tax, on this visit only. As quote_with_promotion() does. */
+export function withPromotion(
+  catalogue: Catalogue,
+  cityId: string,
+  quote: Quote,
+  cents: number,
+): Quote {
+  const subtotal = quote.subtotal - cents
+  const taxes = taxesIn(catalogue, cityId).map((t) => ({
+    code: t.code,
+    cents: tax(subtotal, t.rate),
+  }))
+  return {
+    ...quote,
+    lines: [...quote.lines, { code: 'promotion', cents: -cents }],
+    subtotal,
+    taxes,
+    total: taxes.reduce((sum, t) => sum + t.cents, subtotal),
   }
 }

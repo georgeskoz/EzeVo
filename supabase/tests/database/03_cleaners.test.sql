@@ -137,11 +137,11 @@ insert into made values ('first', pg_temp.book());
 reset role;
 select is((select count(*)::int from offers where status = 'open'), 3,
   'offered to everyone in the area who is free');
-select is((select pay_cents from bookings), 15990, 'the pay is $195 less 18%');
+select is((select pay_cents from bookings), 14625, 'the pay is $195 less 25%');
 select pg_temp.act_as(9);
 select is(get_offers(), '[]', 'not to someone who works elsewhere');
 select pg_temp.act_as(5);
-select is(get_offers() -> 0 ->> 'pay_cents', '15990', 'a cleaner sees the pay');
+select is(get_offers() -> 0 ->> 'pay_cents', '14625', 'a cleaner sees the pay');
 select is(get_offers() -> 0 ->> 'area_id', 'toronto_west', 'and the area');
 select ok(get_offers()::text !~ 'Example|1204|M6K|Test Person|4165550123|4821',
   'but no name, address, phone or code');
@@ -210,7 +210,7 @@ select answer_price((select id from price_requests), true);
 select is((select total_cents from bookings where id = pg_temp.made('first')), 26555,
   'the approved price adds up: $235 + 13% HST');
 select pg_temp.act_as(7);
-select is(get_jobs() -> 0 ->> 'pay_cents', '19270', 'and the cleaner earns more');
+select is(get_jobs() -> 0 ->> 'pay_cents', '17625', 'and the cleaner earns more');
 select advance_job(pg_temp.made('first'), 'in_progress');
 select set_task(pg_temp.made('first'), 'floors', true);
 select throws_ok($$ select set_task(pg_temp.made('first'), 'roof', true) $$, 'P0001', 'job_changed',

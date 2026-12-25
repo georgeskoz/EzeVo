@@ -163,10 +163,11 @@ export interface BookingInput {
   visit_date: string
   window_start: WindowStart
   frequency: Frequency
+  promo_code: string | null
 }
 
 export interface Booking
-  extends Omit<BookingInput, 'request_id' | 'access_code' | 'unit' | 'notes'> {
+  extends Omit<BookingInput, 'request_id' | 'access_code' | 'unit' | 'notes' | 'promo_code'> {
   id: string
   customer_id: string
   reference: string
@@ -459,4 +460,51 @@ export interface HistoryEntry {
   city_id: string | null
   old_value: string | null
   new_value: string
+}
+
+/** What someone agreed to receive. Nothing is agreed to until they say so. */
+export interface OfferChoices {
+  email: boolean
+  sms: boolean
+  phone: string | null
+}
+
+export type OfferChannel = 'email' | 'sms'
+
+export interface NewPromotion {
+  code: string
+  /** One of the two is set. Both are before tax. */
+  percent_bps: number | null
+  amount_cents: number | null
+  min_subtotal_cents: number
+  /** Null means every city. */
+  city_ids: string[] | null
+  /** Whole days, both included. */
+  starts_on: string
+  ends_on: string
+  max_uses: number | null
+  first_booking_only: boolean
+}
+
+export interface Promotion extends NewPromotion {
+  id: string
+  created_at: string
+  stopped_at: string | null
+  uses: number
+  /** The discounts given so far, before tax. */
+  given_cents: number
+  /** People who agreed to receive offers and can use this code. */
+  email_audience: number
+  sms_audience: number
+  sends: { channel: OfferChannel; created_at: string; people: number; sent: number; failed: number }[]
+}
+
+export interface Promotions {
+  promotions: Promotion[]
+  /** Shown in every offer, as the law asks. Nothing is sent without it. */
+  mailing_address: string | null
+  /** Is an account for text messages connected? */
+  sms_ready: boolean
+  email_people: number
+  sms_people: number
 }

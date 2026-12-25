@@ -515,6 +515,8 @@
     "send-messages": { "verify_jwt": false },
     "run-payments": { "verify_jwt": false },
     "clean-up": { "verify_jwt": false },
+    "send-promotions": { "verify_jwt": false },
+    "stop-promotions": { "verify_jwt": false },
     // Checks the signed-in person itself, because Stripe also sends people back through it.
     "pay": { "verify_jwt": false },
     // Checks Stripe's signature.

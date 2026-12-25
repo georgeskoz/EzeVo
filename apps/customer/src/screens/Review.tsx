@@ -4,6 +4,7 @@ import {
   normalizePhone,
   normalizePostalCode,
   settingValue,
+  withPromotion,
 } from '@marketplace/core'
 import {
   Body,
@@ -22,19 +23,28 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
-import { quoteDraft, useQuote } from '../data'
+import { quoteDraft, useMailingAddress, useOfferChoices, usePromotion, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
 import { isUnfinished, useDraft, usePreferences, useStrings } from '../store'
 import { BookingDetails } from '../ui/BookingDetails'
+import { OfferChecks } from '../ui/OfferChecks'
 import { PaymentCard, useCard } from '../ui/PaymentCard'
+import { PromoCode } from '../ui/PromoCode'
 
 export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const { lang, t } = useStrings()
   const cityId = usePreferences((s) => s.cityId)
   const { draft, startOver } = useDraft()
   const catalogue = useCatalogue()
-  const quote = useQuote()
+  const fullPrice = useQuote()
   const user = useUser()
+  const promotion = usePromotion(fullPrice, user)
+  const discount = draft.promoCode ? promotion.data : undefined
+  const quote =
+    discount === undefined ? fullPrice : withPromotion(catalogue, cityId, fullPrice, discount)
+  const address = useMailingAddress()
+  const choices = useOfferChoices(user)
+  const [offers, setOffers] = useState({ email: false, sms: false })
   const [priceNote, setPriceNote] = useState<string | null>(null)
   const needsCard = catalogue.paymentMode !== 'off'
   const card = useCard(needsCard ? user : null)
@@ -51,7 +61,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
       const photos = isMove
         ? await Promise.all(draft.photos.map((p) => api.uploadPhoto(draft.requestId, p)))
         : []
-      return api.createBooking(
+      const booking = await api.createBooking(
         {
           request_id: draft.requestId,
           language: lang,
@@ -76,14 +86,30 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           visit_date: draft.visitDate ?? '',
           window_start: draft.windowStart,
           frequency: draft.frequency,
+          promo_code: discount === undefined ? null : draft.promoCode,
         },
         quote.total,
       )
+      if (offers.email || offers.sms) {
+        // The booking stands even if this fails.
+        await api
+          .saveOfferChoices({
+            ...offers,
+            phone: normalizePhone(draft.phone),
+            city_id: cityId,
+            language: lang,
+            place: 'booking',
+          })
+          .catch(() => {})
+        queryClient.invalidateQueries({ queryKey: ['offer-choices'] })
+      }
+      return booking
     },
     onSuccess({ id }) {
       queryClient.invalidateQueries({ queryKey: ['bookings'] })
       navigation.reset({ index: 1, routes: [{ name: 'Home' }, { name: 'Booking', params: { id } }] })
       startOver()
+      queryClient.removeQueries({ queryKey: ['promotion'] })
     },
     async onError(error) {
       if (!(error instanceof ApiError) || error.code !== 'price_changed') return
@@ -93,7 +119,13 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
         queryFn: () => api.getCatalogue(),
         staleTime: 0,
       })
-      const total = quoteDraft(fresh, draft, cityId).total
+      const full = quoteDraft(fresh, draft, cityId)
+      const cents =
+        discount === undefined
+          ? 0
+          : await api.checkPromotion(draft.promoCode, cityId, full.subtotal).catch(() => 0)
+      await queryClient.invalidateQueries({ queryKey: ['promotion'] })
+      const total = withPromotion(fresh, cityId, full, cents).total
       setPriceNote(t.priceChanged(formatMoney(total, lang, true)))
     },
   })
@@ -114,7 +146,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
             <Button
               label={t.request}
               busy={request.isPending}
-              disabled={needsCard && !card.data}
+              disabled={(needsCard && !card.data) || (!!draft.promoCode && promotion.isFetching)}
               onPress={() => request.mutate()}
             />
             <View className="items-center">
@@ -140,6 +172,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           frequency: draft.frequency,
         }}
       />
+      <PromoCode promotion={promotion} />
       <Card>
         <Heading>{t.plansChange}</Heading>
         <Body>
@@ -153,6 +186,12 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
         <Body>{t.nobodyRule}</Body>
       </Card>
       {user === null && <SignIn />}
+      {user && address && choices.data === null && (
+        <Card>
+          <Heading>{t.offers}</Heading>
+          <OfferChecks address={address} value={offers} onChange={setOffers} />
+        </Card>
+      )}
       {user && needsCard && (
         <PaymentCard user={user} help={t.cardHelp(setting('free_cancel_hours'))} />
       )}

@@ -12,7 +12,7 @@ import {
   useUser,
 } from '@marketplace/mobile'
 import { Pressable, Text } from 'react-native'
-import { useBookingsQuery } from '../data'
+import { useBookingsQuery, useMailingAddress } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useStrings } from '../store'
 
@@ -20,6 +20,7 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
   const { lang, t } = useStrings()
   const user = useUser()
   const bookings = useBookingsQuery(user)
+  const address = useMailingAddress()
 
   if (user === undefined || (user && !bookings.data)) {
     return <Loading failed={bookings.isError} onRetry={bookings.refetch} />
@@ -48,6 +49,9 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
               </Body>
             </Pressable>
           ))}
+          {address && (
+            <Button kind="plain" label={t.offers} onPress={() => navigation.navigate('Offers')} />
+          )}
           <Account email={user.email} app="customer" />
         </>
       )}

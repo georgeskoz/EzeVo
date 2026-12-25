@@ -78,7 +78,7 @@ select is(pg_temp.work(), '', 'nothing happens while cancelling is free');
 update bookings set visit_date = pg_temp.day(0), starts_at = now() + interval '1 hour';
 select private.plan_payments();
 select private.plan_payments();
-select is(pg_temp.work(), 'hold 22035 6045', 'then the price is held, once: the cleaner is due $159.90');
+select is(pg_temp.work(), 'hold 22035 7410', 'then the price is held, once: the cleaner is due $146.25');
 select pg_temp.act_as(5);
 select throws_ok($$ select advance_job((select id from b), 'on_the_way') $$, 'P0001', 'payment_waiting',
   'nobody sets off before it is');
@@ -91,7 +91,7 @@ select private.plan_payments();
 select is(pg_temp.work(), '', 'and the same card is not tried again');
 update payment_customers set payment_method = 'pm_new', card_saved_at = clock_timestamp() + interval '1 second';
 select private.plan_payments();
-select is(pg_temp.work(), 'hold 22035 6045', 'a new card is');
+select is(pg_temp.work(), 'hold 22035 7410', 'a new card is');
 select is(take_payment_work() -> 0 ->> 'payment_method', 'pm_new', 'with its own number');
 select is(take_payment_work(), '[]', 'the same work is not handed out twice');
 update payments set next_try_at = now();
@@ -109,9 +109,9 @@ select throws_ok($$ select advance_job((select id from b), 'in_progress') $$, 'P
   'a higher price must be held too');
 reset role;
 select private.plan_payments();
-select is(pg_temp.work(), 'hold 26555 7285', 'the new total is held');
+select is(pg_temp.work(), 'hold 26555 8930', 'the new total is held');
 select pg_temp.pay();
-select is(pg_temp.work(), 'release 22035 6045', 'and the old hold is let go');
+select is(pg_temp.work(), 'release 22035 7410', 'and the old hold is let go');
 select pg_temp.pay();
 select pg_temp.act_as(5);
 select advance_job((select id from b), 'in_progress');
@@ -119,7 +119,7 @@ select set_task((select id from b), t, true) from unnest(
   array['floors', 'dust', 'kitchen', 'appliances', 'bathroom', 'bins']) t;
 select finish_job((select id from b), '{}');
 reset role;
-select is(pg_temp.work(), 'capture 26555 7285', 'finishing takes the money');
+select is(pg_temp.work(), 'capture 26555 8930', 'finishing takes the money');
 select pg_temp.pay();
 select is((select captured_cents from payments where status = 'captured'), 26555, 'once');
 select is(pg_temp.work(), '', 'and nothing is left to do');
