@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { CLEANER, CUSTOMER, fillTime, signIn, unique } from './helpers'
+import { ADMIN, CLEANER, CUSTOMER, emailedCode, fillTime, signIn, sql, unique } from './helpers'
 
 const SIZES = [
   { width: 320, height: 640 },
@@ -79,4 +79,58 @@ test('an address opened before signing in asks for the email first', async ({ pa
   await signIn(page, unique('earner'), 'Confirm')
   await expect(page.getByRole('heading', { name: 'Earnings and reviews' })).toBeVisible()
   await expect(page).toHaveURL(`${CLEANER}/earnings`)
+})
+
+test('a city site offers its own cities first', async ({ page }) => {
+  await page.goto(CUSTOMER.replace('localhost', 'ottawa.localhost'))
+  const cities = page.getByRole('radiogroup', { name: 'Your city' }).getByRole('radio')
+  await expect(cities).toHaveText([/^Ottawa/, /^Gatineau/])
+  await expect(cities.first()).toBeChecked()
+  await expect(page.getByRole('link', { name: 'Montreal' })).toHaveAttribute(
+    'href',
+    'https://montreal.ezevo.ca/',
+  )
+  await page.goto(CUSTOMER.replace('localhost', 'montreal.localhost'))
+  await expect(page.getByText('Home cleaning is coming soon to Montreal')).toBeVisible()
+  await page.goto(CUSTOMER.replace('localhost', 'toronto.localhost'))
+  await expect(page.getByRole('heading', { name: 'Home cleaning in Toronto' })).toBeVisible()
+
+  // An address elsewhere still works, at that city's prices.
+  await page.goto(`${CUSTOMER.replace('localhost', 'montreal.localhost')}/book/time`)
+  await page.getByLabel('Postal code').fill('M6K 3P6')
+  await expect(page.getByText('Prices are now for Toronto', { exact: false })).toBeVisible()
+})
+
+test('the admin pages are in French too, and fit a phone', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    locale: 'fr-CA',
+  })
+  const page = await context.newPage()
+  const owner = unique('proprio')
+  await page.goto(ADMIN)
+  await page.getByLabel('Courriel').fill(owner)
+  await page.getByRole('button', { name: 'Envoyer le code' }).click()
+  await page.getByLabel('Code à 6 chiffres').fill(await emailedCode(owner))
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await expect(page.getByText('n’est pas un compte d’administration')).toBeVisible()
+  sql(`select private.make_owner('${owner}')`)
+  await page.reload()
+  for (const name of [
+    'Prix et frais',
+    'Services et villes',
+    'Réservations',
+    'Préposés',
+    'Avis',
+    'Paiements',
+    'Équipe',
+  ]) {
+    await page.getByRole('button', { name }).click()
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  }
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Team' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Team' })).toBeVisible()
 })

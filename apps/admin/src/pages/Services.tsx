@@ -7,15 +7,10 @@ import {
   serviceStatus,
 } from '@marketplace/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { CitySites } from '../CitySites'
 import { api, errorText } from '../api'
-
-const LABELS: Record<ServiceStatus, string> = {
-  hidden: 'Hidden',
-  coming_soon: 'Coming soon',
-  pilot: 'Pilot',
-  active: 'Active',
-  paused: 'Paused',
-}
+import { nameOf, t } from '../lang'
+import { STATUS } from '../status'
 
 export function Services({ catalogue, admin }: { catalogue: Catalogue; admin: AdminUser }) {
   const queryClient = useQueryClient()
@@ -32,9 +27,9 @@ export function Services({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
   return (
     <div className="flex max-w-6xl flex-col gap-6">
       <header>
-        <h1 className="text-3xl font-bold">Services and cities</h1>
+        <h1 className="text-3xl font-bold">{t('Services and cities', 'Services et villes')}</h1>
         <p className="mt-1 text-muted">
-          Changes show in the app right away. A service can open only once it is completely built.
+          {t('Changes show in the apps and on the websites right away. A service can open only once it is completely built.', 'Les changements paraissent tout de suite dans les applications et sur les sites. Un service ne peut ouvrir que s’il est complètement prêt.')}
         </p>
       </header>
       {change.error && (
@@ -46,10 +41,10 @@ export function Services({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
         <table>
           <thead>
             <tr>
-              <th scope="col">Service</th>
+              <th scope="col">{t('Service', 'Service')}</th>
               {catalogue.cities.map((c) => (
                 <th key={c.id} scope="col">
-                  {c.name_en}
+                  {nameOf(c)}
                 </th>
               ))}
             </tr>
@@ -58,9 +53,9 @@ export function Services({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
             {catalogue.categories.map((category) => (
               <tr key={category.id}>
                 <th scope="row">
-                  {category.name_en}
+                  {nameOf(category)}
                   {!category.ready && (
-                    <span className="block text-sm font-normal text-muted">Not built yet</span>
+                    <span className="block text-sm font-normal text-muted">{t('Not built yet', 'Pas encore prêt')}</span>
                   )}
                 </th>
                 {catalogue.cities.map((city) => {
@@ -68,7 +63,10 @@ export function Services({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
                   return (
                     <td key={city.id}>
                       <select
-                        aria-label={`${category.name_en} in ${city.name_en}`}
+                        aria-label={t(
+                          `${category.name_en} in ${city.name_en}`,
+                          `${category.name_fr} à ${city.name_fr}`,
+                        )}
                         className={`input w-full min-w-[130px] ${isOpen(status) ? 'bg-brand-soft font-bold' : ''}`}
                         disabled={admin.role !== 'owner' || change.isPending}
                         value={status}
@@ -82,7 +80,7 @@ export function Services({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
                       >
                         {STATUSES.map((s) => (
                           <option key={s} value={s} disabled={isOpen(s) && !category.ready}>
-                            {LABELS[s]}
+                            {t(...STATUS[s])}
                           </option>
                         ))}
                       </select>
@@ -94,6 +92,7 @@ export function Services({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
           </tbody>
         </table>
       </div>
+      <CitySites catalogue={catalogue} />
     </div>
   )
 }

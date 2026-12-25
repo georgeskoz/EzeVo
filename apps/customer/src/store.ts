@@ -8,7 +8,7 @@ import type {
   WindowStart,
 } from '@marketplace/core'
 import { includedBathrooms } from '@marketplace/core'
-import { isDemo, isWeb, shared, useLanguage } from '@marketplace/mobile'
+import { citySite, isDemo, isWeb, shared, useLanguage } from '@marketplace/mobile'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { randomUUID } from 'expo-crypto'
 import { create } from 'zustand'
@@ -23,7 +23,7 @@ interface Preferences {
 export const usePreferences = create<Preferences>()(
   persist(
     (set) => ({
-      cityId: 'toronto',
+      cityId: citySite?.cities[0] ?? 'toronto',
       setCity: (cityId) => set({ cityId }),
     }),
     { name: 'preferences', storage: createJSONStorage(() => AsyncStorage) },

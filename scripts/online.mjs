@@ -6,7 +6,12 @@ import { appendFileSync, readFileSync } from 'node:fs'
 
 const env = (name) => (process.env[name] ?? '').trim()
 // Where people may be sent back to after a page at Stripe, Google or Apple.
-const WEBSITES = ['https://ezevo.ca/', 'https://www.ezevo.ca/']
+const read = (file) =>
+  JSON.parse(readFileSync(new URL(`../packages/core/src/${file}`, import.meta.url), 'utf8'))
+const { domain } = read('brand.json')
+const WEBSITES = ['', 'www.', ...read('sites.json').map((site) => `${site.name}.`)].map(
+  (name) => `https://${name}${domain}/`,
+)
 const API = env('SUPABASE_API_URL') || 'https://api.supabase.com'
 const ref = env('SUPABASE_PROJECT_REF')
 const token = env('SUPABASE_ACCESS_TOKEN')

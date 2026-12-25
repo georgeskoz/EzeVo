@@ -1,6 +1,8 @@
 import {
   APP_NAME,
+  CITY_SITES,
   CLEAN_TYPES,
+  citySiteUrl,
   formatHours,
   formatMoney,
   formatPercent,
@@ -10,7 +12,7 @@ import {
   serviceStatus,
   settingValue,
 } from '@marketplace/core'
-import { Button, CLEANER_SITE, Choices, nameOf, useCatalogue } from '@marketplace/mobile'
+import { Button, CLEANER_SITE, Choices, citySite, nameOf, useCatalogue } from '@marketplace/mobile'
 import type { ReactNode } from 'react'
 import { useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
@@ -40,6 +42,21 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const quote = useQuote()
   const city = catalogue.cities.find((c) => c.id === cityId)
   const cityName = city ? nameOf(city, lang) : ''
+  // An address elsewhere moves the booking to that city, so the chosen one is always listed.
+  const cities = catalogue.cities.filter(
+    (c) => !citySite || citySite.cities.includes(c.id) || c.id === cityId,
+  )
+  const otherSites = CITY_SITES.filter((site) => citySite && site !== citySite).map((site) => ({
+    url: citySiteUrl(site),
+    name: catalogue.cities
+      .filter(
+        (c) =>
+          site.cities.includes(c.id) &&
+          serviceStatus(catalogue, 'home_cleaning', c.id) !== 'hidden',
+      )
+      .map((c) => nameOf(c, lang))
+      .join(` ${s.and} `),
+  }))
   const cleaning = serviceStatus(catalogue, 'home_cleaning', cityId)
   const setting = (key: string) => settingValue(catalogue.settings, key, cityId)
   const percent = (key: string) => formatPercent(setting(key) / 100, lang)
@@ -69,19 +86,25 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             </p>
           </div>
           <div className="flex flex-col gap-5 rounded-[20px] bg-white p-5 md:p-6">
-            <Choices
-              label={t.yourCity}
-              columns={2}
-              value={cityId}
-              onChange={setCity}
-              options={catalogue.cities.map((c) => ({
-                value: c.id,
-                label: nameOf(c, lang),
-                detail: isOpen(serviceStatus(catalogue, 'home_cleaning', c.id))
-                  ? undefined
-                  : t.comingSoon,
-              }))}
-            />
+            {cities.length > 1 ? (
+              <Choices
+                label={t.yourCity}
+                columns={2}
+                value={cityId}
+                onChange={setCity}
+                options={cities.map((c) => ({
+                  value: c.id,
+                  label: nameOf(c, lang),
+                  detail: isOpen(serviceStatus(catalogue, 'home_cleaning', c.id))
+                    ? undefined
+                    : t.comingSoon,
+                }))}
+              />
+            ) : (
+              isOpen(cleaning) && (
+                <h2 className="m-0 font-title text-xl text-ink">{s.cleaningIn(cityName)}</h2>
+              )
+            )}
             {isOpen(cleaning) ? (
               <>
                 <Choices
@@ -220,6 +243,21 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       </Band>
 
       <footer className="px-5 py-8 text-center font-body text-[15px] text-muted">
+        {otherSites.some((site) => site.name) && (
+          <p className="m-0 mb-3">
+            {s.otherCities}{lang === 'fr' ? ' : ' : ': '}
+            {otherSites
+              .filter((site) => site.name)
+              .map((site, i) => (
+                <span key={site.url}>
+                  {i > 0 && ', '}
+                  <a href={site.url} className="inline-block py-2 font-semibold text-brand">
+                    {site.name}
+                  </a>
+                </span>
+              ))}
+          </p>
+        )}
         © {new Date().getFullYear()} {APP_NAME}
       </footer>
     </main>

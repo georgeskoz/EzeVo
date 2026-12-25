@@ -22,17 +22,17 @@ const PAGES = [
     app: 'customer',
     path: '',
     name: brand.name,
-    title: `${brand.name}: home cleaning in Toronto`,
+    title: `${brand.name}: ménage à domicile, home cleaning`,
     description:
-      'Book a home clean in Toronto. See the full price first. Réservez un ménage et voyez le prix complet avant.',
+      'Réservez un ménage et voyez le prix complet avant. Book a home clean and see the full price first.',
   },
   {
     app: 'cleaner',
     path: '/pro',
     name: `${brand.name} Pro`,
-    title: `${brand.name} Pro: clean homes with us`,
+    title: `${brand.name} Pro: faites des ménages, clean homes with us`,
     description:
-      'Choose your areas and hours, and see what you receive before you accept. Choisissez vos secteurs et vos heures.',
+      'Choisissez vos secteurs et vos heures. Choose your areas and hours, and see what you receive before you accept.',
   },
 ]
 

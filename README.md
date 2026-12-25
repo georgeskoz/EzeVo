@@ -58,9 +58,12 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
 3. **Owner.** Add `OWNER_EMAIL`, sign in to the admin website once (step 4), and run Deploy again.
 4. **Website.** In Vercel, import this repository, keep the root directory at `./`, and add
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`: `vercel.json` has the rest.
-   Customers are at `/`, cleaners at `/pro` and the admin pages at `/admin`. Then add `ezevo.ca`
-   under the project's Domains and point it there in Cloudflare. Search engines are kept out at any
-   other address, and out of the admin pages everywhere.
+   Customers are at `/`, cleaners at `/pro` and the admin pages at `/admin`. In the
+   project's Domains add `admin.ezevo.ca`, which opens the admin pages, and the city sites
+   `toronto.ezevo.ca`, `ottawa.ezevo.ca` and `montreal.ezevo.ca`; in Cloudflare add the record Vercel
+   shows for each, as "DNS only". `ezevo.ca` itself follows at the launch. Search engines are kept
+   out at any other address, and out of the admin pages everywhere. Then run Deploy again, so that
+   Stripe, Google and Apple may send people back to these addresses.
 5. **Apps.** For iPhone, on a computer with Git and Node 22 or newer, run
    `node scripts/iphone.mjs https://<project>.supabase.co` in this folder. It signs in to Expo,
    makes an Expo project for each app, asks for the Apple account, and sends both apps to
@@ -92,6 +95,13 @@ screen reaches both. What only the website has: its home page (`Home.web.tsx`), 
 (`SiteHeader.web.tsx`), an address for every page (`PATHS` in each `App.tsx`), a two-column layout on
 computers (`Screen` in `packages/mobile/src/ui.tsx`), and a map from OpenStreetMap (`CleanerMap.tsx`),
 whose free tiles are for light use. Browsers get news by email, not by phone notification.
+
+The city sites are this same website. `packages/core/src/sites.json` says which cities each one offers;
+their prices and whether they are open come from the admin pages. For a new one, add a line there and
+the domain in Vercel and Cloudflare.
+
+Everything a person reads is in French and English: `strings.ts` in the apps, and `t('English',
+'Français')` in the admin pages.
 
 ## Check it
 

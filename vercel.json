@@ -5,6 +5,12 @@
   "buildCommand": "node scripts/build-site.mjs",
   "outputDirectory": "site",
   "redirects": [
+    {
+      "source": "/((?!admin).*)",
+      "has": [{ "type": "host", "value": "admin.ezevo.ca" }],
+      "destination": "/admin",
+      "permanent": false
+    },
     { "source": "/customer", "destination": "/", "permanent": false },
     { "source": "/cleaner", "destination": "/pro", "permanent": false }
   ],

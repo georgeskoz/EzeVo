@@ -2,6 +2,8 @@ import { APP_NAME, type User } from '@marketplace/core'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { api, errorText } from './api'
+import { LanguageSwitch } from './LanguageSwitch'
+import { type Words, t, useLang } from './lang'
 import { Bookings } from './pages/Bookings'
 import { Cleaners } from './pages/Cleaners'
 import { Payments } from './pages/Payments'
@@ -12,14 +14,14 @@ import { SignIn } from './pages/SignIn'
 import { Team } from './pages/Team'
 
 const PAGES = {
-  prices: 'Prices and fees',
-  services: 'Services and cities',
-  bookings: 'Bookings',
-  cleaners: 'Cleaners',
-  reviews: 'Reviews',
-  payments: 'Payments',
-  team: 'Team',
-}
+  prices: ['Prices and fees', 'Prix et frais'],
+  services: ['Services and cities', 'Services et villes'],
+  bookings: ['Bookings', 'Réservations'],
+  cleaners: ['Cleaners', 'Préposés'],
+  reviews: ['Reviews', 'Avis'],
+  payments: ['Payments', 'Paiements'],
+  team: ['Team', 'Équipe'],
+} satisfies Record<string, Words>
 type Page = keyof typeof PAGES
 
 const pageInAddress = (): Page => {
@@ -31,6 +33,12 @@ export function App() {
   const [user, setUser] = useState<User | null>()
   const [page, setPage] = useState(pageInAddress)
   const [unsaved, setUnsaved] = useState(false)
+  const lang = useLang()
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.title = t(`${APP_NAME} admin`, `Administration ${APP_NAME}`)
+  }, [lang])
 
   useEffect(() => {
     api.getUser().then(setUser, () => setUser(null))
@@ -68,7 +76,7 @@ export function App() {
           className="button"
           onClick={() => (admin.error ? admin.refetch() : catalogue.refetch())}
         >
-          Try again
+          {t('Try again', 'Réessayer')}
         </button>
       </Notice>
     )
@@ -76,19 +84,24 @@ export function App() {
   if (user && admin.data === null) {
     return (
       <Notice>
-        <p>{user.email} is not an admin account.</p>
+        <p>
+          {t(
+            `${user.email} is not an admin account.`,
+            `${user.email} n’est pas un compte d’administration.`,
+          )}
+        </p>
         <button type="button" className="button" onClick={() => api.signOut()}>
-          Sign out
+          {t('Sign out', 'Se déconnecter')}
         </button>
       </Notice>
     )
   }
-  if (!admin.data || !catalogue.data) return <Notice>Loading…</Notice>
+  if (!admin.data || !catalogue.data) return <Notice>{t('Loading…', 'Chargement…')}</Notice>
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <nav className="flex shrink-0 flex-col gap-1.5 bg-ink px-4 py-5 text-white md:w-60 md:py-7">
-        <p className="px-3.5 pb-3 font-title text-xl font-bold md:pb-4">{APP_NAME} admin</p>
+        <p className="px-3.5 pb-3 font-title text-xl font-bold md:pb-4">{t(`${APP_NAME} admin`, `Administration ${APP_NAME}`)}</p>
         {Object.entries(PAGES).map(([id, title]) => (
           <button
             key={id}
@@ -102,18 +115,19 @@ export function App() {
               history.replaceState(null, '', `#${id}`)
             }}
           >
-            {title}
-            {id === 'prices' && unsaved && page !== id && ' (unsaved)'}
+            {t(...title)}
+            {id === 'prices' && unsaved && page !== id && t(' (unsaved)', ' (non enregistré)')}
           </button>
         ))}
         <div className="mt-3 px-3.5 text-sm md:mt-auto">
+          <LanguageSwitch />
           <p className="break-words text-white/80">{admin.data.email}</p>
           <button
             type="button"
             className="min-h-[44px] font-semibold underline"
             onClick={() => api.signOut()}
           >
-            Sign out
+            {t('Sign out', 'Se déconnecter')}
           </button>
         </div>
       </nav>
@@ -139,6 +153,7 @@ function Notice({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
       {children}
+      <LanguageSwitch className="!self-center" />
     </div>
   )
 }

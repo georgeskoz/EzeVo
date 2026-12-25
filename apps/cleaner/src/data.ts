@@ -11,6 +11,7 @@ import {
 import {
   LIVE,
   api,
+  citySite,
   nameOf,
   queryClient,
   shared,
@@ -100,10 +101,13 @@ export function useArea(areaId: string, lang: Lang): string {
   return area ? nameOf(area, lang) : ''
 }
 
-/** Cities where home cleaning is open now or announced. */
+const isHere = (cityId: string) => !!citySite?.cities.includes(cityId)
+
+/** Cities where home cleaning is open now or announced, those of this city site first. */
 export function useCities() {
   const catalogue = useCatalogue()
   return catalogue.cities
     .map((city) => ({ ...city, status: serviceStatus(catalogue, 'home_cleaning', city.id) }))
     .filter((city) => isOpen(city.status) || city.status === 'coming_soon')
+    .sort((a, b) => Number(isHere(b.id)) - Number(isHere(a.id)))
 }

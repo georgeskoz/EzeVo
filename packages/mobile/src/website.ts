@@ -1,7 +1,11 @@
+import { citySiteAt } from '@marketplace/core'
 import { Platform } from 'react-native'
 import { isDemo } from './connect'
 
 export const isWeb = Platform.OS === 'web'
+
+/** The city site people are on, as at toronto.ezevo.ca. Nothing in the apps or at the main address. */
+export const citySite = isWeb ? citySiteAt(window.location.hostname) : undefined
 
 /** Where this app sits on the website: empty at the top of it, or for example "/pro". */
 export const basePath = process.env.EXPO_BASE_URL ?? ''

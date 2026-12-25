@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   addDays,
+  citySiteAt,
   cityForPostalCode,
   formatDate,
   formatMoney,
@@ -17,6 +18,12 @@ test('postal codes', () => {
   expect(cityForPostalCode(demoCatalogue, 'M6K 3P6')).toBe('toronto')
   expect(cityForPostalCode(demoCatalogue, 'J8X 1A1')).toBe('gatineau')
   expect(cityForPostalCode(demoCatalogue, 'H7A 1A1')).toBeNull()
+})
+
+test('each city site offers its own cities', () => {
+  expect(citySiteAt('ottawa.ezevo.ca')?.cities).toEqual(['ottawa', 'gatineau'])
+  expect(citySiteAt('ezevo.ca')).toBeUndefined()
+  expect(citySiteAt('admin.ezevo.ca')).toBeUndefined()
 })
 
 test('phone numbers', () => {

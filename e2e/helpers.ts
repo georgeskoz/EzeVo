@@ -10,7 +10,7 @@ const DB = process.env.DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322
 export const sql = (query: string) => execFileSync('psql', [DB, '-Atqc', query]).toString().trim()
 export const unique = (name: string) => `${name}-${Date.now()}@example.com`
 
-async function emailedCode(address: string): Promise<string> {
+export async function emailedCode(address: string): Promise<string> {
   let code = ''
   await expect(async () => {
     const found = await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`)

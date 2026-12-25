@@ -2,8 +2,7 @@ import type { AdminReview, AdminUser } from '@marketplace/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, errorText } from '../api'
-
-const day = new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium' })
+import { formatDay, t } from '../lang'
 
 function Row({ review, name, owner }: { review: AdminReview; name: string; owner: boolean }) {
   const queryClient = useQueryClient()
@@ -16,18 +15,21 @@ function Row({ review, name, owner }: { review: AdminReview; name: string; owner
   return (
     <li className="flex flex-col gap-2 rounded-[14px] border border-line bg-white p-5">
       <h2 className="text-lg font-semibold">
-        <span role="img" aria-label={`${review.rating} out of 5 stars`}>
+        <span role="img" aria-label={t(`${review.rating} out of 5 stars`, `${review.rating} étoiles sur 5`)}>
           {'★'.repeat(review.rating)}
           {'☆'.repeat(5 - review.rating)}
         </span>{' '}
-        {review.author === 'customer' ? `for ${name}` : `by ${name}, for the customer`}
+        {review.author === 'customer' 
+          ? t(`for ${name}`, `pour ${name}`)
+          : t(`by ${name}, for the customer`, `par ${name}, pour le client`)}
       </h2>
       <p className="text-sm text-muted">
-        {review.reference}, {day.format(new Date(review.created_at))}
+        {review.reference}, {formatDay(review.created_at)}
       </p>
       {review.comment && <p className="whitespace-pre-wrap break-words">{review.comment}</p>}
       {review.hidden_reason && (
-        <p className="font-semibold">Hidden, and not counted. Reason: {review.hidden_reason}</p>
+        <p className="font-semibold">{t('Hidden, and not counted. Reason: ', 'Masqué, et non compté. Raison : ')}
+          {review.hidden_reason}</p>
       )}
       {owner && !review.hidden_reason && !asking && (
         <button
@@ -35,7 +37,7 @@ function Row({ review, name, owner }: { review: AdminReview; name: string; owner
           className="min-h-[44px] self-start font-semibold text-brand underline"
           onClick={() => setAsking(true)}
         >
-          Hide this review
+          {t('Hide this review', 'Masquer cet avis')}
         </button>
       )}
       {asking && !review.hidden_reason && (
@@ -47,7 +49,7 @@ function Row({ review, name, owner }: { review: AdminReview; name: string; owner
           }}
         >
           <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-            Why it breaks the rules
+            {t('Why it breaks the rules', 'Pourquoi il enfreint les règles')}
             <input
               className="input font-normal"
               value={reason}
@@ -56,7 +58,7 @@ function Row({ review, name, owner }: { review: AdminReview; name: string; owner
             />
           </label>
           <button type="submit" className="button" disabled={!reason.trim() || hide.isPending}>
-            Hide it
+            {t('Hide it', 'Masquer')}
           </button>
         </form>
       )}
@@ -75,20 +77,22 @@ export function Reviews({ admin }: { admin: AdminUser }) {
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       <header>
-        <h1 className="text-3xl font-bold">Reviews</h1>
+        <h1 className="text-3xl font-bold">{t('Reviews', 'Avis')}</h1>
         <p className="mt-1 text-muted">
-          Hide one only if it breaks the rules, for example insults or private details. A low rating
-          is not a reason.
+          {t(
+            'Hide one only if it breaks the rules, for example insults or private details. A low rating is not a reason.',
+            'Masquez un avis seulement s’il enfreint les règles, par exemple des insultes ou des détails privés. Une note basse n’est pas une raison.',
+          )}
         </p>
       </header>
       {reviews.error && <p role="alert">{errorText(reviews.error)}</p>}
-      {reviews.data?.length === 0 && <p className="text-muted">There are no reviews yet.</p>}
+      {reviews.data?.length === 0 && <p className="text-muted">{t('There are no reviews yet.', 'Il n’y a pas encore d’avis.')}</p>}
       <ul className="flex flex-col gap-3">
         {reviews.data?.map((r) => (
           <Row
             key={r.booking_id + r.author}
             review={r}
-            name={cleaners.data?.find((c) => c.user_id === r.cleaner_id)?.name || 'a cleaner'}
+            name={cleaners.data?.find((c) => c.user_id === r.cleaner_id)?.name || t('a cleaner', 'un préposé')}
             owner={admin.role === 'owner'}
           />
         ))}

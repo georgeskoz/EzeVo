@@ -1,7 +1,9 @@
 import { APP_NAME } from '@marketplace/core'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { LanguageSwitch } from '../LanguageSwitch'
 import { api, errorText, isDemo } from '../api'
+import { t } from '../lang'
 
 export function SignIn() {
   const [email, setEmail] = useState('')
@@ -19,10 +21,10 @@ export function SignIn() {
           step.mutate()
         }}
       >
-        <h1 className="text-2xl font-bold">{APP_NAME} admin</h1>
+        <h1 className="text-2xl font-bold">{t(`${APP_NAME} admin`, `Administration ${APP_NAME}`)}</h1>
         {send.isSuccess ? (
           <label className="flex flex-col gap-1.5 font-semibold">
-            6-digit code
+            {t('6-digit code', 'Code à 6 chiffres')}
             <input
               key="code"
               className="input font-normal"
@@ -35,12 +37,14 @@ export function SignIn() {
               onChange={(e) => setCode(e.target.value)}
             />
             <span className="text-sm font-normal text-muted">
-              {isDemo ? 'Preview: type any 6 digits.' : `Sent to ${email.trim()}.`}
+              {isDemo
+                ? t('Preview: type any 6 digits.', 'Aperçu : entrez 6 chiffres au choix.')
+                : t(`Sent to ${email.trim()}.`, `Envoyé à ${email.trim()}.`)}
             </span>
           </label>
         ) : (
           <label className="flex flex-col gap-1.5 font-semibold">
-            Email
+            {t('Email', 'Courriel')}
             <input
               key="email"
               className="input font-normal"
@@ -58,7 +62,7 @@ export function SignIn() {
           </p>
         )}
         <button type="submit" className="button" disabled={step.isPending}>
-          {send.isSuccess ? 'Sign in' : 'Send the code'}
+          {send.isSuccess ? t('Sign in', 'Se connecter') : t('Send the code', 'Envoyer le code')}
         </button>
         {send.isSuccess && (
           <button
@@ -70,9 +74,10 @@ export function SignIn() {
               send.reset()
             }}
           >
-            Use another email
+            {t('Use another email', 'Utiliser une autre adresse')}
           </button>
         )}
+        <LanguageSwitch className="text-brand" />
       </form>
     </main>
   )

@@ -7,17 +7,18 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, errorText } from '../api'
+import { fromText } from '../settings'
+import { type Words, formatDay, lang, t } from '../lang'
 
-const KIND = { visit: 'Clean', late_fee: 'Late-cancellation fee', tip: 'Tip' }
-const STATUS = {
-  pending: 'Going through',
-  held: 'Held on the card',
-  captured: 'Paid',
-  released: 'Released, not charged',
-  failed: 'Refused by the bank',
+const KIND: Record<AdminPayment['kind'], Words> = { visit: ['Clean', 'Ménage'], late_fee: ['Late-cancellation fee', 'Frais d’annulation tardive'], tip: ['Tip', 'Pourboire'] }
+const STATUS: Record<AdminPayment['status'], Words> = {
+  pending: ['Going through', 'En traitement'],
+  held: ['Held on the card', 'Retenu sur la carte'],
+  captured: ['Paid', 'Payé'],
+  released: ['Released, not charged', 'Libéré, non facturé'],
+  failed: ['Refused by the bank', 'Refusé par la banque'],
 }
-const day = new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium' })
-const money = (cents: number) => formatMoney(cents, 'en', true)
+const money = (cents: number) => formatMoney(cents, lang, true)
 
 function Mode({ mode, owner }: { mode: PaymentMode; owner: boolean }) {
   const queryClient = useQueryClient()
@@ -28,13 +29,19 @@ function Mode({ mode, owner }: { mode: PaymentMode; owner: boolean }) {
   return (
     <section className="flex flex-col items-start gap-3 rounded-[14px] border border-line bg-white p-5">
       <h2 className="text-xl font-semibold">
-        {mode === 'test' ? 'Test payments are on' : 'Payments are off'}
+        {mode === 'test' ? t('Test payments are on', 'Les paiements d’essai sont activés') : t('Payments are off', 'Les paiements sont désactivés')}
       </h2>
       <p className="text-muted">
         {mode === 'test'
-          ? 'New bookings need a Stripe test card, such as 4242 4242 4242 4242. No real money moves.'
-          : 'New bookings need no card, and nobody is charged.'}{' '}
-        Real payments cannot be switched on until the payment setup has been approved.
+          ? t(
+              'New bookings need a Stripe test card, such as 4242 4242 4242 4242. No real money moves.',
+              'Les nouvelles réservations demandent une carte d’essai Stripe, comme 4242 4242 4242 4242. Aucun argent réel ne circule.',
+            )
+          : t(
+              'New bookings need no card, and nobody is charged.',
+              'Les nouvelles réservations ne demandent pas de carte, et personne n’est facturé.',
+            )}{' '}
+        {t('Real payments cannot be switched on until the payment setup has been approved.', 'Les vrais paiements ne peuvent pas être activés avant l’approbation du système de paiement.')}
       </p>
       {owner && (
         <button
@@ -43,7 +50,7 @@ function Mode({ mode, owner }: { mode: PaymentMode; owner: boolean }) {
           disabled={change.isPending}
           onClick={() => change.mutate(mode === 'test' ? 'off' : 'test')}
         >
-          {mode === 'test' ? 'Switch payments off' : 'Switch test payments on'}
+          {mode === 'test' ? t('Switch payments off', 'Désactiver les paiements') : t('Switch test payments on', 'Activer les paiements d’essai')}
         </button>
       )}
       {change.error && (
@@ -58,9 +65,9 @@ function Mode({ mode, owner }: { mode: PaymentMode; owner: boolean }) {
 function Refund({ payment, onDone }: { payment: AdminPayment; onDone: () => void }) {
   const queryClient = useQueryClient()
   const left = payment.captured_cents - payment.refunded_cents - payment.refund_pending_cents
-  const [amount, setAmount] = useState((left / 100).toFixed(2))
+  const [amount, setAmount] = useState((left / 100).toFixed(2).replace('.', t('.', ',')))
   const [reason, setReason] = useState('')
-  const cents = Math.round(Number(amount) * 100)
+  const cents = fromText(amount, '$') ?? 0
   const valid = cents > 0 && cents <= left && !!reason.trim()
   const send = useMutation({
     mutationFn: () => api.refundPayment(payment.id, cents, reason),
@@ -77,13 +84,18 @@ function Refund({ payment, onDone }: { payment: AdminPayment; onDone: () => void
         send.mutate()
       }}
     >
-      <h2 className="text-xl font-semibold">Refund {payment.reference}</h2>
+      <h2 className="text-xl font-semibold">
+        {t('Refund', 'Rembourser')} {payment.reference}
+      </h2>
       <p className="text-muted">
-        Up to {money(left)}. We and the cleaner each give back our own share of it.
+        {t(
+          `Up to ${money(left)}. We and the cleaner each give back our own share of it.`,
+          `Jusqu’à ${money(left)}. Le préposé et nous rendons chacun notre part.`,
+        )}
       </p>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="flex flex-col gap-1 text-sm font-semibold">
-          Amount in dollars
+          {t('Amount in dollars', 'Montant en dollars')}
           <input
             className="input font-normal"
             inputMode="decimal"
@@ -92,7 +104,7 @@ function Refund({ payment, onDone }: { payment: AdminPayment; onDone: () => void
           />
         </label>
         <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-          Reason, for our records
+          {t('Reason, for our records', 'Raison, pour nos dossiers')}
           <input
             className="input font-normal"
             value={reason}
@@ -101,10 +113,10 @@ function Refund({ payment, onDone }: { payment: AdminPayment; onDone: () => void
           />
         </label>
         <button type="submit" className="button" disabled={!valid || send.isPending}>
-          Refund {cents > 0 ? money(cents) : ''}
+          {t('Refund', 'Rembourser')} {cents > 0 ? money(cents) : ''}
         </button>
         <button type="button" className="button-plain" onClick={onDone}>
-          Cancel
+          {t('Cancel', 'Annuler')}
         </button>
       </div>
       {send.error && (
@@ -128,26 +140,26 @@ export function Payments({ mode, admin }: { mode: PaymentMode; admin: AdminUser 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
       <header>
-        <h1 className="text-3xl font-bold">Payments</h1>
+        <h1 className="text-3xl font-bold">{t('Payments', 'Paiements')}</h1>
         <p className="mt-1 text-muted">
-          The price is held when free cancellation ends, and taken when the job is finished.
+          {t('The price is held when free cancellation ends, and taken when the job is finished.', 'Le prix est retenu à la fin de l’annulation gratuite, puis prélevé quand le ménage est terminé.')}
         </p>
       </header>
       <Mode mode={mode} owner={owner} />
       {payments.error && <p role="alert">{errorText(payments.error)}</p>}
       {opened && <Refund key={opened.id} payment={opened} onDone={() => setRefunding(null)} />}
-      {payments.data?.length === 0 && <p className="text-muted">There are no payments yet.</p>}
+      {payments.data?.length === 0 && <p className="text-muted">{t('There are no payments yet.', 'Il n’y a pas encore de paiement.')}</p>}
       {!!payments.data?.length && (
         <div className="table-card">
           <table>
             <thead>
               <tr>
-                <th scope="col">Booking</th>
-                <th scope="col">For</th>
-                <th scope="col">Amount</th>
-                <th scope="col">We keep, with taxes</th>
-                <th scope="col">Status</th>
-                {owner && <th scope="col">Refund</th>}
+                <th scope="col">{t('Booking', 'Réservation')}</th>
+                <th scope="col">{t('For', 'Pour')}</th>
+                <th scope="col">{t('Amount', 'Montant')}</th>
+                <th scope="col">{t('We keep, with taxes', 'Notre part, avec taxes')}</th>
+                <th scope="col">{t('Status', 'Statut')}</th>
+                {owner && <th scope="col">{t('Refund', 'Remboursement')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -156,32 +168,34 @@ export function Payments({ mode, admin }: { mode: PaymentMode; admin: AdminUser 
                   <th scope="row">
                     {p.reference}
                     <span className="block text-sm font-normal text-muted">
-                      {day.format(new Date(p.created_at))}
+                      {formatDay(p.created_at)}
                     </span>
                   </th>
-                  <td>{KIND[p.kind]}</td>
+                  <td>{t(...KIND[p.kind])}</td>
                   <td>{money(p.captured_cents || p.amount_cents)}</td>
                   <td>{money(p.platform_cents)}</td>
                   <td>
-                    {STATUS[p.status]}
+                    {t(...STATUS[p.status])}
                     {p.refunded_cents > 0 && (
                       <span className="block text-sm text-muted">
-                        Refunded: {money(p.refunded_cents)}
+                        {t('Refunded: ', 'Remboursé : ')}
+                        {money(p.refunded_cents)}
                       </span>
                     )}
                     {p.refund_pending_cents > 0 && (
                       <span className="block text-sm text-muted">
-                        Refund going through: {money(p.refund_pending_cents)}
+                        {t('Refund going through: ', 'Remboursement en traitement : ')}
+                        {money(p.refund_pending_cents)}
                       </span>
                     )}
                     {p.disputed_at && (
                       <span className="block font-semibold text-danger">
-                        Disputed by the customer. Answer it in Stripe.
+                        {t('Disputed by the customer. Answer it in Stripe.', 'Contesté par le client. Répondez dans Stripe.')}
                       </span>
                     )}
                     {p.stuck && (
                       <span className="block font-semibold text-danger">
-                        Stopped after 8 tries. Check it in Stripe.
+                        {t('Stopped after 8 tries. Check it in Stripe.', 'Arrêté après 8 essais. Vérifiez dans Stripe.')}
                       </span>
                     )}
                     {p.last_error && (
@@ -194,10 +208,10 @@ export function Payments({ mode, admin }: { mode: PaymentMode; admin: AdminUser 
                         <button
                           type="button"
                           className="min-h-[44px] font-semibold text-brand underline"
-                          aria-label={`Refund ${p.reference}, ${KIND[p.kind]}`}
+                          aria-label={`${t('Refund', 'Rembourser')} ${p.reference}, ${t(...KIND[p.kind])}`}
                           onClick={() => setRefunding(p.id)}
                         >
-                          Refund
+                          {t('Refund', 'Rembourser')}
                         </button>
                       )}
                     </td>

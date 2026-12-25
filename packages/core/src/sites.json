@@ -1,0 +1,5 @@
+[
+  { "name": "toronto", "cities": ["toronto"] },
+  { "name": "ottawa", "cities": ["ottawa", "gatineau"] },
+  { "name": "montreal", "cities": ["montreal"] }
+]

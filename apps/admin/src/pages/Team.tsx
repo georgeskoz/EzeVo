@@ -2,17 +2,18 @@ import type { AdminUser } from '@marketplace/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, errorText } from '../api'
+import { t } from '../lang'
 
 type Rights = Pick<AdminUser, 'email' | 'role' | 'can_edit_prices' | 'can_review_cleaners'>
 const NEW: Rights = { email: '', role: 'operator', can_edit_prices: false, can_review_cleaners: false }
 
 const rights = (a: AdminUser) =>
   a.role === 'owner'
-    ? 'Everything'
+    ? t('Everything', 'Tout')
     : [
-        'Look at everything except applications',
-        a.can_edit_prices && 'change prices',
-        a.can_review_cleaners && 'review cleaners',
+        t('Look at everything except applications', 'Tout consulter, sauf les candidatures'),
+        a.can_edit_prices && t('change prices', 'modifier les prix'),
+        a.can_review_cleaners && t('review cleaners', 'évaluer les préposés'),
       ]
         .filter(Boolean)
         .join(', ')
@@ -36,8 +37,8 @@ export function Team({ admin }: { admin: AdminUser }) {
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       <header>
-        <h1 className="text-3xl font-bold">Team</h1>
-        <p className="mt-1 text-muted">Who can use this admin site, and what they may change.</p>
+        <h1 className="text-3xl font-bold">{t('Team', 'Équipe')}</h1>
+        <p className="mt-1 text-muted">{t('Who can use this admin site, and what they may change.', 'Qui peut utiliser ce site d’administration, et ce que chacun peut modifier.')}</p>
       </header>
       {problem && (
         <p role="alert" className="text-danger">
@@ -49,40 +50,40 @@ export function Team({ admin }: { admin: AdminUser }) {
           <table>
             <thead>
               <tr>
-                <th scope="col">Email</th>
-                <th scope="col">Role</th>
-                <th scope="col">May do</th>
-                {owner && <th scope="col">Change</th>}
+                <th scope="col">{t('Email', 'Courriel')}</th>
+                <th scope="col">{t('Role', 'Rôle')}</th>
+                <th scope="col">{t('May do', 'Peut faire')}</th>
+                {owner && <th scope="col">{t('Change', 'Modifier')}</th>}
               </tr>
             </thead>
             <tbody>
               {team.data.map((a) => (
                 <tr key={a.user_id} className="align-top">
                   <th scope="row">{a.email}</th>
-                  <td>{a.role === 'owner' ? 'Owner' : 'Operator'}</td>
+                  <td>{a.role === 'owner' ? t('Owner', 'Propriétaire') : t('Operator', 'Opérateur')}</td>
                   <td>{rights(a)}</td>
                   {owner && (
                     <td>
                       {a.user_id === admin.user_id ? (
-                        <span className="text-muted">This is you</span>
+                        <span className="text-muted">{t('This is you', 'C’est vous')}</span>
                       ) : (
                         <div className="flex gap-4">
                           <button
                             type="button"
                             className="min-h-[44px] font-semibold text-brand underline"
-                            aria-label={`Change ${a.email}`}
+                            aria-label={`${t('Change', 'Modifier')} ${a.email}`}
                             onClick={() => setForm(a)}
                           >
-                            Change
+                            {t('Change', 'Modifier')}
                           </button>
                           <button
                             type="button"
                             className="min-h-[44px] font-semibold text-danger underline"
-                            aria-label={`Remove ${a.email}`}
+                            aria-label={`${t('Remove', 'Retirer')} ${a.email}`}
                             disabled={remove.isPending}
                             onClick={() => remove.mutate(a.user_id)}
                           >
-                            Remove
+                            {t('Remove', 'Retirer')}
                           </button>
                         </div>
                       )}
@@ -96,7 +97,7 @@ export function Team({ admin }: { admin: AdminUser }) {
       )}
       {owner && !form && (
         <button type="button" className="button self-start" onClick={() => setForm(NEW)}>
-          Add someone
+          {t('Add someone', 'Ajouter quelqu’un')}
         </button>
       )}
       {form && (
@@ -107,10 +108,10 @@ export function Team({ admin }: { admin: AdminUser }) {
             save.mutate(form)
           }}
         >
-          <h2 className="text-xl font-semibold">{existing ? form.email : 'Add someone'}</h2>
+          <h2 className="text-xl font-semibold">{existing ? form.email : t('Add someone', 'Ajouter quelqu’un')}</h2>
           {!existing && (
             <label className="flex w-full max-w-md flex-col gap-1 text-sm font-semibold">
-              Their email
+              {t('Their email', 'Son courriel')}
               <input
                 className="input font-normal"
                 type="email"
@@ -119,7 +120,7 @@ export function Team({ admin }: { admin: AdminUser }) {
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
               />
               <span className="font-normal text-muted">
-                They must have signed in on this site once, so that the address is confirmed.
+                {t('They must have signed in on this site once, so that the address is confirmed.', 'La personne doit s’être connectée une fois sur ce site, pour confirmer son adresse.')}
               </span>
             </label>
           )}
@@ -129,7 +130,7 @@ export function Team({ admin }: { admin: AdminUser }) {
               checked={form.role === 'owner'}
               onChange={(e) => setForm({ ...form, role: e.target.checked ? 'owner' : 'operator' })}
             />
-            Owner: may do everything, payments and this page included
+            {t('Owner: may do everything, payments and this page included', 'Propriétaire : peut tout faire, y compris les paiements et cette page')}
           </label>
           {form.role === 'operator' && (
             <>
@@ -139,7 +140,7 @@ export function Team({ admin }: { admin: AdminUser }) {
                   checked={form.can_edit_prices}
                   onChange={(e) => setForm({ ...form, can_edit_prices: e.target.checked })}
                 />
-                May change prices and fees
+                {t('May change prices and fees', 'Peut modifier les prix et les frais')}
               </label>
               <label className="flex min-h-[44px] items-center gap-3">
                 <input
@@ -147,16 +148,16 @@ export function Team({ admin }: { admin: AdminUser }) {
                   checked={form.can_review_cleaners}
                   onChange={(e) => setForm({ ...form, can_review_cleaners: e.target.checked })}
                 />
-                May review cleaners, their identity documents included
+                {t('May review cleaners, their identity documents included', 'Peut évaluer les préposés, y compris leurs pièces d’identité')}
               </label>
             </>
           )}
           <div className="flex gap-3">
             <button type="submit" className="button" disabled={save.isPending}>
-              Save
+              {t('Save', 'Enregistrer')}
             </button>
             <button type="button" className="button-plain" onClick={() => setForm(null)}>
-              Cancel
+              {t('Cancel', 'Annuler')}
             </button>
           </div>
         </form>

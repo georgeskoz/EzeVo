@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { History } from '../History'
 import { api, errorText } from '../api'
+import { lang, nameOf, t } from '../lang'
 import {
   EXTRAS,
   FEES,
@@ -44,7 +45,7 @@ export function Prices(props: {
     if (problem || setting.key !== 'late_cancel_cleaner_share') return problem
     const fee = settings.get(`late_cancel_fee:${setting.city_id}`)
     return (value ?? 0) > ((fee && valueOf(fee)) ?? Number.POSITIVE_INFINITY)
-      ? 'Higher than the fee.'
+      ? t('Higher than the fee.', 'Plus élevé que les frais.')
       : null
   }
 
@@ -92,7 +93,7 @@ export function Prices(props: {
               <th scope="col">{heading}</th>
               {cities.map((city) => (
                 <th key={city?.id ?? 'all'} scope="col">
-                  {city?.name_en ?? 'All cities'}
+                  {city ? nameOf(city) : t('All cities', 'Toutes les villes')}
                 </th>
               ))}
             </tr>
@@ -100,7 +101,7 @@ export function Prices(props: {
           <tbody>
             {rows.map((row) => (
               <tr key={row.key}>
-                <th scope="row">{row.label}</th>
+                <th scope="row">{t(...row.label)}</th>
                 {cities.map((city) => {
                   const id = `${row.key}:${city?.id ?? 'all'}`
                   const setting = settings.get(id)
@@ -110,18 +111,22 @@ export function Prices(props: {
                   return (
                     <td key={id} className="align-top">
                       <span className="flex items-center gap-1.5">
-                        {row.unit === '$' && <span className="text-muted">$</span>}
+                        {row.unit === '$' && lang === 'en' && <span className="text-muted">$</span>}
                         <input
                           className={`input w-24 ${problem ? '!border-danger' : changed ? '!border-brand bg-brand-soft font-semibold' : ''}`}
                           inputMode={row.unit === 'hours' ? 'numeric' : 'decimal'}
-                          aria-label={`${row.label}, ${city?.name_en ?? 'all cities'}`}
+                          aria-label={`${t(...row.label)}, ${city ? nameOf(city) : t('all cities', 'toutes les villes')}`}
                           aria-invalid={!!problem}
                           aria-describedby={problem ? `${id}-problem` : undefined}
                           disabled={!canEdit || save.isPending}
                           value={edits[id]?.text ?? toText(setting.value, row.unit)}
                           onChange={(e) => edit(setting, e.target.value)}
                         />
-                        {row.unit !== '$' && <span className="text-muted">{row.unit}</span>}
+                        {(row.unit !== '$' || lang === 'fr') && (
+                          <span className="text-muted">
+                            {row.unit === 'hours' ? t('hours', 'heures') : row.unit}
+                          </span>
+                        )}
                       </span>
                       {problem && (
                         <span id={`${id}-problem`} className="mt-1 block text-sm text-danger">
@@ -139,22 +144,27 @@ export function Prices(props: {
     </section>
   )
 
-  const count = `${changes.length} unsaved ${changes.length === 1 ? 'change' : 'changes'}`
+  const count = t(
+    `${changes.length} unsaved ${changes.length === 1 ? 'change' : 'changes'}`,
+    changes.length === 1
+      ? '1 changement non enregistré'
+      : `${changes.length} changements non enregistrés`,
+  )
   return (
     <div className="flex max-w-6xl flex-col gap-7">
       <header className="sticky top-0 z-10 -mx-5 -mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-line bg-ground px-5 py-4 md:-mx-8 md:-mt-8 md:px-8">
         <div>
-          <h1 className="text-3xl font-bold">Prices and fees</h1>
-          <p className="mt-1 text-muted">Home cleaning, before tax. For new bookings only.</p>
+          <h1 className="text-3xl font-bold">{t('Prices and fees', 'Prix et frais')}</h1>
+          <p className="mt-1 text-muted">{t('Home cleaning, before tax. For new bookings only.', 'Ménage à domicile, avant taxes. Pour les nouvelles réservations seulement.')}</p>
         </div>
         {canEdit ? (
           <div className="flex flex-wrap items-center gap-3">
             <span role="status" className="text-muted">
-              {unsaved ? count : save.isSuccess ? 'Saved for new bookings' : ''}
+              {unsaved ? count : save.isSuccess ? t('Saved for new bookings', 'Enregistré pour les nouvelles réservations') : ''}
             </span>
             {unsaved && (
               <button type="button" className="button-plain" disabled={save.isPending} onClick={undo}>
-                Undo
+                {t('Undo', 'Annuler')}
               </button>
             )}
             <button
@@ -163,11 +173,11 @@ export function Prices(props: {
               disabled={!unsaved || invalid || save.isPending}
               onClick={() => save.mutate()}
             >
-              Save changes
+              {t('Save changes', 'Enregistrer')}
             </button>
           </div>
         ) : (
-          <p className="text-muted">You can look, but not change these.</p>
+          <p className="text-muted">{t('You can look, but not change these.', 'Vous pouvez consulter ces valeurs, mais pas les modifier.')}</p>
         )}
         {save.error && (
           <p role="alert" className="w-full text-danger">
@@ -175,15 +185,17 @@ export function Prices(props: {
           </p>
         )}
       </header>
-      {table('Standard clean', HOMES, catalogue.cities, 'Home')}
-      {table('Fees and cancellation', FEES, catalogue.cities, 'Setting')}
+      {table(t('Standard clean', 'Ménage régulier'), HOMES, catalogue.cities, t('Home', 'Logement'))}
+      {table(t('Fees and cancellation', 'Frais et annulation'), FEES, catalogue.cities, t('Setting', 'Réglage'))}
       <div className="grid gap-7 lg:grid-cols-2">
-        {table('Extras', EXTRAS, [null], 'Extra')}
+        {table(t('Extras', 'Options'), EXTRAS, [null], t('Extra', 'Option'))}
         <div className="flex flex-col gap-7">
-          {table('Repeat-visit discounts', REPEATS, [null], 'How often')}
+          {table(t('Repeat-visit discounts', 'Rabais pour visites régulières'), REPEATS, [null], t('How often', 'Fréquence'))}
           <p className="text-muted">
-            Discounts start with the second visit. Booked cleans keep the price and cancellation
-            rule the customer agreed to.
+            {t(
+              'Discounts start with the second visit. Booked cleans keep the price and cancellation rule the customer agreed to.',
+              'Les rabais commencent à la deuxième visite. Les ménages déjà réservés gardent le prix et la règle d’annulation acceptés par le client.',
+            )}
           </p>
         </div>
       </div>

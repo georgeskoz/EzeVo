@@ -3,6 +3,9 @@ import type { Lang } from '@marketplace/core'
 // Words only the home page of the website uses.
 
 const en = {
+  cleaningIn: (city: string) => `Home cleaning in ${city}`,
+  and: 'and',
+  otherCities: 'Our other cities',
   yourPrice: (price: string, time: string) => `${price} before tax, about ${time}`,
 
   howTitle: 'How it works',
@@ -33,6 +36,9 @@ const en = {
 export type SiteStrings = typeof en
 
 const fr: SiteStrings = {
+  cleaningIn: (city) => `Ménage à domicile à ${city}`,
+  and: 'et',
+  otherCities: 'Nos autres villes',
   yourPrice: (price, time) => `${price} avant taxes, environ ${time}`,
 
   howTitle: 'Comment ça marche',
@@ -55,7 +61,7 @@ const fr: SiteStrings = {
   checksText: 'Avant le tout premier ménage, un membre de notre équipe vérifie :',
   checks: ['Une pièce d’identité', 'Le casier judiciaire', 'L’assurance', 'Deux références, par téléphone', 'L’identité, lors d’un appel vidéo'],
 
-  workTitle: 'Vous faites des ménages ?',
+  workTitle: 'Vous faites des ménages?',
   workText: 'Choisissez vos secteurs et vos heures. Vous voyez ce que vous recevez avant d’accepter, et vous pouvez toujours refuser.',
   workButton: 'Travailler avec nous',
 }
