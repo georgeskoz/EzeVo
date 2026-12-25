@@ -61,9 +61,12 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
    Customers are at `/`, cleaners at `/pro` and the admin pages at `/admin`. Then add `ezevo.ca`
    under the project's Domains and point it there in Cloudflare. Search engines are kept out at any
    other address, and out of the admin pages everywhere.
-5. **Apps.** An Expo project for each app, with `CUSTOMER_EAS_PROJECT_ID`, `CLEANER_EAS_PROJECT_ID`,
-   the `EXPO_PUBLIC_` values and `GOOGLE_MAPS_ANDROID_KEY` in its environments. Set the bundle
-   identifiers in `app.config.ts`. Build with `eas build` in the app's folder.
+5. **Apps.** For iPhone, on a computer with Git and Node 22 or newer, run
+   `node scripts/iphone.mjs https://<project>.supabase.co` in this folder. It signs in to Expo,
+   makes an Expo project for each app, asks for the Apple account, and sends both apps to
+   TestFlight. Commit the two `expo-project.json` files it fills in. For Android, set
+   `GOOGLE_MAPS_ANDROID_KEY` with `eas env:set` first, then run `eas build -p android` in each
+   app's folder.
 6. **Google and Apple sign-in**, if wanted: set each up under Authentication in Supabase, then build
    with `EXPO_PUBLIC_SIGN_IN_WITH=apple,google`. The buttons stay hidden until then. For people who
    hide their address with Apple, also register the domain with Apple's email relay.
