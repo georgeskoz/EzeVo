@@ -1,7 +1,15 @@
-import { type Booking, type Catalogue, type Quote, type User, quoteClean } from '@marketplace/core'
+import {
+  type Booking,
+  type Catalogue,
+  type Quote,
+  type User,
+  isOpen,
+  quoteClean,
+  serviceStatus,
+} from '@marketplace/core'
 import { LIVE, api, useCatalogue } from '@marketplace/mobile'
 import { useQuery } from '@tanstack/react-query'
-import { type Draft, useDraft, usePreferences } from './store'
+import { draftFrom, type Draft, useDraft, usePreferences } from './store'
 
 export const quoteDraft = (catalogue: Catalogue, draft: Draft, cityId: string) =>
   quoteClean(catalogue, {
@@ -43,7 +51,7 @@ export const useOfferChoices = (user: User | null | undefined) =>
     enabled: !!user,
   })
 
-const isOver = (b: Booking) =>
+export const isOver = (b: Booking) =>
   b.status === 'cancelled' || b.status === 'no_match' || b.status === 'finished'
 
 export const useBookingsQuery = (user: User | null | undefined) =>
@@ -54,3 +62,36 @@ export const useBookingsQuery = (user: User | null | undefined) =>
     ...LIVE,
     refetchInterval: (query) => (query.state.data?.every(isOver) ? false : LIVE.refetchInterval),
   })
+
+/** Who finished a visit here before, and can be asked first. */
+export const useMyCleaners = (user: User | null | undefined) =>
+  useQuery({
+    queryKey: ['my-cleaners', user?.id],
+    queryFn: () => api.getMyCleaners(),
+    enabled: !!user,
+    refetchOnMount: 'always',
+  }).data
+
+/** The soonest visit still to come, and the latest one finished. */
+export function nextAndLast(bookings: Booking[] | undefined) {
+  const by = (list: Booking[] = []) => list.sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+  return {
+    next: by(bookings?.filter((b) => !isOver(b)))[0],
+    last: by(bookings?.filter((b) => b.status === 'finished')).at(-1),
+  }
+}
+
+/** The price today of a clean like this one, or null where bookings are closed. */
+export const priceAgain = (catalogue: Catalogue, booking: Booking) =>
+  isOpen(serviceStatus(catalogue, 'home_cleaning', booking.city_id))
+    ? quoteDraft(catalogue, { ...useDraft.getState().draft, ...draftFrom(booking) }, booking.city_id)
+        .subtotal
+    : null
+
+/** Fills in the form from an earlier visit. Only the day, and any code to get in, are left. */
+export function startAgain(booking: Booking) {
+  const { startOver, update } = useDraft.getState()
+  usePreferences.getState().setCity(booking.city_id)
+  startOver()
+  update({ ...draftFrom(booking), cleanerId: booking.cleaner_id })
+}

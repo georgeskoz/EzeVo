@@ -2,6 +2,7 @@ import {
   type Cleaner,
   type CleanerDocument,
   type DocumentKind,
+  type Job,
   type Lang,
   type User,
   isOpen,
@@ -74,6 +75,18 @@ export const useJobsQuery = (enabled = true) =>
 
 export const useJobPayments = () =>
   useQuery({ queryKey: ['job-payments'], queryFn: () => api.getJobPayments(), ...LIVE }).data
+
+export const useDaysOffQuery = () =>
+  useQuery({
+    queryKey: ['days-off'],
+    queryFn: () => api.getDaysOff(),
+    refetchOnMount: 'always',
+  })
+
+export const LIVE_JOB = ['accepted', 'on_the_way', 'arrived', 'in_progress']
+
+export const mapOf = (job: Job) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${job.street}, ${job.postal_code}`)}`
 
 export const refreshCleaner = () => queryClient.invalidateQueries({ queryKey: ['cleaner'] })
 export const refreshWork = () =>

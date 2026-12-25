@@ -7,6 +7,7 @@ import { BookingScreen } from './screens/Booking'
 import { BookingsScreen } from './screens/Bookings'
 import { ChatScreen } from './screens/Chat'
 import { CleanScreen } from './screens/Clean'
+import { HelpScreen } from './screens/Help'
 import { HomeScreen } from './screens/Home'
 import { OffersScreen } from './screens/Offers'
 import { ReviewScreen } from './screens/Review'
@@ -26,6 +27,7 @@ const PATHS = {
   Booking: 'bookings/:id',
   Chat: 'bookings/:id/messages',
   Offers: 'offers/:token?',
+  Help: 'help',
 }
 
 export function App() {
@@ -55,6 +57,7 @@ export function App() {
         <Stack.Screen name="Booking" options={{ title: t.yourBooking }} component={BookingScreen} />
         <Stack.Screen name="Chat" options={{ title: t.messages }} component={ChatScreen} />
         <Stack.Screen name="Offers" options={{ title: t.offers }} component={OffersScreen} />
+        <Stack.Screen name="Help" options={{ title: t.help }} component={HelpScreen} />
       </Stack.Navigator>
     </AppShell>
   )

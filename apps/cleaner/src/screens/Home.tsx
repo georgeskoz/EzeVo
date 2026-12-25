@@ -32,17 +32,20 @@ import { useMutation } from '@tanstack/react-query'
 import { type ReactNode, useCallback } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import {
+  LIVE_JOB,
   isInPlace,
   latest,
   refreshCleaner,
   useArea,
   useCleanerQuery,
+  useDaysOffQuery,
   useJobsQuery,
   useOffersQuery,
   useStrings,
 } from '../data'
 import type { ScreenProps } from '../navigation'
 import { Payouts } from '../ui/Payouts'
+import { NextJob, WeekAhead } from '../ui/Plan'
 
 type Navigation = ScreenProps<'Home'>['navigation']
 
@@ -160,16 +163,15 @@ function WorkCard(props: { work: Offer | Job; label?: string; onPress: () => voi
   )
 }
 
-const LIVE = ['accepted', 'on_the_way', 'arrived', 'in_progress']
-
 function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigation }) {
   const { lang, t } = useStrings()
   const offers = useOffersQuery(cleaner.status === 'approved')
   const jobs = useJobsQuery()
+  const daysOff = useDaysOffQuery().data ?? []
   const problem = offers.error ?? jobs.error
   const open = (screen: 'Offer' | 'Job', id: string) => navigation.navigate(screen, { id })
-  const coming = jobs.data?.filter((j) => LIVE.includes(j.status)) ?? []
-  const earlier = jobs.data?.filter((j) => !LIVE.includes(j.status)).reverse() ?? []
+  const coming = jobs.data?.filter((j) => LIVE_JOB.includes(j.status)) ?? []
+  const earlier = jobs.data?.filter((j) => !LIVE_JOB.includes(j.status)).reverse() ?? []
   const insuranceEnd = cleaner.documents.find(
     (d) => d.kind === 'insurance' && d.status === 'approved',
   )?.expires_on
@@ -203,6 +205,7 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
         </Banner>
       )}
       <ErrorText>{problem && errorText(problem, t)}</ErrorText>
+      <NextJob jobs={coming} onOpen={(id) => open('Job', id)} />
       <Columns
         main={
           <>
@@ -243,11 +246,19 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
           </>
         }
         side={
-          <View className="gap-3">
-            <Heading>{t.account}</Heading>
-            <Row title={t.earnings} note="" onPress={() => navigation.navigate('Earnings')} />
-            <Steps cleaner={cleaner} navigation={navigation} />
-          </View>
+          <>
+            <WeekAhead jobs={coming} daysOff={daysOff} />
+            <View className="gap-3">
+              <Heading>{t.account}</Heading>
+              <Row
+                title={t.daysOff}
+                note={t.daysOffNote(daysOff.length)}
+                onPress={() => navigation.navigate('DaysOff')}
+              />
+              <Row title={t.earnings} note="" onPress={() => navigation.navigate('Earnings')} />
+              <Steps cleaner={cleaner} navigation={navigation} />
+            </View>
+          </>
         }
       />
     </>
@@ -311,6 +322,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
                 <Body>{t.intro}</Body>
               </Banner>
               <SignIn />
+              <Button kind="plain" label={t.help} onPress={() => navigation.navigate('Help')} />
             </>
           }
           side={isWeb && <WhatYouNeed />}
@@ -338,6 +350,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       {(status === 'approved' || status === 'paused') && (
         <Work cleaner={cleaner.data} navigation={navigation} />
       )}
+      <Button kind="plain" label={t.help} onPress={() => navigation.navigate('Help')} />
       <Account email={user.email} app="cleaner" />
     </Frame>
   )

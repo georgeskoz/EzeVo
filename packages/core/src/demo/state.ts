@@ -27,6 +27,7 @@ export interface DemoBooking extends Booking {
   arrived_at: string | null
   /** Cleaners who said no, or gave the job back. */
   refused_by: string[]
+  preferred_cleaner_id: string | null
 }
 
 export interface DemoMessage {
@@ -56,6 +57,8 @@ export interface DemoState {
   promotions: Omit<Promotion, 'uses' | 'given_cents' | 'email_audience' | 'sms_audience'>[]
   offerChoices: Record<string, OfferChoices>
   mailingAddress: string | null
+  /** By cleaner. */
+  daysOff: Record<string, string[]>
 }
 
 /** A plain picture with a word on it, standing in for a photo or document. */
@@ -129,13 +132,14 @@ const fresh = (): DemoState =>
     promotions: [],
     offerChoices: {},
     mailingAddress: null,
+    daysOff: {},
     cleaners: [
       sampleCleaner('demo-ana', 'Ana', 'Ana Example', true),
       sampleCleaner('demo-marc', 'Marc', 'Marc Sample', false),
     ],
   })
 
-const KEY = 'marketplace-demo-v6'
+const KEY = 'marketplace-demo-v7'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

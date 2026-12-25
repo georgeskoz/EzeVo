@@ -83,7 +83,7 @@ select is((select count(*)::int from private.outbox where kind = 'chat_message')
   'a run of messages is one notification');
 
 -- Location
-update bookings set visit_date = pg_temp.day(0), starts_at = now() where id = (select id from b);
+update bookings set visit_date = pg_temp.day(0), plan_date = pg_temp.day(0), starts_at = now() where id = (select id from b);
 update repeat_plans set first_date = pg_temp.day(0);
 select pg_temp.act_as(5);
 select throws_ok($$ select share_position((select id from b), 43.6, -79.4) $$, 'P0001', 'job_changed',
@@ -122,7 +122,7 @@ select private.check_requests();
 select is((select string_agg(right(o.cleaner_id::text, 1), '') from offers o join bookings k
   on k.id = o.booking_id where k.status = 'requested' and o.status = 'open'), '6',
   'then the others');
-update bookings set visit_date = pg_temp.day(-1), status = 'no_match' where status = 'requested';
+update bookings set visit_date = pg_temp.day(-1), plan_date = pg_temp.day(-1), status = 'no_match' where status = 'requested';
 update repeat_plans set first_date = pg_temp.day(-8);
 update bookings set visit_date = pg_temp.day(-8) where id = (select id from b);
 select private.check_requests();

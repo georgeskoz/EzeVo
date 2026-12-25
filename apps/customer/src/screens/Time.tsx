@@ -14,6 +14,7 @@ import {
 import {
   Body,
   Button,
+  Calendar,
   Check,
   Choices,
   ErrorText,
@@ -23,12 +24,13 @@ import {
   Screen,
   nameOf,
   useCatalogue,
+  useUser,
 } from '@marketplace/mobile'
 import { useState } from 'react'
 import { View } from 'react-native'
+import { useBookingsQuery, useMyCleaners } from '../data'
 import type { ScreenProps } from '../navigation'
-import { useDraft, usePreferences, useStrings } from '../store'
-import { Calendar } from '../ui/Calendar'
+import { homeFrom, useDraft, usePreferences, useStrings } from '../store'
 import { PriceSoFar } from './Clean'
 
 const MAX_PHOTOS = 6
@@ -38,6 +40,10 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
   const { cityId, setCity } = usePreferences()
   const { draft, update } = useDraft()
   const catalogue = useCatalogue()
+  const user = useUser()
+  const latest = useBookingsQuery(user).data?.[0]
+  const cleaners = useMyCleaners(user)?.slice(0, 3) ?? []
+  const asked = cleaners.find((c) => c.id === draft.cleanerId)
   const [tried, setTried] = useState(false)
   const [movedTo, setMovedTo] = useState<string | null>(null)
 
@@ -98,6 +104,16 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
         </>
       }
     >
+      {latest && !draft.street && (
+        <Button
+          kind="plain"
+          label={t.sameDetails}
+          onPress={() => {
+            update(homeFrom(latest))
+            changePostalCode(latest.postal_code)
+          }}
+        />
+      )}
       <View className="gap-4">
         <Field
           label={t.street}
@@ -140,7 +156,7 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
       />
       <View className="gap-2.5">
         <Heading>{t.date}</Heading>
-        <Calendar value={draft.visitDate} onChange={(visitDate) => update({ visitDate })} />
+        <Calendar label={t.date} value={draft.visitDate} onChange={(visitDate) => update({ visitDate })} />
         <ErrorText>{show(errors.visitDate)}</ErrorText>
       </View>
       <Choices
@@ -150,6 +166,25 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
         onChange={(windowStart) => update({ windowStart })}
         options={WINDOWS.map((value) => ({ value, label: formatWindow(value, lang) }))}
       />
+      {cleaners.length > 0 && (
+        <View className="gap-2.5">
+          <Choices
+            label={t.whoComes}
+            columns={1}
+            value={asked?.id ?? ''}
+            onChange={(id) => update({ cleanerId: id || null })}
+            options={[
+              { value: '', label: t.anyone },
+              ...cleaners.map((c) => ({
+                value: c.id,
+                label: t.askFirst(c.name),
+                detail: t.visits(c.visits),
+              })),
+            ]}
+          />
+          {asked && <Body muted>{t.askFirstHelp(asked.name)}</Body>}
+        </View>
+      )}
       {draft.cleanType !== 'move' && (
         <Choices
           label={t.howOften}

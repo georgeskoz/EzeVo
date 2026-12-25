@@ -1,5 +1,14 @@
-import { type Booking, type CancelReason, formatMoney } from '@marketplace/core'
 import {
+  APP_NAME,
+  type Booking,
+  type CancelReason,
+  TIME_ZONE,
+  formatMoney,
+  formatWindow,
+  visitTimes,
+} from '@marketplace/core'
+import {
+  AddToCalendar,
   Banner,
   Body,
   Button,
@@ -12,7 +21,9 @@ import {
   SignIn,
   api,
   errorText,
+  nameOf,
   queryClient,
+  useCatalogue,
   usePhoneNotifications,
   useUser,
 } from '@marketplace/mobile'
@@ -24,11 +35,14 @@ import { useStrings } from '../store'
 import { AnotherTime } from '../ui/AnotherTime'
 import { BookingDetails } from '../ui/BookingDetails'
 import { Finish } from '../ui/Finish'
+import { MoveVisit } from '../ui/MoveVisit'
 import { NewPrice } from '../ui/NewPrice'
 import { PaymentState } from '../ui/PaymentState'
 import { Repeat } from '../ui/Repeat'
 import { Tip } from '../ui/Tip'
+import { LiveTasks, VisitSteps } from '../ui/VisitSteps'
 import { YourCleaner } from '../ui/YourCleaner'
+import { BookAgain } from '../ui/YourVisits'
 
 /** Shows what cancelling costs right now, before anything is cancelled. */
 function Cancel({ booking }: { booking: Booking }) {
@@ -74,6 +88,23 @@ function Cancel({ booking }: { booking: Booking }) {
   )
 }
 
+function Calendar({ booking }: { booking: Booking }) {
+  const { lang, t } = useStrings()
+  const city = useCatalogue().cities.find((c) => c.id === booking.city_id)
+  const address = [booking.unit, booking.street].filter(Boolean).join(' - ')
+  return (
+    <AddToCalendar
+      event={{
+        id: booking.id,
+        title: t.calendarTitle(APP_NAME),
+        ...visitTimes(booking.starts_at, booking.quote.minutes),
+        place: `${address}, ${city ? nameOf(city, lang) : ''}`,
+        details: `${t.reference(booking.reference)}\n${t.arrivalWindow}: ${formatWindow(booking.window_start, lang)}`,
+      }}
+    />
+  )
+}
+
 export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
   const { lang, t } = useStrings()
   const user = useUser()
@@ -94,6 +125,15 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
 
   const fee = booking.cancellation_fee_cents
   const { status } = booking
+  const askingSame =
+    booking.preferred_until && Date.parse(booking.preferred_until) > Date.now()
+      ? new Intl.DateTimeFormat(`${lang}-CA`, {
+          weekday: 'long',
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZone: TIME_ZONE,
+        }).format(new Date(booking.preferred_until))
+      : null
   const ended: Record<CancelReason, string | null> = {
     customer: null,
     no_access: t.noAccessText,
@@ -103,7 +143,10 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
   return (
     <Screen title={t.yourBooking} onBack={navigation.goBack}>
       <Banner title={t.statuses[status]} quiet={status === 'cancelled'}>
-        {status === 'requested' && <Body>{t.requestedText}</Body>}
+        <VisitSteps status={status} />
+        {status === 'requested' && (
+          <Body>{askingSame ? t.askingSame(askingSame) : t.requestedText}</Body>
+        )}
         {status === 'no_match' && <Body>{t.noMatchText}</Body>}
         {status === 'in_progress' && (
           <Body>{t.progress(booking.tasks_done.length, booking.tasks.length)}</Body>
@@ -118,6 +161,7 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
         )}
         <Body>{t.reference(booking.reference)}</Body>
       </Banner>
+      {status === 'in_progress' && <LiveTasks booking={booking} />}
       {status === 'no_match' && <AnotherTime booking={booking} />}
       {status === 'arrived' && <NewPrice booking={booking} />}
       {status === 'finished' && <Finish booking={booking} />}
@@ -131,7 +175,12 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
           onChat={() => navigation.navigate('Chat', { id: booking.id })}
         />
       )}
+      {(status === 'finished' || status === 'cancelled') && (
+        <BookAgain booking={booking} onStart={() => navigation.navigate('Time')} />
+      )}
       <BookingDetails booking={booking} quote={booking.quote} />
+      {status === 'accepted' && <Calendar booking={booking} />}
+      <MoveVisit booking={booking} />
       <PaymentState booking={booking} />
       <Repeat booking={booking} />
       {(status === 'requested' || status === 'accepted' || status === 'on_the_way') && (

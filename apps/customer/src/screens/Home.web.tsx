@@ -12,17 +12,20 @@ import {
   serviceStatus,
   settingValue,
 } from '@marketplace/core'
-import { Button, CLEANER_SITE, Choices, citySite, nameOf, useCatalogue } from '@marketplace/mobile'
+import { Button, CLEANER_SITE, Choices, citySite, nameOf, useCatalogue, useUser } from '@marketplace/mobile'
 import type { ReactNode } from 'react'
-import { useMailingAddress, useQuote } from '../data'
+import { nextAndLast, useBookingsQuery, useMailingAddress, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
 import { siteStrings } from '../site-strings'
 import { useDraft, usePreferences, useStrings } from '../store'
+import { BookAgain, NextVisit } from '../ui/YourVisits'
 
 const TITLE = 'm-0 font-display text-[28px] leading-[1.15] text-ink md:text-[34px]'
 const TEXT = 'm-0 font-body text-base leading-relaxed text-ink md:text-[17px]'
 const LINK_BUTTON =
   'inline-flex min-h-[52px] items-center justify-center rounded-xl bg-ink px-6 font-semibold text-base text-white no-underline hover:opacity-90 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-sun'
+const FOOTER_LINK =
+  'cursor-pointer border-0 bg-transparent py-2 font-semibold text-[15px] text-brand underline'
 
 const Band = (props: { children: ReactNode; className?: string }) => (
   <section className={props.className}>
@@ -41,6 +44,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const catalogue = useCatalogue()
   const quote = useQuote()
   const offers = useMailingAddress()
+  const { next, last } = nextAndLast(useBookingsQuery(useUser()).data)
   const city = catalogue.cities.find((c) => c.id === cityId)
   const cityName = city ? nameOf(city, lang) : ''
   // An address elsewhere moves the booking to that city, so the chosen one is always listed.
@@ -76,6 +80,19 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
   return (
     <main className="h-full overflow-y-auto bg-ground">
+      {(next || last) && (
+        <div className="mx-auto box-border w-full max-w-[1080px] px-5 py-6">
+          {next ? (
+            <NextVisit
+              booking={next}
+              onOpen={() => navigation.navigate('Booking', { id: next.id })}
+            />
+          ) : (
+            last && <BookAgain booking={last} onStart={() => navigation.navigate('Time')} />
+          )}
+        </div>
+      )}
+
       <Band className="bg-sun">
         <div className="grid items-center gap-8 lg:grid-cols-[1fr_440px] lg:gap-16">
           <div>
@@ -262,11 +279,16 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
               ))}
           </p>
         )}
+        <p className="m-0 mb-3">
+          <button type="button" className={FOOTER_LINK} onClick={() => navigation.navigate('Help')}>
+            {t.help}
+          </button>
+        </p>
         {offers && (
           <p className="m-0 mb-3">
             <button
               type="button"
-              className="cursor-pointer border-0 bg-transparent py-2 font-semibold text-[15px] text-brand underline"
+              className={FOOTER_LINK}
               onClick={() => navigation.navigate('Offers')}
             >
               {t.getOffers}

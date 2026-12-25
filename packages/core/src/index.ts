@@ -1,6 +1,7 @@
 export * from './brand'
 export * from './api'
 export * from './books'
+export * from './calendar'
 export * from './dates'
 export * from './format'
 export * from './places'

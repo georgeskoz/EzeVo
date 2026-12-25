@@ -18,11 +18,13 @@ import type {
   Job,
   JobPayment,
   Lang,
+  Milestones,
   MyCleaner,
   NewPromotion,
   Offer,
   OfferChannel,
   OfferChoices,
+  PastCleaner,
   PaymentMode,
   PayoutStatus,
   Position,
@@ -75,6 +77,7 @@ export const DATABASE_ERRORS = [
   'tasks_left',
   'wait_longer',
   'too_late',
+  'move_too_late',
   'expiry_required',
   'reason_required',
   'checks_incomplete',
@@ -156,6 +159,10 @@ export interface Api {
   getMyCleaner(bookingId: string): Promise<MyCleaner | null>
   answerPrice(requestId: string, approve: boolean): Promise<void>
   chooseAnotherTime(bookingId: string, date: string, window: number): Promise<void>
+  /** Same price. Only while cancelling is free; whoever had accepted is asked again, first. */
+  moveBooking(bookingId: string, date: string, window: number): Promise<void>
+  /** The latest first. */
+  getMyCleaners(): Promise<PastCleaner[]>
   confirmJob(bookingId: string): Promise<void>
   reportProblem(
     bookingId: string,
@@ -212,6 +219,10 @@ export interface Api {
   leaveJob(bookingId: string, reason: string): Promise<void>
   requestPrice(bookingId: string, extraCents: number, reason: string): Promise<void>
 
+  /** Today and later. */
+  getDaysOff(): Promise<string[]>
+  setDayOff(day: string, off: boolean): Promise<void>
+  getMyMilestones(): Promise<Milestones>
   getMyRating(): Promise<Rating & { comments: Review[] }>
   sharePosition(bookingId: string, latitude: number, longitude: number): Promise<void>
   stopSharingPosition(bookingId: string): Promise<void>

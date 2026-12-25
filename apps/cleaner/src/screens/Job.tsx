@@ -1,5 +1,14 @@
-import { type Job, type Photo, type Task, formatMoney, today } from '@marketplace/core'
 import {
+  type Job,
+  type Photo,
+  type Task,
+  formatMoney,
+  formatWindow,
+  today,
+  visitTimes,
+} from '@marketplace/core'
+import {
+  AddToCalendar,
   Banner,
   Body,
   Button,
@@ -21,7 +30,7 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { Linking, View } from 'react-native'
-import { refreshWork, useJobPayments, useJobsQuery, useStrings } from '../data'
+import { mapOf, refreshWork, useArea, useJobPayments, useJobsQuery, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
 import { SharePosition } from '../ui/SharePosition'
 import { WorkDetails } from '../ui/WorkDetails'
@@ -60,7 +69,6 @@ function Aside(props: {
 function Access({ job }: { job: Job }) {
   const { t } = useStrings()
   const address = [job.unit, job.street].filter(Boolean).join(' - ')
-  const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${job.street}, ${job.postal_code}`)}`
   const usesCode = job.access_method === 'lockbox' || job.access_method === 'door_code'
   return (
     <Card>
@@ -70,7 +78,7 @@ function Access({ job }: { job: Job }) {
           {address}, {job.postal_code}
         </Body>
       </View>
-      <Button kind="plain" label={t.openMap} onPress={() => Linking.openURL(map)} />
+      <Button kind="plain" label={t.openMap} onPress={() => Linking.openURL(mapOf(job))} />
       {job.contact_phone && (
         <Button
           kind="plain"
@@ -106,6 +114,22 @@ function Access({ job }: { job: Job }) {
         </View>
       )}
     </Card>
+  )
+}
+
+function Calendar({ job }: { job: Job }) {
+  const { lang, t } = useStrings()
+  const area = useArea(job.area_id, lang)
+  return (
+    <AddToCalendar
+      event={{
+        id: job.id,
+        title: t.calendarTitle(area),
+        ...visitTimes(job.starts_at, job.minutes),
+        place: `${[job.unit, job.street].filter(Boolean).join(' - ')}, ${job.postal_code}`,
+        details: `${job.reference}\n${formatWindow(job.window_start, lang)}`,
+      }}
+    />
   )
 }
 
@@ -304,6 +328,7 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
       <ChatButton bookingId={id} onPress={() => navigation.navigate('Chat', { id })} />
       {live && <Access job={job} />}
       <WorkDetails work={job} />
+      {status === 'accepted' && <Calendar job={job} />}
       {!live && !payment && <Body muted>{t.noPayYet}</Body>}
       {(status === 'accepted' || status === 'on_the_way') && (
         <Aside

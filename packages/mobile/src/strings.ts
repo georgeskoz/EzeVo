@@ -102,6 +102,14 @@ const en = {
   seen: 'Seen',
   chatClosed: 'This conversation is closed.',
 
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  inDays: (n: number) => (n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`),
+  addToCalendar: 'Add to my calendar',
+  addToGoogle: 'Add to Google Calendar',
+  quickReplies: 'Ready-made messages',
+  help: 'Help',
+
   rate: 'Your rating',
   stars: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
   comment: 'Comment, if you like',
@@ -135,6 +143,7 @@ const en = {
     value_out_of_range: 'You can add up to the original price before tax.',
     tasks_left: 'Tick every task first.',
     wait_longer: 'Please wait 20 minutes from your arrival or the start of the window, and call the customer.',
+    move_too_late: 'It is too late to move this visit. You can still write to your cleaner.',
     too_late: 'The time for this has passed. Write to us and we will still look at it.',
     chat_closed: 'This conversation is closed.',
     card_needed: 'Add a card first.',
@@ -251,6 +260,14 @@ const fr: SharedStrings = {
   seen: 'Vu',
   chatClosed: 'Cette conversation est fermée.',
 
+  previousMonth: 'Mois précédent',
+  nextMonth: 'Mois suivant',
+  inDays: (n) => (n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours`),
+  addToCalendar: 'Ajouter à mon calendrier',
+  addToGoogle: 'Ajouter à Google Agenda',
+  quickReplies: 'Messages tout prêts',
+  help: 'Aide',
+
   rate: 'Votre note',
   stars: (n) => (n === 1 ? '1 étoile' : `${n} étoiles`),
   comment: 'Commentaire, si vous voulez',
@@ -285,6 +302,7 @@ const fr: SharedStrings = {
     tasks_left: 'Cochez d’abord toutes les tâches.',
     wait_longer:
       'Attendez 20 minutes après votre arrivée ou le début de la plage prévue, et appelez à la maison.',
+    move_too_late: 'Il est trop tard pour déplacer cette visite. Vous pouvez encore écrire un message.',
     too_late: 'Le délai est passé. Écrivez-nous et nous regarderons quand même.',
     chat_closed: 'Cette conversation est fermée.',
     card_needed: 'Ajoutez d’abord une carte.',

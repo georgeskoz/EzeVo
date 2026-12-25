@@ -21,6 +21,13 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+export const daysUntil = (date: string, from = today()): number =>
+  Math.round((Date.parse(date) - Date.parse(from)) / 86_400_000)
+
+/** The Monday of that week. */
+export const weekStart = (date: string): string =>
+  addDays(date, -((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7))
+
 export function formatDate(
   date: string,
   lang: Lang,

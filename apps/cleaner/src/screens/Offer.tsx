@@ -67,6 +67,7 @@ export function OfferScreen({ navigation, route }: ScreenProps<'Offer'>) {
       }
     >
       <Banner title={formatMoney(offer.pay_cents, lang, true)}>
+        <Body>{t.perHour(formatMoney(Math.round((offer.pay_cents * 60) / offer.minutes), lang, true))}</Body>
         <Body>{t.jobSummary.receiveNote}</Body>
         <Body>{t.answerBy(closes)}</Body>
       </Banner>

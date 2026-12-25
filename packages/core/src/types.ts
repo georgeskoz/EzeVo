@@ -164,10 +164,15 @@ export interface BookingInput {
   window_start: WindowStart
   frequency: Frequency
   promo_code: string | null
+  /** Someone who has cleaned here before, to ask first. */
+  cleaner_id: string | null
 }
 
 export interface Booking
-  extends Omit<BookingInput, 'request_id' | 'access_code' | 'unit' | 'notes' | 'promo_code'> {
+  extends Omit<
+    BookingInput,
+    'request_id' | 'access_code' | 'unit' | 'notes' | 'promo_code' | 'cleaner_id'
+  > {
   id: string
   customer_id: string
   reference: string
@@ -186,6 +191,8 @@ export interface Booking
   cancel_reason: CancelReason | null
   cleaner_id: string | null
   offers_until: string
+  /** Until then, only the cleaner who came before is asked. */
+  preferred_until: string | null
   tasks: Task[]
   tasks_done: Task[]
   finished_at: string | null
@@ -265,6 +272,22 @@ export interface MyCleaner {
   photo_path: string | null
   checks: DocumentKind[]
   rating: Rating
+}
+
+/** Someone who has finished a visit for this customer, and still works with us. */
+export interface PastCleaner {
+  id: string
+  name: string
+  visits: number
+  last_visit: string
+  photo_path: string | null
+  rating: Rating
+}
+
+export interface Milestones {
+  jobs: number
+  returning_customers: number
+  five_stars: number
 }
 
 /** `average` is null while there are no reviews to show. */

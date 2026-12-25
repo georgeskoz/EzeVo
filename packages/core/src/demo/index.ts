@@ -20,7 +20,8 @@ const now = () => new Date().toISOString()
 const HOUR = 3_600_000
 const startsAt = (date: string, window: number) =>
   new Date(`${date}T${String(window).padStart(2, '0')}:00:00-05:00`).toISOString()
-const offersUntil = () => new Date(Date.now() + 2 * HOUR).toISOString()
+const inHours = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString()
+const offersUntil = () => inHours(2)
 
 const START_USER: Record<'customer' | 'cleaner' | 'admin', User | null> = {
   customer: null,
@@ -149,6 +150,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       c.slots.includes(slot) &&
       (c.has_supplies || b.customer_has_supplies) &&
       !b.refused_by.includes(c.user_id) &&
+      (!b.preferred_cleaner_id || b.preferred_cleaner_id === c.user_id) &&
+      !state.daysOff[c.user_id]?.includes(b.visit_date) &&
       !busy
     )
   }
@@ -262,6 +265,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       price_requests: [],
       problems: [],
       refused_by: [],
+      preferred_cleaner_id: null,
+      preferred_until: null,
     })
   }
 
@@ -271,7 +276,17 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     b.status = 'requested'
     b.cleaner_id = null
     b.offers_until = offersUntil()
+    b.preferred_cleaner_id = null
+    b.preferred_until = null
     if (!state.cleaners.some((c) => isOffered(state, c, b))) b.status = 'no_match'
+  }
+  /** Asks one cleaner first, unless they cannot take this visit anyway. */
+  const askFirst = (state: DemoState, b: DemoBooking, cleanerId: string | null) => {
+    b.preferred_cleaner_id = cleanerId
+    b.preferred_until = cleanerId && inHours(12)
+    b.offers_until = inHours(cleanerId ? 14 : 2)
+    if (!cleanerId || state.cleaners.some((c) => isOffered(state, c, b))) return
+    askFirst(state, b, null)
   }
   const cancelAs = (
     state: DemoState,
@@ -395,7 +410,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           : null
         const quote = promo ? withPromotion(catalogue, input.city_id, full, promo.cents) : full
         if (quote.total !== expectedTotal) throw new ApiError('price_changed')
-        const { request_id, promo_code: _, ...rest } = input
+        const { request_id, promo_code: _, cleaner_id: wanted, ...rest } = input
         const setting = (key: string) => settingValue(catalogue.settings, key, input.city_id)
         const booking: DemoBooking = {
           ...rest,
@@ -431,7 +446,10 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           payment_required,
           payments: [],
           plan: input.frequency === 'once' ? null : { id: request_id, stopped_at: null },
+          preferred_cleaner_id: null,
+          preferred_until: null,
         }
+        askFirst(state, booking, wanted)
         state.bookings.unshift(booking)
         return { id: booking.id, reference: booking.reference }
       }),
@@ -499,6 +517,38 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         b.offers_until = offersUntil()
         b.refused_by = []
       }),
+    moveBooking: async (id, date, window) =>
+      changeState((state) => {
+        const b = booking(state, id, 'requested', 'accepted')
+        const late = Date.parse(b.starts_at) - Date.now() < b.free_cancel_hours * HOUR
+        if (b.status === 'accepted' && late) throw new ApiError('move_too_late')
+        const last = b.cleaner_id ?? b.preferred_cleaner_id
+        b.status = 'requested'
+        b.cleaner_id = null
+        b.visit_date = date
+        b.window_start = window as DemoBooking['window_start']
+        b.starts_at = startsAt(date, window)
+        b.refused_by = []
+        askFirst(state, b, last)
+      }),
+    async getMyCleaners() {
+      const state = readState()
+      const done = state.bookings.filter((b) => b.status === 'finished' && b.customer_id === user?.id)
+      return state.cleaners
+        .filter((c) => c.status === 'approved' && done.some((b) => b.cleaner_id === c.user_id))
+        .map((c) => {
+          const visits = done.filter((b) => b.cleaner_id === c.user_id).map((b) => b.visit_date)
+          return {
+            id: c.user_id,
+            name: c.display_name ?? '',
+            visits: visits.length,
+            last_visit: visits.sort().at(-1) ?? '',
+            photo_path: c.documents.find((d) => d.kind === 'profile_photo')?.path ?? null,
+            rating: ratingOf(state, c.user_id),
+          }
+        })
+        .sort((a, b) => b.last_visit.localeCompare(a.last_visit))
+    },
     confirmJob: async (id) =>
       changeState((state) => {
         booking(state, id, 'finished').confirmed_at = now()
@@ -703,6 +753,23 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         c.submitted_at = now()
         c.decision_note = null
       }),
+    getDaysOff: async () => readState().daysOff[user?.id ?? ''] ?? [],
+    setDayOff: async (day, off) =>
+      changeState((state) => {
+        const { user_id } = cleaner(state)
+        const others = (state.daysOff[user_id] ?? []).filter((d) => d !== day)
+        state.daysOff[user_id] = off ? [...others, day].sort() : others
+      }),
+    async getMyMilestones() {
+      const state = readState()
+      const done = state.bookings.filter((b) => b.cleaner_id === user?.id && b.status === 'finished')
+      const customers = done.map((b) => b.customer_id)
+      return {
+        jobs: done.length,
+        returning_customers: new Set(customers.filter((id, i) => customers.indexOf(id) !== i)).size,
+        five_stars: shownReviews(state, user?.id ?? '').filter((r) => r.rating === 5).length,
+      }
+    },
     async getOffers() {
       const state = readState()
       const c = cleaner(state)

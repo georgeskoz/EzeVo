@@ -52,6 +52,7 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
           {address && (
             <Button kind="plain" label={t.offers} onPress={() => navigation.navigate('Offers')} />
           )}
+          <Button kind="plain" label={t.help} onPress={() => navigation.navigate('Help')} />
           <Account email={user.email} app="customer" />
         </>
       )}

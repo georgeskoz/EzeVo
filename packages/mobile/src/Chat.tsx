@@ -2,7 +2,7 @@ import type { Chat } from '@marketplace/core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { randomUUID } from 'expo-crypto'
 import { useState } from 'react'
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { api } from './connect'
 import { LIVE, errorText, queryClient, useUser } from './data'
 import { useLanguage, useSharedStrings } from './language'
@@ -25,7 +25,7 @@ export function ChatButton(props: { bookingId: string; onPress: () => void }) {
   )
 }
 
-export function ChatPage(props: { bookingId: string; onBack: () => void }) {
+export function ChatPage(props: { bookingId: string; quick: string[]; onBack: () => void }) {
   const t = useSharedStrings()
   const lang = useLanguage((s) => s.lang)
   const key = ['chat', props.bookingId]
@@ -87,6 +87,21 @@ export function ChatPage(props: { bookingId: string; onBack: () => void }) {
         open ? (
           <>
             <ErrorText>{send.error && errorText(send.error, t)}</ErrorText>
+            {/* They fill in the field, so nothing is sent by a slip of the finger. */}
+            {draft.body === '' && (
+              <View role="group" aria-label={t.quickReplies} className="flex-row flex-wrap gap-2">
+                {props.quick.map((body) => (
+                  <Pressable
+                    key={body}
+                    role="button"
+                    onPress={() => setDraft((d) => ({ ...d, body }))}
+                    className="min-h-[44px] justify-center rounded-full border border-line bg-ground px-3.5 py-1.5 active:bg-line web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-sun"
+                  >
+                    <Text className="font-medium text-[15px] text-ink">{body}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
             <Field
               label={t.yourMessage}
               value={draft.body}

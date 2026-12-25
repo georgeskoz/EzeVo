@@ -15,7 +15,9 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useJobPayments, useJobsQuery, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
+import { MyMilestones } from '../ui/MyMilestones'
 import { Payouts } from '../ui/Payouts'
+import { Weeks } from '../ui/Weeks'
 
 /** What a job brings in: the pay for a finished one, the share of the fee for a late cancellation. */
 const earned = (job: Job) =>
@@ -48,6 +50,8 @@ export function EarningsScreen({ navigation }: ScreenProps<'Earnings'>) {
         <Body>{t.earnedSoFar(paid.length)}</Body>
         {paymentMode === 'off' && <Body>{t.noPayYet}</Body>}
       </Banner>
+      <Weeks income={paid.map((j) => ({ date: j.visit_date, cents: earned(j) + tip(j) }))} />
+      <MyMilestones />
       <Payouts />
       {months.map((month) => {
         const list = paid.filter((j) => j.visit_date.startsWith(month))

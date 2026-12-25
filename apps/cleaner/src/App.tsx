@@ -6,9 +6,11 @@ import { useStrings } from './data'
 import type { Routes } from './navigation'
 import { AvailabilityScreen } from './screens/Availability'
 import { ChatScreen } from './screens/Chat'
+import { DaysOffScreen } from './screens/DaysOff'
 import { DetailsScreen } from './screens/Details'
 import { DocumentsScreen } from './screens/Documents'
 import { EarningsScreen } from './screens/Earnings'
+import { HelpScreen } from './screens/Help'
 import { HomeScreen } from './screens/Home'
 import { JobScreen } from './screens/Job'
 import { OfferScreen } from './screens/Offer'
@@ -36,6 +38,8 @@ const PATHS: Paths = {
   Job: 'jobs/:id',
   Chat: 'jobs/:id/messages',
   Earnings: 'earnings',
+  DaysOff: 'days-off',
+  Help: 'help',
 }
 const NAME = `${APP_NAME} Pro`
 
@@ -52,7 +56,7 @@ export function App() {
     <AppShell name={NAME} paths={PATHS}>
       <Stack.Navigator
         screenLayout={({ children, route, navigation }) =>
-          route.name === 'Home' ? (
+          route.name === 'Home' || route.name === 'Help' ? (
             children
           ) : (
             <SignedInOnly onBack={navigation.goBack}>{children}</SignedInOnly>
@@ -71,6 +75,8 @@ export function App() {
         <Stack.Screen name="Job" options={{ title: t.job }} component={JobScreen} />
         <Stack.Screen name="Chat" options={{ title: t.messages }} component={ChatScreen} />
         <Stack.Screen name="Earnings" options={{ title: t.earnings }} component={EarningsScreen} />
+        <Stack.Screen name="DaysOff" options={{ title: t.daysOff }} component={DaysOffScreen} />
+        <Stack.Screen name="Help" options={{ title: t.help }} component={HelpScreen} />
       </Stack.Navigator>
     </AppShell>
   )

@@ -8,11 +8,14 @@ import {
   nameOf,
   useCatalogue,
   useTappedNotification,
+  useUser,
 } from '@marketplace/mobile'
 import { useCallback } from 'react'
 import { Text, View } from 'react-native'
+import { nextAndLast, useBookingsQuery } from '../data'
 import type { ScreenProps } from '../navigation'
 import { usePreferences, useStrings } from '../store'
+import { BookAgain, NextVisit } from '../ui/YourVisits'
 
 export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const { lang, t } = useStrings()
@@ -21,6 +24,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   useTappedNotification(
     useCallback((id: string) => navigation.navigate('Booking', { id }), [navigation]),
   )
+  const { next, last } = nextAndLast(useBookingsQuery(useUser()).data)
   const city = catalogue.cities.find((c) => c.id === cityId)
   const cityName = city ? nameOf(city, lang) : ''
   const cleaning = serviceStatus(catalogue, 'home_cleaning', cityId)
@@ -31,13 +35,32 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   return (
     <Screen
       footer={
-        <Button kind="plain" label={t.myBookings} onPress={() => navigation.navigate('Bookings')} />
+        <View className="flex-row gap-3">
+          <View className="flex-[2]">
+            <Button
+              kind="plain"
+              label={t.myBookings}
+              onPress={() => navigation.navigate('Bookings')}
+            />
+          </View>
+          <View className="flex-1">
+            <Button kind="plain" label={t.help} onPress={() => navigation.navigate('Help')} />
+          </View>
+        </View>
       }
     >
       <View className="flex-row items-center justify-between">
         <Text className="font-display text-2xl text-brand">{APP_NAME}</Text>
         <LanguageSwitch />
       </View>
+
+      {next && (
+        <NextVisit
+          booking={next}
+          onOpen={() => navigation.navigate('Booking', { id: next.id })}
+        />
+      )}
+      {!next && last && <BookAgain booking={last} onStart={() => navigation.navigate('Time')} />}
 
       <Choices
         label={t.yourCity}

@@ -8,6 +8,7 @@ import {
   type Photo,
   type User,
 } from './api'
+import { today } from './dates'
 import type {
   AdminReview,
   AdminUser,
@@ -29,7 +30,7 @@ const BOOKING_COLUMNS = `id, customer_id, reference, status, created_at, starts_
   extras, has_pets, customer_has_supplies, photo_consent, access_method, notes, photo_paths,
   visit_date, window_start, frequency, quote, total_cents, late_cancel_fee_cents,
   late_cancel_cleaner_share_cents, free_cancel_hours, cancelled_at, cancellation_fee_cents,
-  cancel_reason, cleaner_id, offers_until, tasks, tasks_done, finished_at, confirmed_at,
+  cancel_reason, cleaner_id, offers_until, preferred_until, tasks, tasks_done, finished_at, confirmed_at,
   finish_photos, price_requests(id, extra_cents, reason, status),
   problems(id, kind, details, photo_paths, created_at, resolved_at, resolution),
   plan:repeat_plans(id, stopped_at), payment_required,
@@ -177,6 +178,9 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     answerPrice: (id, approve) => call('answer_price', { p_request: id, p_approve: approve }),
     chooseAnotherTime: (id, date, window) =>
       call('choose_another_time', { p_booking: id, p_date: date, p_window: window }),
+    moveBooking: (id, date, window) =>
+      call('move_booking', { p_booking: id, p_date: date, p_window: window }),
+    getMyCleaners: () => run(client.rpc('get_my_cleaners')),
     confirmJob: (id) => call('confirm_job', { p_booking: id }),
     async reportProblem(id, kind, details, photos) {
       const user = await requireUser()
@@ -243,6 +247,14 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       await call('add_cleaner_document', { p_kind: kind, p_path: path, p_consent: consent })
     },
     submitApplication: () => call('submit_application'),
+    async getDaysOff() {
+      const days = await run<{ day: string }[]>(
+        client.from('cleaner_days_off').select('day').gte('day', today()).order('day'),
+      )
+      return days.map((d) => d.day)
+    },
+    setDayOff: (day, off) => call('set_day_off', { p_day: day, p_off: off }),
+    getMyMilestones: () => run(client.rpc('get_my_milestones')),
     getOffers: () => run(client.rpc('get_offers')),
     answerOffer: (id, accept) => call('answer_offer', { p_booking: id, p_accept: accept }),
     getJobs: () => run(client.rpc('get_jobs')),

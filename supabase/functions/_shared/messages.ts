@@ -23,6 +23,7 @@ export interface Message {
     from?: string
     refund_cents?: number
     tip_cents?: number
+    same_cleaner_first?: boolean
   }
   booking: MessageBooking | null
 }
@@ -153,6 +154,16 @@ export function write(message: Message): Written {
       )
     : say('You pay nothing.', 'Vous ne payez rien.')
 
+  const searching = data.same_cleaner_first
+    ? say(
+        'We are asking the same cleaner first, for up to 12 hours. If they cannot come, we ask others. If nobody can, you pay nothing.',
+        'Nous demandons d’abord à la même personne, pendant 12 heures au plus. Si elle n’est pas libre, nous demandons à d’autres. Si personne ne peut venir, vous ne payez rien.',
+      )
+    : say(
+        'We received your request. We will tell you within 2 hours if someone accepts. If nobody can come, you pay nothing.',
+        'Nous avons reçu votre demande. Nous vous dirons dans les 2 heures si quelqu’un accepte. Si personne ne peut venir, vous ne payez rien.',
+      )
+
   const email = (title: string, lines: string[], rows: Written['rows'] = []): Written => ({
     title,
     lines,
@@ -179,13 +190,19 @@ export function write(message: Message): Written {
         ...email(
           say('We are looking for your cleaner', 'Nous cherchons quelqu’un pour votre ménage'),
           [
-            say(
-              'We received your request. We will tell you within 2 hours if someone accepts. If nobody can come, you pay nothing.',
-              'Nous avons reçu votre demande. Nous vous dirons dans les 2 heures si quelqu’un accepte. Si personne ne peut venir, vous ne payez rien.',
-            ),
+            searching,
             cancelRule,
           ],
           [...visit(), ...price()],
+        ),
+        emailOnly: true,
+      }
+    case 'customer:moved':
+      return {
+        ...email(
+          say('Your visit is moved', 'Votre visite est déplacée'),
+          [say(`New time: ${when}.`, `Nouveau moment : ${when}.`), searching],
+          visit(),
         ),
         emailOnly: true,
       }
@@ -445,6 +462,23 @@ export function write(message: Message): Written {
         ],
         visit(),
       )
+    case 'cleaner:job_moved': {
+      const old = data.date ? day(data.date, lang) : ''
+      return email(
+        say('The customer moved this job', 'Ce ménage est déplacé'),
+        [
+          say(
+            `Your job on ${old} is off your schedule. The new time is ${when}.`,
+            `Votre ménage du ${old} n’est plus à votre horaire. Le nouveau moment : ${when}.`,
+          ),
+          say(
+            'If it matches your hours, we ask you first. Look in your job offers.',
+            'S’il convient à vos heures, nous vous demandons en premier. Regardez vos offres.',
+          ),
+        ],
+        visit(),
+      )
+    }
     case 'cleaner:job_payment_failed':
       return email(
         say('This job is cancelled', 'Ce ménage est annulé'),

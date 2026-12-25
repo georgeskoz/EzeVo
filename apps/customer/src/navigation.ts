@@ -9,6 +9,7 @@ export type Routes = {
   Booking: { id: string }
   Chat: { id: string }
   Offers: { token?: string } | undefined
+  Help: undefined
 }
 
 export type ScreenProps<Name extends keyof Routes> = NativeStackScreenProps<Routes, Name>

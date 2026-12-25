@@ -1,5 +1,6 @@
 import type {
   AccessMethod,
+  Booking,
   CleanType,
   Extra,
   Frequency,
@@ -67,6 +68,8 @@ export interface Draft {
   name: string
   phone: string
   promoCode: string
+  /** Asked first, if they still can be. */
+  cleanerId: string | null
 }
 
 const emptyDraft = (): Draft => ({
@@ -92,6 +95,33 @@ const emptyDraft = (): Draft => ({
   name: '',
   phone: '',
   promoCode: '',
+  cleanerId: null,
+})
+
+/** The home and the person, which rarely change. */
+export const homeFrom = (b: Booking): Partial<Draft> => ({
+  street: b.street,
+  unit: b.unit ?? '',
+  postalCode: b.postal_code,
+  homeType: b.home_type,
+  accessMethod: b.access_method,
+  accessCode: '',
+  hasPets: b.has_pets,
+  hasSupplies: b.customer_has_supplies,
+  photoConsent: b.photo_consent,
+  notes: b.notes ?? '',
+  name: b.contact_name,
+  phone: b.contact_phone.replace(/^\+1/, ''),
+})
+
+export const draftFrom = (b: Booking): Partial<Draft> => ({
+  ...homeFrom(b),
+  bedrooms: b.bedrooms,
+  bathrooms: b.bathrooms,
+  cleanType: b.clean_type,
+  extras: b.extras,
+  windowStart: b.window_start,
+  frequency: 'once',
 })
 
 interface DraftStore {

@@ -23,7 +23,7 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
-import { quoteDraft, useMailingAddress, useOfferChoices, usePromotion, useQuote } from '../data'
+import { quoteDraft, useMailingAddress, useMyCleaners, useOfferChoices, usePromotion, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
 import { isUnfinished, useDraft, usePreferences, useStrings } from '../store'
 import { BookingDetails } from '../ui/BookingDetails'
@@ -43,6 +43,8 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const quote =
     discount === undefined ? fullPrice : withPromotion(catalogue, cityId, fullPrice, discount)
   const address = useMailingAddress()
+  // Someone else may have signed in since, or the cleaner may have stopped working with us.
+  const askFirst = useMyCleaners(user)?.find((c) => c.id === draft.cleanerId)?.id ?? null
   const choices = useOfferChoices(user)
   const [offers, setOffers] = useState({ email: false, sms: false })
   const [priceNote, setPriceNote] = useState<string | null>(null)
@@ -87,6 +89,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           window_start: draft.windowStart,
           frequency: draft.frequency,
           promo_code: discount === undefined ? null : draft.promoCode,
+          cleaner_id: askFirst,
         },
         quote.total,
       )
@@ -183,7 +186,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           )}
         </Body>
         <Heading>{t.nobodyAccepts}</Heading>
-        <Body>{t.nobodyRule}</Body>
+        <Body>{askFirst ? t.sameCleanerRule : t.nobodyRule}</Body>
       </Card>
       {user === null && <SignIn />}
       {user && address && choices.data === null && (
