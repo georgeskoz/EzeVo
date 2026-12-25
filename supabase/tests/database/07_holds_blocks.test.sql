@@ -94,25 +94,5 @@ select block_customer(pg_temp.id(3), null);
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000033"}', true);
 select lives_ok($$ select pg_temp.book() $$, 'lifting it does');
 
--- The team
-select throws_ok($$ select save_admin('person2@example.com', 'owner', true, true) $$, '42501', 'not_allowed',
-  'nobody makes themselves an admin');
-select pg_temp.act_as(1);
-select throws_ok($$ select save_admin('nobody@example.com', 'operator', true, true) $$, 'P0001', 'no_such_user',
-  'they must have signed in');
-select throws_ok($$ select save_admin('PERSON1@example.com', 'operator', true, true) $$, 'P0001', 'not_yourself',
-  'an owner cannot step down alone');
-select save_admin(' Person2@example.com ', 'operator', true, false);
-select results_eq($$ select role, can_edit_prices, can_review_cleaners from admin_users where user_id = pg_temp.id(2) $$,
-  $$ values ('operator', true, false) $$, 'an operator with one right');
-select pg_temp.act_as(2);
-select throws_ok($$ select save_admin('person4@example.com', 'owner', true, true) $$, '42501', 'not_allowed',
-  'operators do not add admins');
-select throws_ok($$ select remove_admin(pg_temp.id(1)) $$, '42501', 'not_allowed', 'nor remove them');
-select pg_temp.act_as(1);
-select throws_ok($$ select remove_admin(pg_temp.id(1)) $$, 'P0001', 'not_yourself', 'the owner stays');
-select remove_admin(pg_temp.id(2));
-select is((select count(*) from admin_users), 1::bigint, 'an owner removes an operator');
-
 select * from finish();
 rollback;

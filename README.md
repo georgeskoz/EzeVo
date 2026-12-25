@@ -116,6 +116,21 @@ SUPABASE_PUBLISHABLE_KEY=... npm run test:db -w @marketplace/core
 npm run db:reset && npm run build && npm run e2e
 ```
 
+## How the team works
+
+- A superadmin may do everything, and alone manages the team, the job roles, and whether payments
+  are on. `private.make_owner()` makes the main account: a superadmin that nobody can change or
+  remove from the site, so the business is never locked out.
+- Everyone else has a job role (`job_roles.rights`), which says for each page whether they may see it
+  or also change it. The position is only a title.
+- `private.can(part, 'see' or 'change')` decides, in every access rule and function. The site hides
+  what is closed with `can()` in `packages/core/src/types.ts`. For a new page, add it to
+  `private.are_rights()`, `ADMIN_PARTS` and `apps/admin/src/parts.ts`.
+- People can be added before they ever signed in. They wait in `admin_invites`, and join when they
+  open the admin site with that address. No email is sent.
+- A sign-in with a password never opens the admin site: anyone could register someone else's address
+  that way. Nothing in EzeVo uses passwords.
+
 ## How prices work
 
 - Prices, fees, percentages and time estimates are rows in `settings`, changed only through
@@ -139,7 +154,7 @@ npm run db:reset && npm run build && npm run e2e
 - Offers go only to people who ticked a box for them, by email and by text apart. Each choice is
   kept in `private.offer_choice_log` as proof, because Canada's anti-spam law asks for it. Every
   offer carries the mailing address and a link to stop, which works without signing in.
-- An owner can send a promotion once by email and once by text, and first as a test to themselves.
+- Whoever may change Promotions can send one once by email and once by text, and first as a test to themselves.
   Texts leave between 9 AM and 8 PM, Toronto time. All words are in
   `supabase/functions/_shared/offers.ts`, which the admin preview uses too.
 
@@ -151,7 +166,7 @@ npm run db:reset && npm run build && npm run e2e
 - Cleaners read jobs only through `get_offers()` and `get_jobs()`. Those decide what is shown:
   no address before accepting, and door codes only on the day.
 - Identity documents and record checks are in the private `cleaner-documents` folder. Only the
-  cleaner, the owner, and admins with `can_review_cleaners` can open them.
+  cleaner, and people whose job role may change Cleaners, can open them.
 - Every approval, refusal and pause is made by a person and needs a reason, except an approval.
 
 ## How messages, repeats, reviews and location work
@@ -162,8 +177,8 @@ npm run db:reset && npm run build && npm run e2e
   notification, and by email only when there is no phone to notify.
 - When a repeat visit ends, or nobody takes it, the next is booked at the repeat price agreed at
   the start. The same cleaner is asked alone for 24 hours, then everyone.
-- Neither side sees the other's review until both have written one, or 14 days have passed. Owners
-  can hide a review with a reason.
+- Neither side sees the other's review until both have written one, or 14 days have passed.
+  Whoever may change Reviews can hide one with a reason.
 - Chat is open from acceptance until two days after the visit. A replacement cleaner never sees
   what was written to the one before.
 - Location is shared only while the cleaner is on the way and turns it on. Only the latest point is
@@ -196,7 +211,7 @@ npm run db:reset && npm run build && npm run e2e
   allows real charges must set `payments.live` to true for them.**
 - An expense is never changed or deleted. A correction voids it and adds another. Receipts are in
   the private `receipts` folder.
-- Owners see it, and operators with `can_keep_books`, such as an accountant.
+- Superadmins see it, and people whose job role opens Accounting.
 - For an accountant to confirm: that EzeVo sends all of the sales tax on a clean, and that a
   late-cancellation fee includes tax. For another province or a US state, add its rows to
   `province_taxes`, and widen the province checks; its rules have not been studied.

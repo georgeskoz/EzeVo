@@ -63,9 +63,11 @@ select pg_temp.act_as(3);
 select throws_ok($$ select get_books('2026-01-01', '2026-12-20') $$, '42501', 'not_allowed', 'customers cannot read the books');
 select throws_ok($$ select save_expense('{}') $$, '42501', 'not_allowed', 'or add an expense');
 select is((select count(*)::int from tax_settings), 0, 'or read the tax numbers');
-select pg_temp.act_as(1);
-select save_admin('person7@example.com', 'operator', false, false);
-select save_admin('person8@example.com', 'operator', false, false, true);
+reset role;
+insert into admin_users (user_id, email, job_role_id)
+select pg_temp.id(n), 'person' || n || '@example.com',
+  (select id from job_roles where name_en = case n when 7 then 'Operator' else 'Accountant' end)
+from generate_series(7, 8) n;
 select pg_temp.act_as(7);
 select throws_ok($$ select get_books('2026-01-01', '2026-12-20') $$, '42501', 'not_allowed', 'nor can an operator');
 select throws_ok($$ insert into storage.objects (bucket_id, name) values ('receipts', 'x') $$, '42501', null, 'or add a receipt');

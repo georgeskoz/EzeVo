@@ -1,10 +1,10 @@
-import type { AdminReview, AdminUser } from '@marketplace/core'
+import { type AdminReview, type AdminUser, can } from '@marketplace/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, errorText } from '../api'
 import { formatDay, t } from '../lang'
 
-function Row({ review, name, owner }: { review: AdminReview; name: string; owner: boolean }) {
+function Row({ review, name, canHide }: { review: AdminReview; name: string; canHide: boolean }) {
   const queryClient = useQueryClient()
   const [asking, setAsking] = useState(false)
   const [reason, setReason] = useState('')
@@ -31,7 +31,7 @@ function Row({ review, name, owner }: { review: AdminReview; name: string; owner
         <p className="font-semibold">{t('Hidden, and not counted. Reason: ', 'Masqué, et non compté. Raison : ')}
           {review.hidden_reason}</p>
       )}
-      {owner && !review.hidden_reason && !asking && (
+      {canHide && !review.hidden_reason && !asking && (
         <button
           type="button"
           className="min-h-[44px] self-start font-semibold text-brand underline"
@@ -93,7 +93,7 @@ export function Reviews({ admin }: { admin: AdminUser }) {
             key={r.booking_id + r.author}
             review={r}
             name={cleaners.data?.find((c) => c.user_id === r.cleaner_id)?.name || t('a cleaner', 'un préposé')}
-            owner={admin.role === 'owner'}
+            canHide={can(admin, 'reviews', 'change')}
           />
         ))}
       </ul>

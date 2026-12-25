@@ -9,7 +9,6 @@ import {
   type User,
 } from './api'
 import type {
-  AdminReview,
   AdminUser,
   Booking,
   Category,
@@ -274,22 +273,19 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     getJobPayments: () => run(client.rpc('get_job_payments')),
 
     async getAdmin() {
-      const user = await getUser()
-      if (!user) return null
-      return run<AdminUser | null>(
-        client.from('admin_users').select('*').eq('user_id', user.id).maybeSingle(),
-      )
+      return (await getUser()) ? run<AdminUser | null>(client.rpc('open_admin')) : null
     },
-    getTeam: () => run(client.from('admin_users').select('*').order('created_at')),
-    saveAdmin: (admin) =>
-      call('save_admin', {
-        p_email: admin.email,
-        p_role: admin.role,
-        p_prices: admin.can_edit_prices,
-        p_cleaners: admin.can_review_cleaners,
-        p_books: admin.can_keep_books,
+    getTeam: () => run(client.rpc('get_team')),
+    saveAdmin: (admin) => call('save_admin', { p: admin }),
+    removeAdmin: (email) => call('remove_admin', { p_email: email }),
+    saveJobRole: (role) =>
+      call('save_job_role', {
+        p_id: role.id,
+        p_name_en: role.name_en,
+        p_name_fr: role.name_fr,
+        p_rights: role.rights,
       }),
-    removeAdmin: (id) => call('remove_admin', { p_user: id }),
+    deleteJobRole: (id) => call('delete_job_role', { p_id: id }),
     getBlockedCustomers: () => run(client.rpc('get_blocked_customers')),
     blockCustomer: (id, reason) => call('block_customer', { p_customer: id, p_reason: reason }),
     saveSettings: (categoryId, changes) =>
@@ -302,7 +298,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
         run<Row[]>(
           client.from('change_history').select('*').order('id', { ascending: false }).limit(50),
         ),
-        run<AdminUser[]>(client.from('admin_users').select('*')),
+        run<{ user_id: string; email: string }[]>(client.from('admin_users').select('user_id, email')),
       ])
       return rows.map(({ changed_by, ...row }) => ({
         ...row,
@@ -381,19 +377,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       ),
     getApplicationWarnings: (id) =>
       run(client.rpc('get_application_warnings', { p_cleaner: id })),
-    async getAllReviews() {
-      type Row = Omit<AdminReview, 'reference'> & { bookings: { reference: string } }
-      const rows = await run<Row[]>(
-        client
-          .from('reviews')
-          .select(
-            'booking_id, author, cleaner_id, rating, comment, created_at, hidden_reason, bookings(reference)',
-          )
-          .order('created_at', { ascending: false })
-          .limit(200),
-      )
-      return rows.map(({ bookings, ...row }) => ({ ...row, reference: bookings.reference }))
-    },
+    getAllReviews: () => run(client.rpc('get_all_reviews')),
     hideReview: (id, author, reason) =>
       call('hide_review', { p_booking: id, p_author: author, p_reason: reason }),
     readChat: (id) =>
