@@ -10,11 +10,17 @@ import {
   TextInput,
   type TextInputProps,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLanguage, useSharedStrings } from './language'
+import { isWeb } from './website'
 
 const FOCUS = 'web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-offset-2 web:outline-sun'
+
+// On a computer, the footer becomes a card beside the page instead of a bar under it.
+const PAGE = 1040
+const ASIDE = 344
 
 export function Screen(props: {
   title?: string
@@ -23,10 +29,16 @@ export function Screen(props: {
   footer?: ReactNode
   /** For conversations: keeps the newest message in view. */
   startAtEnd?: boolean
+  /** For pages with columns: uses the full width of a computer screen. */
+  wide?: boolean
 }) {
   const scroll = useRef<ScrollViewInstance>(null)
   const t = useSharedStrings()
   const insets = useSafeAreaInsets()
+  const { width } = useWindowDimensions()
+  const roomy = isWeb && width >= 1024
+  const aside = roomy && !!props.footer && !props.startAtEnd
+  const page = aside || (roomy && props.wide) ? PAGE : roomy ? 640 : 560
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-ground"
@@ -36,8 +48,12 @@ export function Screen(props: {
         ref={scroll}
         onContentSizeChange={() => props.startAtEnd && scroll.current?.scrollToEnd({ animated: false })}
         className="flex-1"
-        contentContainerClassName="w-full max-w-[560px] self-center gap-6 px-5 pb-8"
-        contentContainerStyle={{ paddingTop: insets.top + 12 }}
+        contentContainerClassName="w-full self-center gap-6 px-5 pb-8"
+        contentContainerStyle={{
+          maxWidth: page,
+          paddingTop: insets.top + (roomy ? 32 : 12),
+          paddingRight: aside ? ASIDE + 52 : 20,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         {props.title && (
@@ -61,10 +77,23 @@ export function Screen(props: {
       </ScrollView>
       {props.footer && (
         <View
-          className="border-t border-line bg-white"
-          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+          className={
+            aside
+              ? 'absolute rounded-2xl border border-line bg-white pt-1.5'
+              : 'border-t border-line bg-white'
+          }
+          style={
+            aside
+              ? { width: ASIDE, top: 32, right: Math.max((width - PAGE) / 2, 0) + 20, paddingBottom: 20 }
+              : { paddingBottom: Math.max(insets.bottom, 16) }
+          }
         >
-          <View className="w-full max-w-[560px] gap-3 self-center px-5 pt-3.5">{props.footer}</View>
+          <View
+            className="w-full gap-3 self-center px-5 pt-3.5"
+            style={{ maxWidth: roomy ? 640 : 560 }}
+          >
+            {props.footer}
+          </View>
         </View>
       )}
     </KeyboardAvoidingView>
@@ -154,7 +183,7 @@ export function Choices<T extends string | number>(props: {
                 } ${on ? 'border-brand bg-brand-soft' : 'border-line bg-white'} ${FOCUS}`}
               >
                 <Text
-                  className={`text-[15px] text-ink ${on ? 'font-bold' : 'font-medium'} ${
+                  className={`text-[15px] text-ink web:max-[359px]:text-[13px] ${on ? 'font-bold' : 'font-medium'} ${
                     props.columns === 1 ? 'flex-1' : 'text-center'
                   }`}
                 >

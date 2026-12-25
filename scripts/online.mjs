@@ -5,6 +5,8 @@ import { randomBytes } from 'node:crypto'
 import { appendFileSync, readFileSync } from 'node:fs'
 
 const env = (name) => (process.env[name] ?? '').trim()
+// Where people may be sent back to after a page at Stripe, Google or Apple.
+const WEBSITES = ['https://ezevo.ca/', 'https://www.ezevo.ca/']
 const API = env('SUPABASE_API_URL') || 'https://api.supabase.com'
 const ref = env('SUPABASE_PROJECT_REF')
 const token = env('SUPABASE_ACCESS_TOKEN')
@@ -50,7 +52,7 @@ async function setup() {
   const values = {
     SEND_MESSAGES_KEY: key,
     PUBLIC_FUNCTIONS_URL: functions,
-    APP_ADDRESSES: env('APP_ADDRESSES') || 'ezevo://,ezevopro://',
+    APP_ADDRESSES: [env('APP_ADDRESSES') || 'ezevo://,ezevopro://', ...WEBSITES].join(','),
     EMAIL_FROM: env('EMAIL_FROM') || 'EzeVo <hello@ezevo.ca>',
     EMAIL_REPLY_TO: env('EMAIL_REPLY_TO'),
     RESEND_API_KEY: env('RESEND_API_KEY'),
@@ -85,7 +87,7 @@ async function setup() {
 
   const signIn = {
     site_url: env('SITE_URL') || 'https://ezevo.ca',
-    uri_allow_list: 'ezevo://**,ezevopro://**',
+    uri_allow_list: ['ezevo://**', 'ezevopro://**', ...WEBSITES.map((site) => `${site}**`)].join(','),
     mailer_otp_length: 6,
     mailer_otp_exp: 600,
   }

@@ -23,6 +23,7 @@ import {
   SignIn,
   api,
   errorText,
+  isWeb,
   usePhoneNotifications,
   useTappedNotification,
   useUser,
@@ -202,56 +203,91 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
         </Banner>
       )}
       <ErrorText>{problem && errorText(problem, t)}</ErrorText>
-      {cleaner.status === 'approved' && (
-        <View className="gap-3">
-          <Heading>{t.newOffers}</Heading>
-          {offers.data?.length === 0 && <Body muted>{t.noOffers}</Body>}
-          {offers.data?.map((o) => (
-            <WorkCard key={o.booking_id} work={o} onPress={() => open('Offer', o.booking_id)} />
-          ))}
-        </View>
-      )}
-      <View className="gap-3">
-        <Heading>{t.yourJobs}</Heading>
-        {jobs.data && coming.length === 0 && <Body muted>{t.noJobs}</Body>}
-        {coming.map((j) => (
-          <WorkCard
-            key={j.id}
-            work={j}
-            label={t.statuses[j.status]}
-            onPress={() => open('Job', j.id)}
-          />
-        ))}
-      </View>
-      {earlier.length > 0 && (
-        <View className="gap-3">
-          <Heading>{t.earlierJobs}</Heading>
-          {earlier.map((j) => (
-            <WorkCard
-              key={j.id}
-              work={j}
-              label={t.statuses[j.status]}
-              onPress={() => open('Job', j.id)}
-            />
-          ))}
-        </View>
-      )}
-      <View className="gap-3">
-        <Heading>{t.account}</Heading>
-        <Row title={t.earnings} note="" onPress={() => navigation.navigate('Earnings')} />
-        <Steps cleaner={cleaner} navigation={navigation} />
-      </View>
+      <Columns
+        main={
+          <>
+            {cleaner.status === 'approved' && (
+              <View className="gap-3">
+                <Heading>{t.newOffers}</Heading>
+                {offers.data?.length === 0 && <Body muted>{t.noOffers}</Body>}
+                {offers.data?.map((o) => (
+                  <WorkCard key={o.booking_id} work={o} onPress={() => open('Offer', o.booking_id)} />
+                ))}
+              </View>
+            )}
+            <View className="gap-3">
+              <Heading>{t.yourJobs}</Heading>
+              {jobs.data && coming.length === 0 && <Body muted>{t.noJobs}</Body>}
+              {coming.map((j) => (
+                <WorkCard
+                  key={j.id}
+                  work={j}
+                  label={t.statuses[j.status]}
+                  onPress={() => open('Job', j.id)}
+                />
+              ))}
+            </View>
+            {earlier.length > 0 && (
+              <View className="gap-3">
+                <Heading>{t.earlierJobs}</Heading>
+                {earlier.map((j) => (
+                  <WorkCard
+                    key={j.id}
+                    work={j}
+                    label={t.statuses[j.status]}
+                    onPress={() => open('Job', j.id)}
+                  />
+                ))}
+              </View>
+            )}
+          </>
+        }
+        side={
+          <View className="gap-3">
+            <Heading>{t.account}</Heading>
+            <Row title={t.earnings} note="" onPress={() => navigation.navigate('Earnings')} />
+            <Steps cleaner={cleaner} navigation={navigation} />
+          </View>
+        }
+      />
     </>
   )
 }
 
-function Frame({ children }: { children: ReactNode }) {
+/** Side by side on a computer. On a phone, the side comes last. */
+function Columns(props: { main: ReactNode; side: ReactNode }) {
   return (
-    <Screen>
-      <View className="flex-row items-center justify-between">
-        <Text className="font-display text-2xl text-brand">{APP_NAME} Pro</Text>
-        <LanguageSwitch />
-      </View>
+    <View className="gap-6 web:lg:flex-row web:lg:gap-10">
+      <View className="gap-6 web:lg:min-w-0 web:lg:flex-1">{props.main}</View>
+      <View className="gap-6 web:lg:w-[380px]">{props.side}</View>
+    </View>
+  )
+}
+
+function WhatYouNeed() {
+  const { t } = useStrings()
+  return (
+    <View className="gap-2.5">
+      <Heading>{t.whatYouNeed}</Heading>
+      {STEPS.map((step) => (
+        <Body key={step.id}>✓ {t.steps[step.id]}</Body>
+      ))}
+      <Body muted>{t.whatYouNeedText}</Body>
+      <Body muted>{t.recordNote}</Body>
+    </View>
+  )
+}
+
+function Frame({ children, wide }: { children: ReactNode; wide?: boolean }) {
+  return (
+    <Screen wide={wide}>
+      {/* The website has these in its menu. */}
+      {!isWeb && (
+        <View className="flex-row items-center justify-between">
+          <Text className="font-display text-2xl text-brand">{APP_NAME} Pro</Text>
+          <LanguageSwitch />
+        </View>
+      )}
       {children}
     </Screen>
   )
@@ -267,17 +303,24 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   }
   if (!user || !cleaner.data) {
     return (
-      <Frame>
-        <Banner title={t.title}>
-          <Body>{t.intro}</Body>
-        </Banner>
-        <SignIn />
+      <Frame wide>
+        <Columns
+          main={
+            <>
+              <Banner title={t.title}>
+                <Body>{t.intro}</Body>
+              </Banner>
+              <SignIn />
+            </>
+          }
+          side={isWeb && <WhatYouNeed />}
+        />
       </Frame>
     )
   }
   const { status, decision_note } = cleaner.data
   return (
-    <Frame>
+    <Frame wide={status === 'approved' || status === 'paused'}>
       {status === 'draft' && <Application cleaner={cleaner.data} navigation={navigation} />}
       {status === 'submitted' && (
         <>

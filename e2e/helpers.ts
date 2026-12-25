@@ -22,9 +22,9 @@ async function emailedCode(address: string): Promise<string> {
 }
 
 export async function signIn(page: Page, address: string, confirm: string) {
-  await page.getByLabel('Email').fill(address)
+  await page.getByRole('textbox', { name: 'Email' }).fill(address)
   await page.getByRole('button', { name: 'Send the code' }).click()
-  await page.getByLabel('6-digit code').fill(await emailedCode(address))
+  await page.getByRole('textbox', { name: '6-digit code' }).fill(await emailedCode(address))
   await page.getByRole('button', { name: confirm, exact: true }).click()
 }
 

@@ -20,11 +20,11 @@ import {
   useUser,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { quoteDraft, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
-import { useDraft, usePreferences, useStrings } from '../store'
+import { isUnfinished, useDraft, usePreferences, useStrings } from '../store'
 import { BookingDetails } from '../ui/BookingDetails'
 import { PaymentCard, useCard } from '../ui/PaymentCard'
 
@@ -38,6 +38,10 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const [priceNote, setPriceNote] = useState<string | null>(null)
   const needsCard = catalogue.paymentMode !== 'off'
   const card = useCard(needsCard ? user : null)
+  // Only on arrival: sending the request empties the form too.
+  useEffect(() => {
+    if (isUnfinished(useDraft.getState().draft)) navigation.replace('Time')
+  }, [navigation])
   const setting = (key: string) => settingValue(catalogue.settings, key, cityId)
 
   const request = useMutation({

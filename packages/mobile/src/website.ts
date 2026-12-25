@@ -1,0 +1,19 @@
+import { Platform } from 'react-native'
+import { isDemo } from './connect'
+
+export const isWeb = Platform.OS === 'web'
+
+/** Where this app sits on the website: empty at the top of it, or for example "/pro". */
+export const basePath = process.env.EXPO_BASE_URL ?? ''
+
+const RETURNED = 'returned'
+
+/** Where a page opened in another tab sends people back to. That tab then closes itself. */
+export const returnAddress = () => `${window.location.origin}${basePath}/?${RETURNED}=1`
+
+export const isReturnTab = () =>
+  isWeb && !isDemo && new URLSearchParams(window.location.search).has(RETURNED)
+
+/** The other half of the website: customers at the top of it, cleaners at /pro. */
+export const CUSTOMER_SITE = isDemo ? '../customer/index.html' : '/'
+export const CLEANER_SITE = isDemo ? '../cleaner/index.html' : '/pro'

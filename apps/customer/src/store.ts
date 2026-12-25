@@ -8,7 +8,7 @@ import type {
   WindowStart,
 } from '@marketplace/core'
 import { includedBathrooms } from '@marketplace/core'
-import { shared, useLanguage } from '@marketplace/mobile'
+import { isDemo, isWeb, shared, useLanguage } from '@marketplace/mobile'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { randomUUID } from 'expo-crypto'
 import { create } from 'zustand'
@@ -113,3 +113,27 @@ export const useDraft = create<DraftStore>((set) => ({
     })),
   startOver: () => set({ draft: emptyDraft() }),
 }))
+
+// A browser may reload the page halfway through. The form comes back in the same tab, except the
+// door code, which is not written down anywhere, and the photos, which cannot be.
+if (isWeb && !isDemo) {
+  try {
+    const saved = sessionStorage.getItem('draft')
+    if (saved) useDraft.getState().update(JSON.parse(saved))
+  } catch {
+    // Without it, the form starts empty.
+  }
+  useDraft.subscribe(({ draft: { accessCode, photos, ...rest } }) => {
+    try {
+      sessionStorage.setItem('draft', JSON.stringify(rest))
+    } catch {
+      // Same as above.
+    }
+  })
+}
+
+/** Whether something the time and access page asks for is missing, as after a reload. */
+export const isUnfinished = (draft: Draft) =>
+  !draft.visitDate ||
+  (draft.cleanType === 'move' && draft.photos.length === 0) ||
+  ((draft.accessMethod === 'lockbox' || draft.accessMethod === 'door_code') && !draft.accessCode)

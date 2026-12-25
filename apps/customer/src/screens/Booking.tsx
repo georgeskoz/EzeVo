@@ -9,6 +9,7 @@ import {
   Loading,
   Reviews,
   Screen,
+  SignIn,
   api,
   errorText,
   queryClient,
@@ -79,6 +80,14 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
   const bookings = useBookingsQuery(user)
   const booking = bookings.data?.find((b) => b.id === route.params.id)
   usePhoneNotifications('customer', !!booking)
+  if (user === null) {
+    return (
+      <Screen title={t.yourBooking} onBack={navigation.goBack}>
+        <Body>{t.signInForBookings}</Body>
+        <SignIn />
+      </Screen>
+    )
+  }
   if (!booking) {
     return <Loading failed={!bookings.isFetching && !!user} onRetry={bookings.refetch} />
   }

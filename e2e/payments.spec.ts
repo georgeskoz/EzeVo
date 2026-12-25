@@ -10,9 +10,10 @@ async function atStripe(page: Page, button: string, act: (tab: Page) => Promise<
   const opened = page.waitForEvent('popup')
   await page.getByRole('button', { name: button }).click()
   const tab = await opened
+  const closed = tab.waitForEvent('close')
   await act(tab)
-  await tab.waitForURL(/localhost:410[13]/)
-  await tab.close()
+  // The website closes it when Stripe sends the person back.
+  await closed
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
 }
 
@@ -170,7 +171,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
 
   // The customer deletes the account: the card goes at Stripe too, and the payment stays
   await page.goto(CUSTOMER)
-  await page.getByRole('button', { name: 'My bookings' }).click()
+  await page.getByRole('link', { name: 'My bookings' }).click()
   await page.getByRole('button', { name: 'Delete my account' }).click()
   await page.getByRole('button', { name: 'Yes, delete it' }).click()
   await expect(page.getByLabel('Email')).toBeVisible()

@@ -6,8 +6,8 @@ sign-in email (`supabase/config.jsonc` and `supabase/templates/code.html`).
 
 | Folder | What it is |
 | --- | --- |
-| `apps/customer` | Customer app for iOS, Android and web (Expo, React Native, NativeWind) |
-| `apps/cleaner` | Cleaner app: sign-up, job offers, and running a job |
+| `apps/customer` | Customer app for iOS and Android, and the website's customer pages (Expo, React Native, NativeWind) |
+| `apps/cleaner` | Cleaner app and website pages: sign-up, job offers, and running a job |
 | `apps/admin` | Admin website: prices and fees, services and cities, bookings, cleaners, reviews, payments, team |
 | `packages/core` | Shared types, prices, dates and server access |
 | `packages/mobile` | What the two apps share: look, sign-in, photos, chat, reviews, shared wording |
@@ -56,10 +56,11 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
    `EMAIL_FROM` and `EMAIL_REPLY_TO`, and run Deploy again. Until then nobody can sign in, because
    Supabase's own test emails reach only its project team, with a link instead of a code.
 3. **Owner.** Add `OWNER_EMAIL`, sign in to the admin website once (step 4), and run Deploy again.
-4. **Admin website.** In Vercel, import this repository, keep the root directory at `./`, and add
-   `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`: `vercel.json` has the rest. Then add
-   `admin.ezevo.ca` under the project's Domains and point it there in Cloudflare.
-   The same site has the two apps at `/customer` and `/cleaner`, to try them in a phone's browser.
+4. **Website.** In Vercel, import this repository, keep the root directory at `./`, and add
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`: `vercel.json` has the rest.
+   Customers are at `/`, cleaners at `/pro` and the admin pages at `/admin`. Then add `ezevo.ca`
+   under the project's Domains and point it there in Cloudflare. Search engines are kept out at any
+   other address, and out of the admin pages everywhere.
 5. **Apps.** An Expo project for each app, with `CUSTOMER_EAS_PROJECT_ID`, `CLEANER_EAS_PROJECT_ID`,
    the `EXPO_PUBLIC_` values and `GOOGLE_MAPS_ANDROID_KEY` in its environments. Set the bundle
    identifiers in `app.config.ts`. Build with `eas build` in the app's folder.
@@ -80,6 +81,14 @@ Lifting that is a deliberate change, for after a payments lawyer has approved th
   accounts (`account.updated`, `payment_intent.canceled`, `charge.dispute.created`), with its secret
   in `STRIPE_CONNECT_WEBHOOK_SECRET`.
 - Turn test payments on in the admin site, under Payments.
+
+## The website
+
+`node scripts/build-site.mjs` builds it into `site/`, from the same code as the apps, so a change to a
+screen reaches both. What only the website has: its home page (`Home.web.tsx`), the menu
+(`SiteHeader.web.tsx`), an address for every page (`PATHS` in each `App.tsx`), a two-column layout on
+computers (`Screen` in `packages/mobile/src/ui.tsx`), and a map from OpenStreetMap (`CleanerMap.tsx`),
+whose free tiles are for light use. Browsers get news by email, not by phone notification.
 
 ## Check it
 

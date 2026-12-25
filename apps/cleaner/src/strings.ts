@@ -8,6 +8,10 @@ import {
 
 const en = {
   title: 'Clean with us',
+  bookAClean: 'Book a clean',
+  myDocuments: 'Documents',
+  whatYouNeed: 'What you need',
+  whatYouNeedText: 'You can stop at any step and come back later.',
   intro:
     'Choose your areas and hours. You see what you receive before you accept a job, and you can always say no.',
 
@@ -222,6 +226,7 @@ const en = {
   customerReview: 'What the customer wrote',
   emergency: 'Call 911',
   earnings: 'Earnings and reviews',
+  earningsShort: 'Earnings',
   earnedSoFar: (jobs: number) => `Earned from ${jobs} ${jobs === 1 ? 'job' : 'jobs'}, before your own taxes.`,
   monthTotal: 'Total',
   yourRating: 'Your rating',
@@ -231,6 +236,10 @@ export type Strings = typeof en
 
 const fr: Strings = {
   title: 'Faites des ménages avec nous',
+  bookAClean: 'Réserver un ménage',
+  myDocuments: 'Documents',
+  whatYouNeed: 'Ce qu’il vous faut',
+  whatYouNeedText: 'Vous pouvez vous arrêter à toute étape et revenir plus tard.',
   intro:
     'Choisissez vos secteurs et vos heures. Vous voyez ce que vous recevez avant d’accepter, et vous pouvez toujours refuser.',
 
@@ -448,6 +457,7 @@ const fr: Strings = {
   customerReview: 'L’avis reçu',
   emergency: 'Appeler le 911',
   earnings: 'Revenus et avis',
+  earningsShort: 'Revenus',
   earnedSoFar: (jobs) => `Gagné pour ${jobs} ${jobs === 1 ? 'ménage' : 'ménages'}, avant vos impôts.`,
   monthTotal: 'Total',
   yourRating: 'Votre note',

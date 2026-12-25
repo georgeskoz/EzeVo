@@ -20,6 +20,7 @@ const en = {
   moreServices: 'More services',
   comingSoon: 'Coming soon',
   myBookings: 'My bookings',
+  cleanWithUs: 'Clean with us',
 
   yourClean: 'Your clean',
   bedrooms: 'Bedrooms',
@@ -216,6 +217,7 @@ const fr: Strings = {
   moreServices: 'Autres services',
   comingSoon: 'Bientôt offert',
   myBookings: 'Mes réservations',
+  cleanWithUs: 'Travailler avec nous',
 
   yourClean: 'Votre ménage',
   bedrooms: 'Taille du logement',

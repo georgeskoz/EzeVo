@@ -4,8 +4,9 @@ import { randomUUID } from 'expo-crypto'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { api } from './connect'
-import { LIVE, errorText, queryClient } from './data'
+import { LIVE, errorText, queryClient, useUser } from './data'
 import { useLanguage, useSharedStrings } from './language'
+import { SignIn } from './SignIn'
 import { Body, Button, ErrorText, Field, Loading, Screen } from './ui'
 
 const useUnread = () =>
@@ -28,6 +29,7 @@ export function ChatPage(props: { bookingId: string; onBack: () => void }) {
   const t = useSharedStrings()
   const lang = useLanguage((s) => s.lang)
   const key = ['chat', props.bookingId]
+  const user = useUser()
   // The same id is sent again after a failure, so a message never arrives twice.
   const [draft, setDraft] = useState({ id: randomUUID() as string, body: '' })
   const chat = useQuery({
@@ -39,6 +41,7 @@ export function ChatPage(props: { bookingId: string; onBack: () => void }) {
     },
     ...LIVE,
     refetchInterval: 4_000,
+    enabled: !!user,
   })
   const send = useMutation({
     mutationFn: (message: { id: string; body: string }) =>
@@ -66,6 +69,13 @@ export function ChatPage(props: { bookingId: string; onBack: () => void }) {
     minute: '2-digit',
   })
 
+  if (user === null) {
+    return (
+      <Screen title={t.messages} onBack={props.onBack}>
+        <SignIn />
+      </Screen>
+    )
+  }
   if (!chat.data) return <Loading failed={chat.isError} onRetry={chat.refetch} />
   const { messages, open } = chat.data
   return (

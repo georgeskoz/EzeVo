@@ -7,6 +7,7 @@ import { api, isDemo } from './connect'
 import { errorText } from './data'
 import { useSharedStrings } from './language'
 import { Body, Button, ErrorText } from './ui'
+import { basePath, isWeb } from './website'
 
 /** Shown only once set up, for example EXPO_PUBLIC_SIGN_IN_WITH=apple,google. */
 const setting: string = process.env.EXPO_PUBLIC_SIGN_IN_WITH ?? ''
@@ -21,7 +22,7 @@ export function ProviderSignIn() {
   const t = useSharedStrings()
   const signIn = useMutation({
     mutationFn: (provider: SignInProvider) => {
-      const back = Linking.createURL('/')
+      const back = isWeb ? `${window.location.origin}${basePath}/` : Linking.createURL('/')
       return api.signInWith(provider, back, async (address) => {
         const result = await WebBrowser.openAuthSessionAsync(address, back)
         return result.type === 'success' ? result.url : null
