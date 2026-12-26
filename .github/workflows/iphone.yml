@@ -9,11 +9,15 @@ on:
         description: Which app
         type: choice
         options: [both, customer, cleaner]
+      mac:
+        description: Which kind of Mac, for when one kind is all taken
+        type: choice
+        options: [macos-26, macos-26-intel]
 
 permissions:
   contents: read
 
-concurrency: iphone
+concurrency: iphone-${{ inputs.app }}
 
 jobs:
   # Free Macs can take long to come, so what they need is checked first.
@@ -31,7 +35,7 @@ jobs:
 
   build:
     needs: ready
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -46,6 +50,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        timeout-minutes: 15
       - name: Build
         working-directory: apps/${{ matrix.app }}
         env:
