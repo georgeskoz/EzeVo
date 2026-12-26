@@ -66,8 +66,10 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
    Stripe, Google and Apple may send people back to these addresses.
 5. **Apps.** For iPhone, on a computer with Git and Node 22 or newer, run
    `node scripts/iphone.mjs https://<project>.supabase.co sb_publishable_...` in this folder, with
-   the project's publishable key. It signs in to Expo, makes an Expo project for each app, asks for the Apple account, and sends both apps to
-   TestFlight. Commit the two `expo-project.json` files it fills in. For Android, set
+   the project's publishable key. It signs in to Expo and Apple, and prepares the signing and each
+   app's place at Apple. Commit the files it changes. Then add an Expo access token as the GitHub
+   secret `EXPO_TOKEN` and run the GitHub action "iPhone": it builds on GitHub's own Macs, which
+   uses none of Expo's monthly builds, and sends both apps to TestFlight. For Android, set
    `GOOGLE_MAPS_ANDROID_KEY` with `eas env:set` first, then run `eas build -p android` in each
    app's folder.
 6. **Google and Apple sign-in**, if wanted: set each up under Authentication in Supabase, then build

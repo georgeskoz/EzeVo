@@ -1,10 +1,15 @@
-// Builds both apps for iPhone and sends them to TestFlight. Run on your own computer, because it
-// asks for your Expo and Apple passwords. They go to Expo's own tool, never to this script.
+// Prepares both apps for TestFlight, once. Run on your own computer, because it asks for your Expo
+// and Apple passwords. They go to Expo's own tool, never to this script.
 //   node scripts/iphone.mjs https://<project>.supabase.co sb_publishable_... [customer|cleaner]
+// Afterwards, commit the files it changed. The GitHub action "iPhone" then builds and uploads.
+//
 // This script must never read the keyboard itself: on Windows it would keep it, and the questions
 // Expo's tool asks would get no answer.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const [url, key, only] = process.argv.slice(2)
 if (!/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url ?? '')) {
@@ -16,16 +21,24 @@ if (!/^sb_publishable_[\w-]+$/.test(key ?? '')) {
 if (only && !['customer', 'cleaner'].includes(only)) throw new Error('Say customer or cleaner')
 
 // Fixed words and checked values only, because Windows needs a shell to start npx.
-function run(command, folder = '.', show = true) {
+function run(command, folder = '.', show = true, env = {}) {
   const result = spawnSync(command, {
     cwd: folder,
     shell: true,
+    env: { ...process.env, ...env },
     stdio: show ? 'inherit' : ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',
   })
   return { ok: result.status === 0, text: `${result.stdout ?? ''}${result.stderr ?? ''}` }
 }
-const eas = (command, folder, show) => run(`npx --yes eas-cli@28.5.0 ${command}`, folder, show)
+const eas = (command, folder, show, env) =>
+  run(`npx --yes eas-cli@28.5.0 ${command}`, folder, show, env)
+const appNumber = join(mkdtempSync(join(tmpdir(), 'iphone-')), 'app-number')
+const stop = fileURLToPath(new URL('./iphone-stop.cjs', import.meta.url)).replaceAll('\\', '/')
+const questionsOnly = {
+  NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require "${stop}"`.trim(),
+  IPHONE_APP_NUMBER: appNumber,
+}
 function must(result, what) {
   if (result.ok) return
   if (result.text) console.error(result.text)
@@ -64,11 +77,28 @@ for (const app of apps) {
       'Expo did not save the settings',
     )
   }
+  console.log('\nFirst, the signing.')
   must(
-    eas('build --platform ios --profile production --auto-submit --no-wait', folder),
-    `the ${app} app was not sent to Expo`,
+    eas('build --platform ios --profile production --no-wait', folder, true, questionsOnly),
+    `the signing of the ${app} app is not ready`,
   )
+  const settings = JSON.parse(readFileSync(`${folder}/eas.json`, 'utf8'))
+  if (!settings.submit.production.ios?.ascAppId) {
+    console.log("\nNow the app's place at Apple.")
+    must(
+      // Nothing is at this address, and nothing is fetched from it.
+      eas('submit --platform ios --profile production --url https://ezevo.ca/none.ipa', folder, true, questionsOnly),
+      `the ${app} app has no place at Apple yet`,
+    )
+    const ascAppId = readFileSync(appNumber, 'utf8')
+    if (!/^\d+$/.test(ascAppId)) must({ ok: false, text: '' }, 'Apple gave no number for the app')
+    settings.submit.production = { ios: { ascAppId } }
+    writeFileSync(`${folder}/eas.json`, `${JSON.stringify(settings, null, 2)}\n`)
+  }
 }
 
-console.log('\nExpo is building now, then sends the apps to TestFlight. Copy these lines to Claude:')
-for (const app of apps) console.log(`${app}: ${idOf(app)}`)
+console.log('\nDone. Everything is ready to be built. Copy these lines to Claude:')
+for (const app of apps) {
+  const { submit } = JSON.parse(readFileSync(`apps/${app}/eas.json`, 'utf8'))
+  console.log(`${app}: ${idOf(app)} ${submit.production.ios.ascAppId}`)
+}
