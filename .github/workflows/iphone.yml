@@ -8,10 +8,12 @@ on:
       app:
         description: Which app
         type: choice
+        default: both
         options: [both, customer, cleaner]
       mac:
         description: Which kind of Mac, for when one kind is all taken
         type: choice
+        default: macos-26-intel
         options: [macos-26-intel, macos-26]
 
 permissions:
