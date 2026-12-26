@@ -1,13 +1,17 @@
 // Builds both apps for iPhone and sends them to TestFlight. Run on your own computer, because it
 // asks for your Expo and Apple passwords. They go to Expo's own tool, never to this script.
-//   node scripts/iphone.mjs https://<project>.supabase.co [customer|cleaner]
+//   node scripts/iphone.mjs https://<project>.supabase.co sb_publishable_... [customer|cleaner]
+// This script must never read the keyboard itself: on Windows it would keep it, and the questions
+// Expo's tool asks would get no answer.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { createInterface } from 'node:readline/promises'
 
-const [url, only] = process.argv.slice(2)
+const [url, key, only] = process.argv.slice(2)
 if (!/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url ?? '')) {
-  throw new Error('Add the Supabase address: node scripts/iphone.mjs https://<project>.supabase.co')
+  throw new Error('Add the Supabase address: node scripts/iphone.mjs https://<project>.supabase.co sb_publishable_...')
+}
+if (!/^sb_publishable_[\w-]+$/.test(key ?? '')) {
+  throw new Error('After the address, add the publishable key. Never use the secret one here.')
 }
 if (only && !['customer', 'cleaner'].includes(only)) throw new Error('Say customer or cleaner')
 
@@ -30,13 +34,6 @@ function must(result, what) {
 }
 
 if (!existsSync('node_modules/expo')) must(run('npm ci'), 'the code could not be installed')
-
-const ask = createInterface({ input: process.stdin, output: process.stdout })
-const key = (await ask.question('Paste the Supabase key that starts with sb_publishable_: ')).trim()
-ask.close()
-if (!/^sb_publishable_[\w-]+$/.test(key)) {
-  throw new Error('That is not the publishable key. Never use the secret one here.')
-}
 
 if (!eas('whoami', '.', false).ok) must(eas('login'), 'you are not signed in to Expo')
 
