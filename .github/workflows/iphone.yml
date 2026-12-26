@@ -12,7 +12,7 @@ on:
       mac:
         description: Which kind of Mac, for when one kind is all taken
         type: choice
-        options: [macos-26, macos-26-intel]
+        options: [macos-26-intel, macos-26]
 
 permissions:
   contents: read
@@ -26,12 +26,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           test -n "$EXPO_TOKEN" || { echo "::error::The secret EXPO_TOKEN is missing."; exit 1; }
-          npx --yes eas-cli@28.5.0 whoami > /dev/null 2>&1 \
-            || { echo "::error::Expo does not accept EXPO_TOKEN."; exit 1; }
+          for id in $(cat apps/*/expo-project.json | grep -oE '[0-9a-f-]{36}'); do
+            curl -s https://api.expo.dev/graphql -H "Authorization: Bearer $EXPO_TOKEN" \
+              -H 'Content-Type: application/json' \
+              -d "{\"query\":\"{ app { byId(appId: \\\"$id\\\") { id } } }\"}" \
+              | jq -e --arg id "$id" '.data.app.byId.id == $id' > /dev/null \
+              || { echo "::error::EXPO_TOKEN may not open the EzeVo projects at Expo."; exit 1; }
+          done
 
   build:
     needs: ready
