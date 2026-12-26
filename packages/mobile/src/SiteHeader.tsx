@@ -9,4 +9,4 @@ export interface SiteLink {
 }
 
 /** The menu at the top of the website. Phones have none: their screens have a title and a way back. */
-export const SiteHeader = (_: { name: string; current: string; links: SiteLink[] }) => null
+export const SiteHeader = (_: { pro?: boolean; current: string; links: SiteLink[] }) => null

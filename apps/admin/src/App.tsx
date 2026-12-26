@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { api, errorText } from './api'
 import { LanguageSwitch } from './LanguageSwitch'
 import { t, useLang } from './lang'
+import logo from './logo.svg'
 import { PAGES } from './parts'
 import { Accounting } from './pages/Accounting'
 import { Bookings } from './pages/Bookings'
@@ -101,7 +102,10 @@ export function App() {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <nav className="flex shrink-0 flex-col gap-1.5 bg-ink px-4 py-5 text-white md:w-60 md:py-7">
-        <p className="px-3.5 pb-3 font-title text-xl font-bold md:pb-4">{t(`${APP_NAME} admin`, `Administration ${APP_NAME}`)}</p>
+        <p className="flex items-center gap-2.5 px-3.5 pb-3 font-title text-xl font-bold leading-tight md:pb-4">
+          <img src={logo} alt="" className="size-9 shrink-0" />
+          {t(`${APP_NAME} admin`, `Administration ${APP_NAME}`)}
+        </p>
         {pages.map((id) => (
           <button
             key={id}

@@ -1,9 +1,10 @@
-import { APP_NAME, isOpen, serviceStatus, settingValue } from '@marketplace/core'
+import { isOpen, serviceStatus, settingValue } from '@marketplace/core'
 import {
   Button,
   Choices,
   Heading,
   LanguageSwitch,
+  Logo,
   Screen,
   nameOf,
   useCatalogue,
@@ -50,7 +51,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       }
     >
       <View className="flex-row items-center justify-between">
-        <Text className="font-display text-2xl text-brand">{APP_NAME}</Text>
+        <Logo />
         <LanguageSwitch />
       </View>
 

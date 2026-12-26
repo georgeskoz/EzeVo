@@ -47,7 +47,7 @@ function Header({ current }: { current: string }) {
   const { t } = useStrings()
   const links: SiteLink[] = [{ label: t.bookAClean, href: CUSTOMER_SITE, wideOnly: true }]
   if (useUser()) links.push({ label: t.earningsShort, screen: 'Earnings' })
-  return <SiteHeader name={NAME} current={current} links={links} />
+  return <SiteHeader pro current={current} links={links} />
 }
 
 export function App() {

@@ -39,7 +39,6 @@ export function App() {
           headerShown: isWeb,
           header: ({ route }) => (
             <SiteHeader
-              name={APP_NAME}
               current={route.name}
               links={[
                 { label: t.cleanWithUs, href: CLEANER_SITE, wideOnly: true },

@@ -1,5 +1,6 @@
 import { CommonActions, useLinkProps } from '@react-navigation/native'
 import type { ReactNode } from 'react'
+import { Logo } from './Logo'
 import type { SiteLink } from './SiteHeader'
 import { LanguageSwitch } from './ui'
 
@@ -30,16 +31,16 @@ function PageLink(props: {
   )
 }
 
-export function SiteHeader(props: { name: string; current: string; links: SiteLink[] }) {
+export function SiteHeader(props: { pro?: boolean; current: string; links: SiteLink[] }) {
   return (
     <header className="border-0 border-b border-solid border-line bg-white">
       <div className="mx-auto box-border flex min-h-[60px] w-full max-w-[1080px] items-center gap-x-1 px-5 md:gap-x-3">
         <PageLink
           screen="Home"
           current={props.current}
-          className={`mr-auto whitespace-nowrap py-2 font-display text-2xl text-brand ${LINK}`}
+          className={`mr-auto whitespace-nowrap py-2 ${LINK}`}
         >
-          {props.name}
+          <Logo pro={props.pro} />
         </PageLink>
         <nav className="flex items-center gap-x-1 md:gap-x-3">
           {props.links.map(({ label, screen, href, wideOnly }) => {

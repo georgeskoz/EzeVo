@@ -19,7 +19,14 @@ const config: ExpoConfig = {
   },
   // What the phone itself asks, in French. The English words are in the plugins below.
   locales: { en: './locales/en.json', fr: './locales/fr.json' },
-  android: { package: 'ca.ezevo.app' },
+  android: {
+    package: 'ca.ezevo.app',
+    adaptiveIcon: {
+      foregroundImage: './assets/android-icon-foreground.png',
+      monochromeImage: './assets/android-icon-monochrome.png',
+      backgroundColor: '#1F4BD8',
+    },
+  },
   web: { bundler: 'metro', favicon: './assets/favicon.png' },
   // The path this app has on the website, when it is not at the top of it.
   experiments: { baseUrl: process.env.WEB_PATH },
@@ -29,7 +36,11 @@ const config: ExpoConfig = {
     'expo-font',
     'expo-localization',
     'expo-secure-store',
-    'expo-notifications',
+    ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#1F4BD8' }],
+    [
+      'expo-splash-screen',
+      { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#1F4BD8' },
+    ],
     // Google Maps on Android needs a key. iPhones use Apple Maps, which needs none.
     ['react-native-maps', { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_KEY }],
     [

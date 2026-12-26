@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { LanguageSwitch } from '../LanguageSwitch'
 import { api, errorText, isDemo } from '../api'
 import { t } from '../lang'
+import logo from '../logo.svg'
 
 export function SignIn() {
   const [email, setEmail] = useState('')
@@ -21,6 +22,7 @@ export function SignIn() {
           step.mutate()
         }}
       >
+        <img src={logo} alt="" className="size-12" />
         <h1 className="text-2xl font-bold">{t(`${APP_NAME} admin`, `Administration ${APP_NAME}`)}</h1>
         {send.isSuccess ? (
           <label className="flex flex-col gap-1.5 font-semibold">

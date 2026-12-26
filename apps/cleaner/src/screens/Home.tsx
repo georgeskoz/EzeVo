@@ -1,5 +1,4 @@
 import {
-  APP_NAME,
   type Cleaner,
   type Job,
   type Offer,
@@ -19,6 +18,7 @@ import {
   Heading,
   LanguageSwitch,
   Loading,
+  Logo,
   Screen,
   ShortList,
   SignIn,
@@ -318,7 +318,7 @@ function Frame({ children, wide }: { children: ReactNode; wide?: boolean }) {
       {/* The website has these in its menu. */}
       {!isWeb && (
         <View className="flex-row items-center justify-between">
-          <Text className="font-display text-2xl text-brand">{APP_NAME} Pro</Text>
+          <Logo pro />
           <LanguageSwitch />
         </View>
       )}
