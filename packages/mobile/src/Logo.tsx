@@ -8,6 +8,8 @@ export function Logo({ pro }: { pro?: boolean }) {
       <Image
         accessible={false}
         alt=""
+        // The website's menu needs the room on the narrowest phones.
+        className="web:max-[359px]:hidden"
         source={pro ? require('../assets/logo-pro.png') : require('../assets/logo.png')}
         style={{ width: 36, height: 36 }}
       />
