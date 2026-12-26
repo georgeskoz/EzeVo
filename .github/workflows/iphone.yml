@@ -1,20 +1,44 @@
-# Trying the iPhone build on GitHub's own Mac, without any signing.
+# Builds the iPhone apps on GitHub's own Macs, which are free for a public repository, and sends
+# them to TestFlight. Started by hand: Actions, iPhone, Run workflow. scripts/iphone.mjs comes first.
+# The log is public, so Expo's own output, with the team and signing details, stays out of it.
 name: iPhone
 on:
-  push:
-    branches: [iphone-build]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app
+        type: choice
+        options: [both, customer, cleaner]
 
 permissions:
   contents: read
 
+concurrency: iphone
+
 jobs:
-  try:
+  # Free Macs can take long to come, so what they need is checked first.
+  ready:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          test -n "$EXPO_TOKEN" || { echo "::error::The secret EXPO_TOKEN is missing."; exit 1; }
+          npx --yes eas-cli@28.5.0 whoami > /dev/null 2>&1 \
+            || { echo "::error::Expo does not accept EXPO_TOKEN."; exit 1; }
+
+  build:
+    needs: ready
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        app: [customer, cleaner]
+        app: ${{ fromJSON(inputs.app == 'both' && '["customer","cleaner"]' || format('["{0}"]', inputs.app)) }}
+    env:
+      EAS: npx --yes eas-cli@28.5.0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,20 +46,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - working-directory: apps/${{ matrix.app }}
+      - name: Build
+        working-directory: apps/${{ matrix.app }}
         env:
-          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_example
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          xcodebuild -version
-          npx expo prebuild --platform ios --no-install
-          cd ios && pod install | tail -5
-          name=$(basename *.xcworkspace .xcworkspace)
-          set -o pipefail
-          xcodebuild -workspace "$name.xcworkspace" -scheme "$name" -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath /tmp/built \
-            CODE_SIGNING_ALLOWED=NO build | xcbeautify -q
-          app=$(ls -d /tmp/built/Build/Products/Release-iphoneos/*.app)
-          du -sh "$app"
-          test -s "$app/main.jsbundle"
-          /usr/libexec/PlistBuddy -c 'Print DTSDKName' -c 'Print MinimumOSVersion' "$app/Info.plist"
+          $EAS build --local --platform ios --profile production --non-interactive \
+            --output "$RUNNER_TEMP/app.ipa" > "$RUNNER_TEMP/log" 2>&1 \
+            || { node ../../scripts/iphone-errors.mjs "$RUNNER_TEMP/log"; exit 1; }
+          du -h "$RUNNER_TEMP/app.ipa" | cut -f1
+      - name: Send to TestFlight
+        working-directory: apps/${{ matrix.app }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          $EAS submit --platform ios --profile production --path "$RUNNER_TEMP/app.ipa" \
+            --non-interactive --wait > "$RUNNER_TEMP/log" 2>&1 \
+            || { node ../../scripts/iphone-errors.mjs "$RUNNER_TEMP/log"; exit 1; }
+          echo "Apple has the app. It appears in TestFlight once Apple has processed it."
