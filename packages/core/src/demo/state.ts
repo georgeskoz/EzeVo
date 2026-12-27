@@ -109,6 +109,8 @@ function sampleCleaner(id: string, name: string, legalName: string, approved: bo
     call_done: approved,
     decision_note: null,
     documents,
+    takes_express: approved,
+    takes_after_hours: approved,
   }
 }
 
@@ -155,7 +157,7 @@ const fresh = (): DemoState =>
     ],
   })
 
-const KEY = 'marketplace-demo-v10'
+const KEY = 'marketplace-demo-v11'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

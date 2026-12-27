@@ -21,6 +21,8 @@ test('the app and the database agree on every kind of price', async () => {
           cleanType,
           extras: EXTRAS.filter((_, k) => ((bedrooms * 5 + i * 3 + j) >> k) & 1),
           frequency,
+          start: [9, 15, 17, 23, 3, 6][(bedrooms + i * 2 + j) % 6],
+          express: frequency === 'once' && bedrooms % 2 === 0,
         })),
       ),
     ),
@@ -35,6 +37,8 @@ test('the app and the database agree on every kind of price', async () => {
         p_clean_type: input.cleanType,
         p_extras: input.extras,
         p_frequency: input.frequency,
+        p_start: input.start,
+        p_express: input.express,
       })
       expect(error).toBeNull()
       expect(data, JSON.stringify(input)).toEqual(quoteClean(catalogue, input))

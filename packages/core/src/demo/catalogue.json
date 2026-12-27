@@ -200,6 +200,66 @@
     ],
     "settings": [
         {
+            "key": "after_hours_end",
+            "value": 7,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "after_hours_end",
+            "value": 7,
+            "city_id": "montreal"
+        },
+        {
+            "key": "after_hours_end",
+            "value": 7,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "after_hours_end",
+            "value": 7,
+            "city_id": "toronto"
+        },
+        {
+            "key": "after_hours_rate",
+            "value": 15000,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "after_hours_rate",
+            "value": 15000,
+            "city_id": "montreal"
+        },
+        {
+            "key": "after_hours_rate",
+            "value": 15000,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "after_hours_rate",
+            "value": 15000,
+            "city_id": "toronto"
+        },
+        {
+            "key": "after_hours_start",
+            "value": 17,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "after_hours_start",
+            "value": 17,
+            "city_id": "montreal"
+        },
+        {
+            "key": "after_hours_start",
+            "value": 17,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "after_hours_start",
+            "value": 17,
+            "city_id": "toronto"
+        },
+        {
             "key": "base_1",
             "value": 12500,
             "city_id": "gatineau"
@@ -296,6 +356,26 @@
         },
         {
             "key": "commission",
+            "value": 2500,
+            "city_id": "toronto"
+        },
+        {
+            "key": "express_fee",
+            "value": 2500,
+            "city_id": "gatineau"
+        },
+        {
+            "key": "express_fee",
+            "value": 2500,
+            "city_id": "montreal"
+        },
+        {
+            "key": "express_fee",
+            "value": 2500,
+            "city_id": "ottawa"
+        },
+        {
+            "key": "express_fee",
             "value": 2500,
             "city_id": "toronto"
         },

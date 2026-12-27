@@ -56,6 +56,7 @@ export function sampleVisits(
     const done = v.day < 0
     const kind = { clean_type: v.cleanType, extras: [] }
     const quote = quoteClean(catalogue, {
+      start: v.window,
       cityId: 'toronto',
       bedrooms: v.bedrooms,
       bathrooms: 1,
@@ -87,6 +88,8 @@ export function sampleVisits(
       notes: '',
       visit_date: date,
       window_start: v.window,
+      express: false,
+      asap: false,
       starts_at: at(date, v.window),
       frequency: 'once',
       photo_paths: [],

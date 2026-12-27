@@ -1,12 +1,13 @@
 import { type Api, ApiError, type Photo, type User } from '../api'
 import { type BookEntry, isTaxPayment } from '../books'
-import { addDays, today } from '../dates'
+import { addDays, isVisitDay, today } from '../dates'
 import { cityForPostalCode, isOpen, serviceStatus } from '../places'
-import { quoteClean, settingValue, withPromotion } from '../pricing'
+import { isAfterHours, quoteAt, quoteClean, settingValue, withPromotion } from '../pricing'
 import {
   type AdminUser,
   type Cleaner,
   COMPLIMENTS,
+  DAY_WINDOWS,
   type HistoryEntry,
   type Job,
   type Rating,
@@ -124,7 +125,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
   const feeFor = (b: DemoBooking) => {
     const early = Date.parse(b.starts_at) - Date.now() >= b.free_cancel_hours * HOUR
     const justBooked = Date.now() - Date.parse(b.created_at) <= 5 * 60_000
-    return b.status === 'requested' || early || justBooked ? 0 : b.late_cancel_fee_cents
+    if (b.status === 'requested') return 0
+    return !b.express && (early || justBooked) ? 0 : b.late_cancel_fee_cents
   }
   const booking = (state: DemoState, id: string, ...statuses: DemoBooking['status'][]) => {
     const found = state.bookings.find((b) => b.id === id)
@@ -157,6 +159,11 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
 
   const isOffered = (state: DemoState, c: Cleaner, b: DemoBooking) => {
     const slot = new Date(`${b.visit_date}T12:00:00Z`).getUTCDay() * 100 + b.window_start
+    const suits =
+      DAY_WINDOWS.includes(b.window_start) && !b.express
+        ? c.slots.includes(slot)
+        : c.takes_after_hours ||
+          (b.express && !isAfterHours(state.catalogue.settings, b.city_id, b.window_start))
     const busy = state.bookings.some(
       (o) =>
         o.cleaner_id === c.user_id &&
@@ -168,7 +175,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       b.status === 'requested' &&
       c.status === 'approved' &&
       c.areas.includes(areaOf(state, b)) &&
-      c.slots.includes(slot) &&
+      (!b.express || c.takes_express) &&
+      suits &&
       (c.has_supplies || b.customer_has_supplies) &&
       !b.refused_by.includes(c.user_id) &&
       (!b.preferred_cleaner_id || b.preferred_cleaner_id === c.user_id) &&
@@ -317,6 +325,27 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     if (!cleanerId || state.cleaners.some((c) => isOffered(state, c, b))) return
     askFirst(state, b, null)
   }
+  /** What a booking costs at another hour, planned. A promotion is never more than our share. */
+  const quoteFor = (state: DemoState, b: DemoBooking, window: number) => {
+    const at = (promo: number) => quoteAt(state.catalogue, b.city_id, b.quote, window, false, promo)
+    const full = at(0).subtotal
+    return at(Math.min(b.promo_cents, full - payFor(full, b.commission_bps)))
+  }
+  /** Once the customer has seen the new price. */
+  const reprice = (state: DemoState, b: DemoBooking, window: number, expectedTotal: number) => {
+    const quote = quoteFor(state, b, window)
+    if (quote.total !== expectedTotal) throw new ApiError('price_changed')
+    b.quote = quote
+    b.total_cents = quote.total
+    b.promo_cents = -(quote.lines.find((l) => l.code === 'promotion')?.cents ?? 0)
+    b.pay_cents = payFor(quote.subtotal + b.promo_cents, b.commission_bps)
+    if (!b.express) return
+    const setting = (key: string) => settingValue(state.catalogue.settings, key, b.city_id)
+    b.express = false
+    b.asap = false
+    b.late_cancel_fee_cents = setting('late_cancel_fee')
+    b.late_cancel_cleaner_share_cents = setting('late_cancel_cleaner_share')
+  }
   const cancelAs = (
     state: DemoState,
     b: DemoBooking,
@@ -336,6 +365,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     city_id: b.city_id,
     visit_date: b.visit_date,
     window_start: b.window_start,
+    express: b.express,
+    asap: b.asap,
     frequency: b.frequency,
     home_type: b.home_type,
     bedrooms: b.bedrooms,
@@ -351,7 +382,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
   })
   const toJob = (state: DemoState, b: DemoBooking): Job => {
     const live = ['accepted', 'on_the_way', 'arrived', 'in_progress'].includes(b.status)
-    const started = b.status !== 'accepted' || b.visit_date === today()
+    const started = b.status !== 'accepted' || isVisitDay(b)
     return {
       ...b,
       ...work(state, b),
@@ -420,7 +451,9 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         if (!isOpen(serviceStatus(catalogue, 'home_cleaning', input.city_id))) {
           throw new ApiError('service_not_open')
         }
-        if (input.visit_date < addDays(today(), 1)) throw new ApiError('date_not_available')
+        if (!input.express && input.visit_date < addDays(today(), 1)) {
+          throw new ApiError('date_not_available')
+        }
         if (user && state.blocked[user.id]) throw new ApiError('account_blocked')
         const payment_required = catalogue.paymentMode === 'test'
         if (payment_required && !state.cards.includes(user?.id ?? '')) {
@@ -433,6 +466,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           cleanType: input.clean_type,
           extras: input.extras,
           frequency: input.frequency,
+          start: input.window_start,
+          express: input.express,
         })
         const promo = input.promo_code
           ? usePromotion(state, input.promo_code, input.city_id, full.subtotal)
@@ -455,8 +490,10 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           starts_at: startsAt(input.visit_date, input.window_start),
           quote,
           total_cents: quote.total,
-          late_cancel_fee_cents: setting('late_cancel_fee'),
-          late_cancel_cleaner_share_cents: setting('late_cancel_cleaner_share'),
+          late_cancel_fee_cents: setting(input.express ? 'express_fee' : 'late_cancel_fee'),
+          late_cancel_cleaner_share_cents: input.express
+            ? payFor(setting('express_fee'), setting('commission'))
+            : setting('late_cancel_cleaner_share'),
           free_cancel_hours: setting('free_cancel_hours'),
           commission_bps: setting('commission'),
           promotion_id: promo?.id ?? null,
@@ -484,7 +521,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           preferred_cleaner_id: null,
           preferred_until: null,
         }
-        askFirst(state, booking, wanted)
+        askFirst(state, booking, input.express ? null : wanted)
         state.bookings.unshift(booking)
         return { id: booking.id, reference: booking.reference }
       }),
@@ -544,27 +581,33 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         b.total_cents = total
         b.pay_cents = payFor(subtotal + b.promo_cents, b.commission_bps)
       }),
-    chooseAnotherTime: async (id, date, window) =>
+    async previewTime(id, window) {
+      const state = readState()
+      return quoteFor(state, booking(state, id, 'requested', 'accepted', 'no_match'), window).total
+    },
+    chooseAnotherTime: async (id, date, window, expectedTotal) =>
       changeState((state) => {
         const b = booking(state, id, 'no_match')
+        reprice(state, b, window, expectedTotal)
         b.status = 'requested'
         b.visit_date = date
-        b.window_start = window as DemoBooking['window_start']
+        b.window_start = window
         b.starts_at = startsAt(date, window)
         b.offers_until = offersUntil()
         b.refused_by = []
       }),
-    moveBooking: async (id, date, window) =>
+    moveBooking: async (id, date, window, expectedTotal) =>
       changeState((state) => {
         const b = booking(state, id, 'requested', 'accepted')
         const late = Date.parse(b.starts_at) - Date.now() < b.free_cancel_hours * HOUR
         if (b.status === 'accepted' && late) throw new ApiError('move_too_late')
+        reprice(state, b, window, expectedTotal)
         const last = b.cleaner_id ?? b.preferred_cleaner_id
         b.status = 'requested'
         b.cleaner_id = null
         b.late_minutes = null
         b.visit_date = date
-        b.window_start = window as DemoBooking['window_start']
+        b.window_start = window
         b.starts_at = startsAt(date, window)
         b.refused_by = []
         askFirst(state, b, last)
@@ -762,6 +805,8 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           call_done: false,
           decision_note: null,
           documents: [],
+          takes_express: false,
+          takes_after_hours: false,
         })
       }),
     saveCleanerDetails: async (details) =>
@@ -819,13 +864,20 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         five_stars: shownReviews(state, user?.id ?? '').filter((r) => r.rating === 5).length,
       }
     },
+    setExtraWork: async (express, afterHours) =>
+      changeState((state) => {
+        Object.assign(cleaner(state), { takes_express: express, takes_after_hours: afterHours })
+      }),
     async getOffers() {
       const state = readState()
       const c = cleaner(state)
       return state.bookings
         .filter((b) => isOffered(state, c, b) && b.offers_until > now())
         .map((b) => ({ ...work(state, b), booking_id: b.id, offers_until: b.offers_until }))
-        .sort((a, b) => a.visit_date.localeCompare(b.visit_date))
+        .sort(
+          (a, b) =>
+            Number(b.express) - Number(a.express) || a.visit_date.localeCompare(b.visit_date),
+        )
     },
     answerOffer: async (id, accept) =>
       changeState((state) => {
@@ -835,6 +887,10 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         if (!accept) return refuse(state, b)
         b.status = 'accepted'
         b.cleaner_id = c.user_id
+        if (b.asap) {
+          b.starts_at = now()
+          b.visit_date = today()
+        }
       }),
     async getJobs() {
       const state = readState()

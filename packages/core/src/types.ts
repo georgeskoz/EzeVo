@@ -6,7 +6,6 @@ export type CleanType = 'standard' | 'deep' | 'move'
 export type Extra = 'oven' | 'fridge' | 'cabinets' | 'windows'
 export type Frequency = 'once' | 'weekly' | 'biweekly' | 'monthly'
 export type AccessMethod = 'home' | 'concierge' | 'lockbox' | 'door_code'
-export type WindowStart = 9 | 11 | 13 | 15
 export type BookingStatus =
   | 'requested'
   | 'accepted'
@@ -22,7 +21,10 @@ export const CLEAN_TYPES: CleanType[] = ['standard', 'deep', 'move']
 export const EXTRAS: Extra[] = ['oven', 'fridge', 'cabinets', 'windows']
 export const FREQUENCIES: Frequency[] = ['once', 'weekly', 'biweekly', 'monthly']
 export const ACCESS_METHODS: AccessMethod[] = ['home', 'concierge', 'lockbox', 'door_code']
-export const WINDOWS: WindowStart[] = [9, 11, 13, 15]
+/** Arrival windows of two hours, by their first hour. Cleaners choose among these for each weekday. */
+export const DAY_WINDOWS = [9, 11, 13, 15]
+/** Only for cleaners who take after-hours jobs. */
+export const EVENING_WINDOWS = [17, 19, 21, 23]
 export const STATUSES: ServiceStatus[] = ['hidden', 'coming_soon', 'pilot', 'active', 'paused']
 
 export type CleanerStatus = 'draft' | 'submitted' | 'approved' | 'paused' | 'rejected'
@@ -125,6 +127,9 @@ export interface QuoteInput {
   cleanType: CleanType
   extras: Extra[]
   frequency: Frequency
+  /** The hour the visit starts from, in the city. */
+  start?: number
+  express?: boolean
 }
 
 export interface Quote {
@@ -161,7 +166,12 @@ export interface BookingInput {
   notes: string
   photo_paths: string[]
   visit_date: string
-  window_start: WindowStart
+  /** For a visit as soon as possible, the hour in which it is asked for. */
+  window_start: number
+  /** Today, for a fee. */
+  express: boolean
+  /** An Express visit without an arrival window. */
+  asap: boolean
   frequency: Frequency
   promo_code: string | null
   /** Someone who has cleaned here before, to ask first. */
@@ -409,6 +419,9 @@ export interface Cleaner
   decision_note: string | null
   /** Newest first. */
   documents: CleanerDocument[]
+  /** Jobs outside the usual hours, only for those who want them. */
+  takes_express: boolean
+  takes_after_hours: boolean
 }
 
 export interface CleanerSummary {
@@ -425,6 +438,8 @@ interface Work
     | 'city_id'
     | 'visit_date'
     | 'window_start'
+    | 'express'
+    | 'asap'
     | 'frequency'
     | 'home_type'
     | 'bedrooms'

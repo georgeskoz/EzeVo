@@ -27,7 +27,7 @@ import type {
 const BOOKING_COLUMNS = `id, customer_id, reference, status, created_at, starts_at, language, contact_name,
   contact_phone, street, unit, postal_code, city_id, home_type, bedrooms, bathrooms, clean_type,
   extras, has_pets, customer_has_supplies, photo_consent, access_method, notes, photo_paths,
-  visit_date, window_start, frequency, quote, total_cents, late_cancel_fee_cents,
+  visit_date, window_start, express, asap, frequency, quote, total_cents, late_cancel_fee_cents,
   late_cancel_cleaner_share_cents, free_cancel_hours, cancelled_at, cancellation_fee_cents,
   cancel_reason, cleaner_id, offers_until, preferred_until, tasks, tasks_done, focus, late_minutes, finished_at, confirmed_at,
   finish_photos, price_requests(id, extra_cents, reason, status),
@@ -175,10 +175,17 @@ export function createSupabaseApi(client: SupabaseClient): Api {
 
     getMyCleaner: (id) => run(client.rpc('get_my_cleaner', { p_booking: id })),
     answerPrice: (id, approve) => call('answer_price', { p_request: id, p_approve: approve }),
-    chooseAnotherTime: (id, date, window) =>
-      call('choose_another_time', { p_booking: id, p_date: date, p_window: window }),
-    moveBooking: (id, date, window) =>
-      call('move_booking', { p_booking: id, p_date: date, p_window: window }),
+    previewTime: (id, window) =>
+      run(client.rpc('preview_time', { p_booking: id, p_window: window })),
+    chooseAnotherTime: (id, date, window, total) =>
+      call('choose_another_time', {
+        p_booking: id,
+        p_date: date,
+        p_window: window,
+        p_expected_total: total,
+      }),
+    moveBooking: (id, date, window, total) =>
+      call('move_booking', { p_booking: id, p_date: date, p_window: window, p_expected_total: total }),
     setFocus: (id, tasks) => call('set_focus', { p_booking: id, p_tasks: tasks }),
     getMyCleaners: () => run(client.rpc('get_my_cleaners')),
     confirmJob: (id) => call('confirm_job', { p_booking: id }),
@@ -261,6 +268,8 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     setDayOff: (day, off) => call('set_day_off', { p_day: day, p_off: off }),
     reportLate: (id, minutes) => call('report_late', { p_booking: id, p_minutes: minutes }),
     getMyMilestones: () => run(client.rpc('get_my_milestones')),
+    setExtraWork: (express, afterHours) =>
+      call('set_extra_work', { p_express: express, p_after_hours: afterHours }),
     getOffers: () => run(client.rpc('get_offers')),
     answerOffer: (id, accept) => call('answer_offer', { p_booking: id, p_accept: accept }),
     getJobs: () => run(client.rpc('get_jobs')),

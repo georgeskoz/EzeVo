@@ -1,4 +1,4 @@
-import type { Lang, WindowStart } from './types'
+import type { Lang } from './types'
 
 /** All four cities share this time zone. */
 export const TIME_ZONE = 'America/Toronto'
@@ -13,6 +13,18 @@ export function today(now = new Date()): string {
   }).formatToParts(now)
   const get = (type: string) => parts.find((p) => p.type === type)?.value
   return `${get('year')}-${get('month')}-${get('day')}`
+}
+
+/** The hour of the day in our cities, 0 to 23. */
+export const currentHour = (now = new Date()): number =>
+  Number(
+    new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, hour: 'numeric', hourCycle: 'h23' }).format(now),
+  )
+
+/** Is the visit today, or still going past midnight? As private.is_visit_day() does. */
+export function isVisitDay(visit: { visit_date: string; starts_at: string }, now = new Date()): boolean {
+  const since = now.getTime() - Date.parse(visit.starts_at)
+  return visit.visit_date === today(now) || (since >= 0 && since <= 8 * 3_600_000)
 }
 
 export function addDays(date: string, days: number): string {
@@ -45,12 +57,25 @@ export function formatDate(
   }).format(new Date(`${date}T12:00:00Z`))
 }
 
-export function formatWindow(start: WindowStart, lang: Lang): string {
-  const end = start + 2
+export function formatWindow(start: number, lang: Lang): string {
+  const end = (start + 2) % 24
   if (lang === 'fr') return `${start}\u00a0h à ${end}\u00a0h`
-  const hour = (h: number) => `${h > 12 ? h - 12 : h}:00`
+  const hour = (h: number) => `${h % 12 || 12}:00`
   const half = (h: number) => (h < 12 ? 'AM' : 'PM')
   return half(start) === half(end)
     ? `${hour(start)} to ${hour(end)}\u00a0${half(end)}`
     : `${hour(start)}\u00a0${half(start)} to ${hour(end)}\u00a0${half(end)}`
+}
+
+/** When someone arrives: two hours to expect them in, or as soon as possible. */
+export const formatArrival = (visit: { window_start: number; asap: boolean }, lang: Lang): string =>
+  visit.asap
+    ? lang === 'fr'
+      ? 'dès que possible'
+      : 'as soon as possible'
+    : formatWindow(visit.window_start, lang)
+
+export function formatHour(hour: number, lang: Lang): string {
+  if (lang === 'fr') return `${hour}\u00a0h`
+  return `${hour % 12 || 12}\u00a0${hour < 12 ? 'AM' : 'PM'}`
 }

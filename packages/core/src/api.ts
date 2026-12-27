@@ -164,9 +164,12 @@ export interface Api {
 
   getMyCleaner(bookingId: string): Promise<MyCleaner | null>
   answerPrice(requestId: string, approve: boolean): Promise<void>
-  chooseAnotherTime(bookingId: string, date: string, window: number): Promise<void>
-  /** Same price. Only while cancelling is free; whoever had accepted is asked again, first. */
-  moveBooking(bookingId: string, date: string, window: number): Promise<void>
+  /** What this visit costs, tax included, when it starts at another hour. */
+  previewTime(bookingId: string, window: number): Promise<number>
+  /** `expectedTotal` is the price on screen. */
+  chooseAnotherTime(bookingId: string, date: string, window: number, expectedTotal: number): Promise<void>
+  /** Only while cancelling is free; whoever had accepted is asked again, first. */
+  moveBooking(bookingId: string, date: string, window: number, expectedTotal: number): Promise<void>
   /** Up to three tasks, until the clean starts. */
   setFocus(bookingId: string, tasks: Task[]): Promise<void>
   /** The latest first. */
@@ -222,6 +225,8 @@ export interface Api {
   saveCleanerAvailability(availability: CleanerAvailability): Promise<void>
   addCleanerDocument(kind: DocumentKind, file: Photo, consent: boolean): Promise<void>
   submitApplication(): Promise<void>
+  /** Express and after-hours jobs come only to those who want them. */
+  setExtraWork(express: boolean, afterHours: boolean): Promise<void>
   getOffers(): Promise<Offer[]>
   answerOffer(bookingId: string, accept: boolean): Promise<void>
   getJobs(): Promise<Job[]>

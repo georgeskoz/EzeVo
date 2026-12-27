@@ -22,8 +22,6 @@ export const includedBathrooms = (bedrooms: number) => (bedrooms <= 2 ? 1 : 2)
  */
 export function quoteClean(catalogue: Catalogue, input: QuoteInput): Quote {
   const value = (key: string) => settingValue(catalogue.settings, key, input.cityId)
-  const taxRates = taxesIn(catalogue, input.cityId)
-  const withTax = (cents: number) => taxRates.reduce((sum, t) => sum + tax(cents, t.rate), cents)
 
   const extraBathrooms = Math.max(0, input.bathrooms - includedBathrooms(input.bedrooms))
   const lines = [{ code: 'base', cents: value(`base_${input.bedrooms}`) }]
@@ -38,28 +36,93 @@ export function quoteClean(catalogue: Catalogue, input: QuoteInput): Quote {
       lines.push({ code: `extra_${extra}`, cents: value(`extra_${extra}`) })
     }
   }
-  const subtotal = lines.reduce((sum, l) => sum + l.cents, 0)
 
   const minutes =
     value(`minutes_base_${input.bedrooms}`) +
     (input.cleanType === 'standard' ? 0 : value(`minutes_type_${input.cleanType}`)) +
     (extraBathrooms + input.extras.length) * value('minutes_extra')
 
-  let discount: number | null = null
-  let repeatTotal: number | null = null
-  if (input.frequency !== 'once') {
-    discount = value(`repeat_${input.frequency}`)
-    repeatTotal = withTax(subtotal - Math.floor((subtotal * discount + 5_000) / 10_000))
+  const repeats = input.frequency !== 'once'
+  const work: Quote = {
+    lines,
+    subtotal: 0,
+    taxes: [],
+    total: 0,
+    minutes,
+    discount_bps: repeats ? value(`repeat_${input.frequency}`) : null,
+    repeat_total: repeats ? 0 : null,
+  }
+  return quoteAt(catalogue, input.cityId, work, input.start ?? 9, input.express ?? false)
+}
+
+/** How much of a visit falls after hours, counted from the start of the arrival window. */
+export function afterHoursMinutes(
+  settings: Setting[],
+  cityId: string,
+  start: number,
+  minutes: number,
+): number {
+  const from = start * 60
+  const to = from + minutes
+  const evening = settingValue(settings, 'after_hours_start', cityId) * 60
+  const morning = settingValue(settings, 'after_hours_end', cityId) * 60
+  return (
+    Math.max(0, Math.min(to, morning) - from) +
+    Math.max(0, Math.min(to, 24 * 60 + morning) - Math.max(from, evening))
+  )
+}
+
+/** Is this hour of the day itself at the higher rate? */
+export const isAfterHours = (settings: Setting[], cityId: string, hour: number) =>
+  hour >= settingValue(settings, 'after_hours_start', cityId) ||
+  hour < settingValue(settings, 'after_hours_end', cityId)
+
+/**
+ * The same work at another hour. The higher rate and the Express fee are never both charged: the
+ * larger one is. As private.quote_at() does.
+ */
+export function quoteAt(
+  catalogue: Catalogue,
+  cityId: string,
+  quote: Quote,
+  start: number,
+  express: boolean,
+  promoCents = 0,
+): Quote {
+  const value = (key: string) => settingValue(catalogue.settings, key, cityId)
+  const taxRates = taxesIn(catalogue, cityId)
+  const withTax = (cents: number) => taxRates.reduce((sum, t) => sum + tax(cents, t.rate), cents)
+
+  const lines = quote.lines.filter(
+    (l) => !['after_hours', 'express', 'repeat_discount', 'promotion'].includes(l.code),
+  )
+  const work = lines.reduce((sum, l) => sum + l.cents, 0)
+  const late = afterHoursMinutes(catalogue.settings, cityId, start, quote.minutes)
+  const afterHours = Math.floor(
+    (2 * work * (value('after_hours_rate') - 10_000) * late + 10_000 * quote.minutes) /
+      (20_000 * quote.minutes),
+  )
+  const expressFee = express ? value('express_fee') : 0
+  if (afterHours > 0 && afterHours >= expressFee) {
+    lines.push({ code: 'after_hours', cents: afterHours })
+  } else if (expressFee > 0) {
+    lines.push({ code: 'express', cents: expressFee })
   }
 
+  const full = lines.reduce((sum, l) => sum + l.cents, 0)
+  const discount = Math.floor((full * (quote.discount_bps ?? 0) + 5_000) / 10_000)
+  if (quote.lines.some((l) => l.code === 'repeat_discount')) {
+    lines.push({ code: 'repeat_discount', cents: -discount })
+  }
+  if (promoCents > 0) lines.push({ code: 'promotion', cents: -promoCents })
+  const subtotal = lines.reduce((sum, l) => sum + l.cents, 0)
   return {
+    ...quote,
     lines,
     subtotal,
     taxes: taxRates.map((t) => ({ code: t.code, cents: tax(subtotal, t.rate) })),
     total: withTax(subtotal),
-    minutes,
-    discount_bps: discount,
-    repeat_total: repeatTotal,
+    repeat_total: quote.repeat_total === null ? null : withTax(full - discount),
   }
 }
 
