@@ -29,7 +29,11 @@ const en = {
   city: 'City',
   soon: 'Coming soon',
   mainPages: 'Main pages',
+  homeTab: 'Home',
   me: 'Me',
+  next: 'Continue',
+  change: 'Change',
+  language: 'Language',
 
   signIn: 'Confirm your email',
   signInText: 'We send a 6-digit code. There is no password to remember.',
@@ -215,7 +219,11 @@ const fr: SharedStrings = {
   city: 'Ville',
   soon: 'Bientôt offert',
   mainPages: 'Pages principales',
+  homeTab: 'Accueil',
   me: 'Moi',
+  next: 'Continuer',
+  change: 'Changer',
+  language: 'Langue',
 
   signIn: 'Confirmez votre courriel',
   signInText: 'Nous envoyons un code à 6 chiffres. Aucun mot de passe à retenir.',

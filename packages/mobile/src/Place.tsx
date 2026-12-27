@@ -78,7 +78,7 @@ export function PlacePicker(props: {
       <CountryChoice />
       <Choices
         label={t.province}
-        columns={2}
+        columns={1}
         value={province}
         onChange={(next) => next !== province && props.onChange(firstCityIn(catalogue, next))}
         options={provincesOf(catalogue).map((value) => ({

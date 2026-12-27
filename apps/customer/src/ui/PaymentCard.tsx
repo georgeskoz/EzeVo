@@ -5,12 +5,14 @@ import {
   Card,
   ErrorText,
   Heading,
+  Tile,
   api,
   errorText,
   openStripePage,
   queryClient,
 } from '@marketplace/mobile'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { View } from 'react-native'
 import { useStrings } from '../store'
 
 export const useCard = (user: User | null | undefined) =>
@@ -39,17 +41,25 @@ export function PaymentCard(props: { user: User; title?: string; help: string })
   const brand = card && card.brand.charAt(0).toUpperCase() + card.brand.slice(1)
   return (
     <Card>
-      <Heading>{props.title ?? t.card}</Heading>
+      <View className="flex-row items-center gap-3">
+        <Tile name="card" />
+        <View className="flex-1">
+          <Heading>{props.title ?? t.card}</Heading>
+          {card && brand && <Body>{t.cardEnds(brand, card.last4)}</Body>}
+        </View>
+      </View>
       <Body muted>{props.help}</Body>
-      {card && brand && <Body>{t.cardEnds(brand, card.last4)}</Body>}
       <ErrorText>{change.error && errorText(change.error, t)}</ErrorText>
       <Button
+        small
         kind={card ? 'plain' : 'primary'}
         label={card ? t.changeCard : t.addCard}
         // Stays usable: someone may close Stripe's page and want it again.
         onPress={() => change.mutate()}
       />
-      <Body muted>{t.testPayments}</Body>
+      <Body muted small>
+        {t.testPayments}
+      </Body>
     </Card>
   )
 }

@@ -1,0 +1,108 @@
+import { isOpen, serviceStatus, settingValue } from '@marketplace/core'
+import {
+  Body,
+  Button,
+  FOCUS,
+  Heading,
+  HomeBar,
+  Icon,
+  K,
+  Logo,
+  Screen,
+  Street,
+  Tile,
+  Title,
+  nameOf,
+  useCatalogue,
+  usePlaceName,
+  useTappedNotification,
+  useUser,
+} from '@marketplace/mobile'
+import { useCallback } from 'react'
+import { Pressable, Text, View } from 'react-native'
+import { nextAndLast, useBookingsQuery } from '../data'
+import type { ScreenProps } from '../navigation'
+import { usePreferences, useStrings } from '../store'
+import { BookAgain } from '../ui/BookAgain'
+import { NextVisit } from '../ui/NextVisit'
+import { ServiceTile, useOtherServices } from '../ui/Services'
+import { Tabs } from '../ui/Tabs'
+
+/** The home page of the app. The website has its own, in Home.web.tsx. */
+export function AppHome({ navigation }: ScreenProps<'Home'>) {
+  const { lang, t } = useStrings()
+  const cityId = usePreferences((s) => s.cityId)
+  const catalogue = useCatalogue()
+  const placeName = usePlaceName()
+  useTappedNotification(
+    useCallback((id: string) => navigation.navigate('Booking', { id }), [navigation]),
+  )
+  const { next, last } = nextAndLast(useBookingsQuery(useUser()).data)
+  const city = catalogue.cities.find((c) => c.id === cityId)
+  const cityName = city ? nameOf(city, lang) : ''
+  const cleaning = serviceStatus(catalogue, 'home_cleaning', cityId)
+  const others = useOtherServices()
+
+  return (
+    <Screen
+      hero={{
+        tone: 'brand',
+        top: <HomeBar logo={<Logo />} />,
+        under: <Street />,
+        children: next ? (
+          <NextVisit
+            booking={next}
+            onOpen={() => navigation.navigate('Booking', { id: next.id })}
+          />
+        ) : (
+          <>
+            <Pressable
+              role="button"
+              onPress={() => navigation.navigate('City')}
+              className={`min-h-[44px] flex-row items-center gap-2 self-start rounded-full bg-white px-4 ${FOCUS}`}
+            >
+              <Icon name="pin" size={19} color={K.brand} />
+              <Text className="font-bold text-base text-ink">{placeName(cityId)}</Text>
+              <Icon name="down" size={16} weight={2.6} />
+            </Pressable>
+            {isOpen(cleaning) ? (
+              <>
+                <Title size="huge">{t.heroTitle}</Title>
+                <Body>{t.heroText(settingValue(catalogue.settings, 'free_cancel_hours', cityId))}</Body>
+                <Button kind="sun" label={t.book} onPress={() => navigation.navigate('Clean')} />
+              </>
+            ) : (
+              <Title>{cleaning === 'paused' ? t.cleaningPaused(cityName) : t.cleaningSoon(cityName)}</Title>
+            )}
+          </>
+        ),
+      }}
+      tabs={<Tabs />}
+    >
+      {next && isOpen(cleaning) && (
+        <Pressable
+          role="button"
+          onPress={() => navigation.navigate('Clean')}
+          className={`flex-row items-center gap-3.5 rounded-[26px] bg-sun p-[18px] ${FOCUS}`}
+        >
+          <Tile name="plus" size={48} bg={K.white} color={K.ink} />
+          <Text className="flex-1 font-bold text-lg text-ink">{t.book}</Text>
+          <Icon name="right" size={20} weight={2.6} />
+        </Pressable>
+      )}
+      {!next && last && <BookAgain booking={last} onStart={() => navigation.navigate('Time')} />}
+      {others.length > 0 && (
+        <View className="gap-3">
+          <Heading>{t.moreServices}</Heading>
+          <View className="-m-[5px] flex-row flex-wrap">
+            {others.map((service) => (
+              <View key={service.id} className="w-1/2 p-[5px]">
+                <ServiceTile service={service} />
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+    </Screen>
+  )
+}

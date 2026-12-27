@@ -1,5 +1,5 @@
 import { APP_NAME } from '@marketplace/core'
-import { Body, Check } from '@marketplace/mobile'
+import { Body, Toggle } from '@marketplace/mobile'
 import { useStrings } from '../store'
 
 export interface Checks {
@@ -18,17 +18,17 @@ export function OfferChecks(props: {
   return (
     <>
       <Body>{t.offersText(APP_NAME)}</Body>
-      <Check
+      <Toggle
         label={t.offersByEmail}
         checked={value.email}
         onChange={(email) => onChange({ ...value, email })}
       />
-      <Check
+      <Toggle
         label={t.offersByText}
         checked={value.sms}
         onChange={(sms) => onChange({ ...value, sms })}
       />
-      <Body muted>
+      <Body muted small>
         {APP_NAME}, {props.address}. ezevo.ca
       </Body>
     </>

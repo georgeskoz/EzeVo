@@ -10,7 +10,6 @@ import {
 import { shared } from '@marketplace/mobile'
 
 const en = {
-  yourCity: 'Your city',
   heroTitle: 'Get your home cleaned',
   heroText: (hours: number) =>
     `See the full price before you book. Free to cancel until ${hours} hours before.`,
@@ -18,12 +17,15 @@ const en = {
   cleaningSoon: (city: string) => `Home cleaning is coming soon to ${city}`,
   cleaningPaused: (city: string) => `Home cleaning is paused in ${city} for now`,
   moreServices: 'More services',
-  comingSoon: 'Coming soon',
+  bookings: 'Bookings',
   myBookings: 'My bookings',
+  whereHome: 'Where is your home?',
+  taxNote: (province: string, taxes: string) => `In ${province}, we add ${taxes} to your price.`,
   cleanWithUs: 'Clean with us',
 
   nextVisit: 'Your next visit',
   seeVisit: 'See this visit',
+  isComing: (name: string) => `${name} is coming`,
   bookAgain: 'Book again',
   bookAgainTitle: 'The same clean again?',
   bookAgainPrice: (price: string) => `${price} before tax. You choose the day, and can change anything.`,
@@ -103,7 +105,9 @@ const en = {
   beforeTax: 'Before tax',
   chooseTime: 'Choose a time',
 
-  timeAndAccess: 'Time and access',
+  dayAndTime: 'Day and time',
+  yourHome: 'Your home',
+  timeNeeded: 'Time needed',
   street: 'Street address',
   unit: 'Unit',
   postalCode: 'Postal code',
@@ -166,7 +170,7 @@ const en = {
   priceChanged: (total: string) =>
     `Our price changed while you were booking. The total is now ${total}. Request again if you agree.`,
 
-  signInFirst: 'Last step: confirm your email above, then send your request.',
+  signInFirst: 'Last step: confirm your email, then send your request.',
 
   haveCode: 'I have a promotion code',
   promoCode: 'Promotion code',
@@ -195,6 +199,7 @@ const en = {
   comingBookings: 'Coming up',
   earlierBookings: 'Earlier',
   signInForBookings: 'Sign in to see your bookings.',
+  signInForMe: 'Sign in to see your details.',
   yourBooking: 'Your booking',
   reference: (ref: string) => `Booking ${ref}`,
   statuses: {
@@ -227,7 +232,6 @@ const en = {
 
   yourCleaner: 'Your cleaner',
   speaks: (languages: string) => `Speaks ${languages}`,
-  call: (name: string) => `Call ${name}`,
   checked: 'What we checked',
   checks: {
     id: 'Identity document',
@@ -299,7 +303,6 @@ const en = {
 export type Strings = typeof en
 
 const fr: Strings = {
-  yourCity: 'Votre ville',
   heroTitle: 'Faites nettoyer votre logement',
   heroText: (hours) =>
     `Voyez le prix complet avant de réserver. Annulation gratuite jusqu’à ${hours} heures avant.`,
@@ -307,12 +310,15 @@ const fr: Strings = {
   cleaningSoon: (city) => `Le ménage à domicile arrive bientôt à ${city}`,
   cleaningPaused: (city) => `Le ménage à domicile est en pause à ${city} pour le moment`,
   moreServices: 'Autres services',
-  comingSoon: 'Bientôt offert',
+  bookings: 'Réservations',
   myBookings: 'Mes réservations',
+  whereHome: 'Où est votre logement?',
+  taxNote: (province, taxes) => `${province} : ${taxes} s’ajoute à votre prix.`,
   cleanWithUs: 'Travailler avec nous',
 
   nextVisit: 'Votre prochaine visite',
   seeVisit: 'Voir cette visite',
+  isComing: (name) => `${name} s’en occupe`,
   bookAgain: 'Réserver de nouveau',
   bookAgainTitle: 'Le même ménage encore?',
   bookAgainPrice: (price) => `${price} avant taxes. Vous choisissez le jour et pouvez tout changer.`,
@@ -392,7 +398,9 @@ const fr: Strings = {
   beforeTax: 'Avant taxes',
   chooseTime: 'Choisir l’heure',
 
-  timeAndAccess: 'Heure et accès',
+  dayAndTime: 'Jour et heure',
+  yourHome: 'Votre logement',
+  timeNeeded: 'Durée prévue',
   street: 'Adresse',
   unit: 'App.',
   postalCode: 'Code postal',
@@ -455,7 +463,7 @@ const fr: Strings = {
   priceChanged: (total) =>
     `Notre prix a changé pendant votre réservation. Le total est maintenant de ${total}. Faites la demande de nouveau si vous êtes d’accord.`,
 
-  signInFirst: 'Dernière étape : confirmez votre courriel ci-dessus, puis envoyez votre demande.',
+  signInFirst: 'Dernière étape : confirmez votre courriel, puis envoyez votre demande.',
 
   haveCode: 'J’ai un code promotionnel',
   promoCode: 'Code promotionnel',
@@ -484,6 +492,7 @@ const fr: Strings = {
   comingBookings: 'À venir',
   earlierBookings: 'Passées',
   signInForBookings: 'Connectez-vous pour voir vos réservations.',
+  signInForMe: 'Connectez-vous pour voir vos renseignements.',
   yourBooking: 'Votre réservation',
   reference: (ref) => `Réservation ${ref}`,
   statuses: {
@@ -518,7 +527,6 @@ const fr: Strings = {
 
   yourCleaner: 'Qui fait votre ménage',
   speaks: (languages) => `Langues : ${languages}`,
-  call: (name) => `Appeler ${name}`,
   checked: 'Ce que nous avons vérifié',
   checks: {
     id: 'Pièce d’identité',

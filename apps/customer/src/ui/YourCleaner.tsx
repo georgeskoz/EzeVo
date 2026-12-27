@@ -1,65 +1,79 @@
 import type { Booking } from '@marketplace/core'
 import {
+  Avatar,
   Body,
   Button,
   Card,
   ChatButton,
   ComplimentCounts,
   Heading,
+  Icon,
+  K,
+  Pair,
   RatingLine,
+  Rule,
   StoredPhoto,
-  api,
 } from '@marketplace/mobile'
-import { useQuery } from '@tanstack/react-query'
 import { Linking, View } from 'react-native'
+import { useCleaner } from '../data'
 import { useStrings } from '../store'
 import { OnTheWay } from './OnTheWay'
 
 /** Who is coming, and exactly which checks a person on our team has approved. */
 export function YourCleaner({ booking, onChat }: { booking: Booking; onChat: () => void }) {
   const { t } = useStrings()
-  const { data: cleaner } = useQuery({
-    queryKey: ['my-cleaner', booking.id, booking.cleaner_id, booking.status],
-    queryFn: () => api.getMyCleaner(booking.id),
-  })
+  const cleaner = useCleaner(booking)
   if (!cleaner) return null
+  const chat = <ChatButton bookingId={booking.id} onPress={onChat} />
   return (
     <>
       {booking.status === 'on_the_way' && <OnTheWay booking={booking} name={cleaner.name} />}
       <Card>
         <View className="flex-row items-center gap-4">
-          {cleaner.photo_path && (
+          {cleaner.photo_path ? (
             <StoredPhoto
               bucket="cleaner-documents"
               path={cleaner.photo_path}
               label={cleaner.name}
               className="h-16 w-16 rounded-full"
             />
+          ) : (
+            <Avatar name={cleaner.name} size={64} />
           )}
           <View className="flex-1">
-            <Body muted>{t.yourCleaner}</Body>
-            <Heading>{cleaner.name}</Heading>
+            <Body muted small>
+              {t.yourCleaner}
+            </Body>
+            <Heading large>{cleaner.name}</Heading>
             <RatingLine rating={cleaner.rating} />
-            <Body muted>{t.speaks(cleaner.languages.map((l) => t.languages[l]).join(', '))}</Body>
           </View>
         </View>
+        <Body muted>{t.speaks(cleaner.languages.map((l) => t.languages[l]).join(', '))}</Body>
         <ComplimentCounts counts={cleaner.compliments} />
-        <View>
-          <Body>{t.checked}</Body>
+        {cleaner.phone ? (
+          <Pair>
+            {chat}
+            <Button
+              small
+              kind="plain"
+              icon="phone"
+              label={t.call(cleaner.name)}
+              onPress={() => Linking.openURL(`tel:${cleaner.phone}`)}
+            />
+          </Pair>
+        ) : (
+          chat
+        )}
+        <Rule />
+        <View className="gap-2">
+          <Body strong>{t.checked}</Body>
           {cleaner.checks.map((kind) => (
-            <Body key={kind} muted>
-              ✓ {t.checks[kind]}
-            </Body>
+            <View key={kind} className="flex-row items-center gap-2.5">
+              <Icon name="shield" size={20} color={K.leaf} />
+              <Body>{t.checks[kind]}</Body>
+            </View>
           ))}
         </View>
-        <ChatButton bookingId={booking.id} onPress={onChat} />
-        {cleaner.phone && (
-          <Button
-            kind="plain"
-            label={t.call(cleaner.name)}
-            onPress={() => Linking.openURL(`tel:${cleaner.phone}`)}
-          />
-        )}
       </Card>
     </>
   )

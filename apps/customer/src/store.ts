@@ -8,7 +8,7 @@ import type {
   Photo,
   WindowStart,
 } from '@marketplace/core'
-import { includedBathrooms } from '@marketplace/core'
+import { includedBathrooms, normalizePhone, normalizePostalCode } from '@marketplace/core'
 import { citySite, isDemo, isWeb, shared, useLanguage } from '@marketplace/mobile'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { randomUUID } from 'expo-crypto'
@@ -173,8 +173,18 @@ if (isWeb && !isDemo) {
   if (code) useDraft.getState().update({ promoCode: tidyCode(code) })
 }
 
-/** Whether something the time and access page asks for is missing, as after a reload. */
-export const isUnfinished = (draft: Draft) =>
-  !draft.visitDate ||
-  (draft.cleanType === 'move' && draft.photos.length === 0) ||
-  ((draft.accessMethod === 'lockbox' || draft.accessMethod === 'door_code') && !draft.accessCode)
+/** The first page with something still missing, as after a reload. Nothing when all is there. */
+export function unfinished(draft: Draft): 'Time' | 'Place' | 'Photos' | null {
+  const { accessMethod } = draft
+  if (!draft.visitDate) return 'Time'
+  if (
+    draft.street.trim().length < 3 ||
+    !normalizePostalCode(draft.postalCode) ||
+    !draft.name.trim() ||
+    !normalizePhone(draft.phone) ||
+    ((accessMethod === 'lockbox' || accessMethod === 'door_code') && !draft.accessCode.trim())
+  ) {
+    return 'Place'
+  }
+  return draft.cleanType === 'move' && draft.photos.length === 0 ? 'Photos' : null
+}

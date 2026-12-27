@@ -1,132 +1,72 @@
 import {
   APP_NAME,
   type Booking,
+  type BookingStatus,
   type CancelReason,
   TIME_ZONE,
+  formatDate,
   formatMoney,
   formatWindow,
   visitTimes,
 } from '@marketplace/core'
 import {
-  AddToCalendar,
-  Banner,
+  Badge,
   Body,
-  Button,
-  Card,
-  ErrorText,
-  Heading,
-  Loading,
+  Columns,
+  List,
   Reviews,
   Screen,
-  SignIn,
-  api,
-  errorText,
-  nameOf,
-  queryClient,
+  type Tone,
+  VISIT_STEP,
+  addToCalendar,
+  capital,
   useCatalogue,
+  nameOf,
   usePhoneNotifications,
-  useUser,
+  visitHero,
 } from '@marketplace/mobile'
-import { useMutation } from '@tanstack/react-query'
 import { View } from 'react-native'
-import { useBookingsQuery } from '../data'
+import { useBooking } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useStrings } from '../store'
 import { AnotherTime } from '../ui/AnotherTime'
-import { BookingDetails } from '../ui/BookingDetails'
-import { Finish } from '../ui/Finish'
 import { BeforeVisit } from '../ui/BeforeVisit'
+import { BookAgain } from '../ui/BookAgain'
+import { BookingDetails, PriceCard } from '../ui/BookingDetails'
+import { Finish } from '../ui/Finish'
 import { Focus } from '../ui/Focus'
-import { MoveVisit } from '../ui/MoveVisit'
+import { LiveTasks } from '../ui/LiveTasks'
 import { NewPrice } from '../ui/NewPrice'
 import { PaymentState } from '../ui/PaymentState'
 import { Repeat } from '../ui/Repeat'
 import { Tip } from '../ui/Tip'
-import { LiveTasks, VisitSteps } from '../ui/VisitSteps'
+import { WithBooking } from '../ui/WithBooking'
 import { YourCleaner } from '../ui/YourCleaner'
-import { BookAgain } from '../ui/YourVisits'
 
-/** Shows what cancelling costs right now, before anything is cancelled. */
-function Cancel({ booking }: { booking: Booking }) {
-  const { lang, t } = useStrings()
-  const preview = useMutation({ mutationFn: () => api.previewCancellation(booking.id) })
-  const cancel = useMutation({
-    mutationFn: (fee: number) => api.cancelBooking(booking.id, fee),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['bookings'] }),
-    onError: () => preview.reset(),
-  })
-  const error = cancel.error ?? preview.error
-  const fee = preview.data
+const HOUR = 3_600_000
 
-  if (fee === undefined) {
-    return (
-      <View className="gap-3">
-        <ErrorText>{error && errorText(error, t)}</ErrorText>
-        <Button
-          kind="plain"
-          label={t.cancel}
-          busy={preview.isPending}
-          onPress={() => {
-            cancel.reset()
-            preview.mutate()
-          }}
-        />
-      </View>
-    )
-  }
-  return (
-    <Card>
-      <Heading>{t.cancel}</Heading>
-      <Body>{fee === 0 ? t.cancelFree : t.cancelFee(formatMoney(fee, lang))}</Body>
-      {booking.plan && !booking.plan.stopped_at && <Body>{t.cancelOneVisit}</Body>}
-      <Button
-        kind="danger"
-        label={t.cancelConfirm}
-        busy={cancel.isPending}
-        onPress={() => cancel.mutate(fee)}
-      />
-      <Button kind="plain" label={t.keep} onPress={() => preview.reset()} />
-    </Card>
-  )
+/** While nobody has accepted, or as long as cancelling is free. The server decides the same way. */
+export const canMove = (b: Booking) =>
+  b.status === 'requested' ||
+  (b.status === 'accepted' && Date.now() <= Date.parse(b.starts_at) - b.free_cancel_hours * HOUR)
+
+export const TONES: Record<BookingStatus, Tone> = {
+  requested: 'ink',
+  accepted: 'brand',
+  on_the_way: 'sun',
+  arrived: 'sun',
+  in_progress: 'skyDeep',
+  finished: 'brand',
+  cancelled: 'quiet',
+  no_match: 'quiet',
 }
 
-function Calendar({ booking }: { booking: Booking }) {
+/** What the coloured top says, under the name of the step. */
+function State({ booking }: { booking: Booking }) {
   const { lang, t } = useStrings()
-  const city = useCatalogue().cities.find((c) => c.id === booking.city_id)
-  const address = [booking.unit, booking.street].filter(Boolean).join(' - ')
-  return (
-    <AddToCalendar
-      event={{
-        id: booking.id,
-        title: t.calendarTitle(APP_NAME),
-        ...visitTimes(booking.starts_at, booking.quote.minutes),
-        place: `${address}, ${city ? nameOf(city, lang) : ''}`,
-        details: `${t.reference(booking.reference)}\n${t.arrivalWindow}: ${formatWindow(booking.window_start, lang)}`,
-      }}
-    />
-  )
-}
-
-export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
-  const { lang, t } = useStrings()
-  const user = useUser()
-  const bookings = useBookingsQuery(user)
-  const booking = bookings.data?.find((b) => b.id === route.params.id)
-  usePhoneNotifications('customer', !!booking)
-  if (user === null) {
-    return (
-      <Screen title={t.yourBooking} onBack={navigation.goBack}>
-        <Body>{t.signInForBookings}</Body>
-        <SignIn />
-      </Screen>
-    )
-  }
-  if (!booking) {
-    return <Loading failed={!bookings.isFetching && !!user} onRetry={bookings.refetch} />
-  }
-
-  const fee = booking.cancellation_fee_cents
   const { status } = booking
+  const step = VISIT_STEP[status]
+  const fee = booking.cancellation_fee_cents
   const askingSame =
     booking.preferred_until && Date.parse(booking.preferred_until) > Date.now()
       ? new Intl.DateTimeFormat(`${lang}-CA`, {
@@ -143,56 +83,129 @@ export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
     payment_failed: t.paymentFailedText,
   }
   return (
-    <Screen title={t.yourBooking} onBack={navigation.goBack}>
-      <Banner title={t.statuses[status]} quiet={status === 'cancelled'}>
-        <VisitSteps status={status} />
-        {status === 'requested' && (
-          <Body>{askingSame ? t.askingSame(askingSame) : t.requestedText}</Body>
-        )}
-        {(status === 'accepted' || status === 'on_the_way') && !!booking.late_minutes && (
-          <Body>{t.runningLate(booking.late_minutes)}</Body>
-        )}
-        {status === 'no_match' && <Body>{t.noMatchText}</Body>}
-        {status === 'in_progress' && (
-          <Body>{t.progress(booking.tasks_done.length, booking.tasks.length)}</Body>
-        )}
-        {status === 'cancelled' && (
+    <View className="gap-3">
+      {step > 0 && (
+        <Body small strong>
+          {t.stepOf(step, 5)}, {status === 'arrived' ? t.atYourHome : t.steps[step - 1]?.toLowerCase()}
+        </Body>
+      )}
+      {status === 'requested' && (
+        <Body>{askingSame ? t.askingSame(askingSame) : t.requestedText}</Body>
+      )}
+      {(status === 'accepted' || status === 'on_the_way') && !!booking.late_minutes && (
+        <Badge tone="white" icon="clock">
+          {t.runningLate(booking.late_minutes)}
+        </Badge>
+      )}
+      {status === 'accepted' && (
+        <View className="rounded-[22px] bg-ink/30 px-4 py-3.5">
+          <Body strong>{capital(formatDate(booking.visit_date, lang))}</Body>
+          <Body>{formatWindow(booking.window_start, lang)}</Body>
+        </View>
+      )}
+      {status === 'no_match' && <Body>{t.noMatchText}</Body>}
+      {status === 'in_progress' && (
+        <Body>{t.progress(booking.tasks_done.length, booking.tasks.length)}</Body>
+      )}
+      {status === 'cancelled' && (
+        <>
+          {booking.cancel_reason && ended[booking.cancel_reason] && (
+            <Body>{ended[booking.cancel_reason]}</Body>
+          )}
+          <Body>{fee ? t.cancelledFee(formatMoney(fee, lang)) : t.cancelledFree}</Body>
+        </>
+      )}
+    </View>
+  )
+}
+
+function Page({ booking, navigation }: { booking: Booking } & Pick<ScreenProps<'Booking'>, 'navigation'>) {
+  const { lang, t } = useStrings()
+  const city = useCatalogue().cities.find((c) => c.id === booking.city_id)
+  const { id, status } = booking
+  const again = <BookAgain booking={booking} onStart={() => navigation.navigate('Time')} />
+  const canCancel = status === 'requested' || status === 'accepted' || status === 'on_the_way'
+  const actions = [
+    status === 'accepted' &&
+      addToCalendar(
+        {
+          id,
+          title: t.calendarTitle(APP_NAME),
+          ...visitTimes(booking.starts_at, booking.quote.minutes),
+          place: `${[booking.unit, booking.street].filter(Boolean).join(' - ')}, ${city ? nameOf(city, lang) : ''}`,
+          details: `${t.reference(booking.reference)}\n${t.arrivalWindow}: ${formatWindow(booking.window_start, lang)}`,
+        },
+        t,
+      ),
+    canMove(booking) && {
+      icon: 'clock' as const,
+      title: t.moveVisit,
+      onPress: () => navigation.navigate('Move', { id }),
+    },
+    canCancel && {
+      icon: 'x' as const,
+      title: t.cancel,
+      look: 'danger' as const,
+      onPress: () => navigation.navigate('Cancel', { id }),
+    },
+  ].filter((item) => item !== false)
+
+  return (
+    <Screen
+      wide
+      onBack={navigation.goBack}
+      hero={visitHero({
+        tone: TONES[status],
+        status,
+        title: t.statuses[status],
+        reference: t.reference(booking.reference),
+        children: <State booking={booking} />,
+      })}
+    >
+      <Columns
+        main={
           <>
-            {booking.cancel_reason && ended[booking.cancel_reason] && (
-              <Body>{ended[booking.cancel_reason]}</Body>
+            {status === 'in_progress' && <LiveTasks booking={booking} />}
+            {status === 'no_match' && <AnotherTime booking={booking} />}
+            {status === 'arrived' && <NewPrice booking={booking} />}
+            {status === 'finished' && (
+              <>
+                <Finish
+                  booking={booking}
+                  onReport={(kind) => navigation.navigate('Report', { id, kind })}
+                />
+                <Reviews praise bookingId={id} ask={t.rateCleaner} theirs={t.cleanerReview} />
+                {booking.payment_required && <Tip booking={booking} />}
+              </>
             )}
-            <Body>{fee ? t.cancelledFee(formatMoney(fee, lang)) : t.cancelledFree}</Body>
+            {booking.cleaner_id && status !== 'cancelled' && (
+              <YourCleaner booking={booking} onChat={() => navigation.navigate('Chat', { id })} />
+            )}
+            {(status === 'finished' || status === 'cancelled') && again}
+            {status === 'accepted' && <BeforeVisit booking={booking} />}
+            <Focus booking={booking} onChange={() => navigation.navigate('Focus', { id })} />
           </>
-        )}
-        <Body>{t.reference(booking.reference)}</Body>
-      </Banner>
-      {status === 'in_progress' && <LiveTasks booking={booking} />}
-      {status === 'no_match' && <AnotherTime booking={booking} />}
-      {status === 'arrived' && <NewPrice booking={booking} />}
-      {status === 'finished' && <Finish booking={booking} />}
-      {status === 'finished' && (
-        <Reviews praise bookingId={booking.id} ask={t.rateCleaner} theirs={t.cleanerReview} />
-      )}
-      {status === 'finished' && booking.payment_required && <Tip booking={booking} />}
-      {booking.cleaner_id && status !== 'cancelled' && (
-        <YourCleaner
-          booking={booking}
-          onChat={() => navigation.navigate('Chat', { id: booking.id })}
-        />
-      )}
-      {(status === 'finished' || status === 'cancelled') && (
-        <BookAgain booking={booking} onStart={() => navigation.navigate('Time')} />
-      )}
-      <Focus booking={booking} />
-      {status === 'accepted' && <BeforeVisit booking={booking} />}
-      <BookingDetails booking={booking} quote={booking.quote} />
-      {status === 'accepted' && <Calendar booking={booking} />}
-      <MoveVisit booking={booking} />
-      <PaymentState booking={booking} />
-      <Repeat booking={booking} />
-      {(status === 'requested' || status === 'accepted' || status === 'on_the_way') && (
-        <Cancel booking={booking} />
-      )}
+        }
+        side={
+          <>
+            <BookingDetails booking={booking} minutes={booking.quote.minutes} />
+            <PriceCard booking={booking} quote={booking.quote} />
+            <PaymentState booking={booking} />
+            <Repeat booking={booking} />
+            {actions.length > 0 && <List items={actions} />}
+          </>
+        }
+      />
     </Screen>
+  )
+}
+
+export function BookingScreen({ navigation, route }: ScreenProps<'Booking'>) {
+  const { booking } = useBooking(route.params.id)
+  usePhoneNotifications('customer', !!booking)
+  return (
+    <WithBooking id={route.params.id} onBack={navigation.goBack}>
+      {(loaded) => <Page booking={loaded} navigation={navigation} />}
+    </WithBooking>
   )
 }

@@ -435,7 +435,7 @@ export interface Option<T> {
 }
 
 /** The round mark of the one that is chosen. */
-function Tick({ on, round }: { on: boolean; round?: boolean }) {
+export function TaskMark({ on, round }: { on: boolean; round?: boolean }) {
   return (
     <View
       className={`h-7 w-7 items-center justify-center ${round ? 'rounded-full' : 'rounded-[10px]'} ${on ? 'bg-pick' : 'border-2 border-field bg-white'}`}
@@ -501,7 +501,7 @@ export function Choices<T extends string | number>(props: {
                 }
               >
                 {list ? <View className="flex-1">{words}</View> : words}
-                {list && <Tick on={on} round />}
+                {list && <TaskMark on={on} round />}
               </Pressable>
             </View>
           )
@@ -531,7 +531,7 @@ export function Check(props: {
       <Text className="flex-1 font-medium text-base leading-[22px] text-ink">{props.label}</Text>
       {props.star}
       {props.detail && <Text className="font-semibold text-base text-muted">{props.detail}</Text>}
-      <Tick on={props.checked} />
+      <TaskMark on={props.checked} />
     </Pressable>
   )
 }

@@ -1,40 +1,27 @@
-import {
-  CLEAN_TYPES,
-  EXTRAS,
-  formatHours,
-  formatMoney,
-  settingValue,
-} from '@marketplace/core'
+import { CLEAN_TYPES, EXTRAS, type Extra, formatMoney, settingValue } from '@marketplace/core'
 import {
   Body,
   Button,
   Check,
   Choices,
   Heading,
+  type IconName,
+  Note,
   Screen,
   useCatalogue,
+  useRoomy,
 } from '@marketplace/mobile'
-import { Text, View } from 'react-native'
-import { useQuote } from '../data'
+import { View } from 'react-native'
 import type { ScreenProps } from '../navigation'
 import { useDraft, usePreferences, useStrings } from '../store'
+import { PlaceLine } from '../ui/PlaceLine'
+import { PriceSoFar } from '../ui/PriceSoFar'
 
-export function PriceSoFar() {
-  const { lang, t } = useStrings()
-  const quote = useQuote()
-  return (
-    <View className="flex-row items-end justify-between" aria-live="polite">
-      <View>
-        <Text className="font-body text-sm text-muted">{t.beforeTax}</Text>
-        <Text className="font-display text-[32px] leading-10 text-ink">
-          {formatMoney(quote.subtotal, lang)}
-        </Text>
-      </View>
-      <Text className="pb-1.5 font-body text-base text-muted">
-        {t.about(formatHours(quote.minutes, lang))}
-      </Text>
-    </View>
-  )
+const ICONS: Record<Extra, IconName> = {
+  oven: 'oven',
+  fridge: 'fridge',
+  cabinets: 'cabinet',
+  windows: 'window',
 }
 
 export function CleanScreen({ navigation }: ScreenProps<'Clean'>) {
@@ -42,19 +29,27 @@ export function CleanScreen({ navigation }: ScreenProps<'Clean'>) {
   const { draft, update, setBedrooms, setCleanType } = useDraft()
   const catalogue = useCatalogue()
   const cityId = usePreferences((s) => s.cityId)
+  const roomy = useRoomy()
 
   return (
     <Screen
       title={t.yourClean}
-      step={t.stepOf(1, 3)}
+      step={t.stepOf(1, 4)}
+      bars={[1, 4]}
       onBack={navigation.goBack}
+      asideTone="brand"
       footer={
         <>
           <PriceSoFar />
-          <Button label={t.chooseTime} onPress={() => navigation.navigate('Time')} />
+          <Button
+            kind={roomy ? 'sun' : 'primary'}
+            label={t.chooseTime}
+            onPress={() => navigation.navigate('Time')}
+          />
         </>
       }
     >
+      <PlaceLine onChange={() => navigation.navigate('City')} />
       <Choices
         label={t.bedrooms}
         columns={4}
@@ -77,30 +72,36 @@ export function CleanScreen({ navigation }: ScreenProps<'Clean'>) {
           onChange={setCleanType}
           options={CLEAN_TYPES.map((value) => ({ value, label: t.types[value] }))}
         />
-        <View className="gap-0.5" aria-live="polite">
-          <Text className="font-semibold text-[15px] text-ink">{t.included}</Text>
-          <Body muted>{t.includes[draft.cleanType]}</Body>
+        <View aria-live="polite">
+          <Note icon="sparkle">
+            <Body strong>{t.included}</Body>
+            <Body>{t.includes[draft.cleanType]}</Body>
+          </Note>
         </View>
       </View>
       <View className="gap-2.5">
         <Heading>{t.extrasTitle}</Heading>
-        <View className="rounded-2xl border border-line bg-white px-4 py-1">
-          {EXTRAS.map((extra) => (
-            <Check
-              key={extra}
-              label={t.extras[extra]}
-              detail={`+${formatMoney(settingValue(catalogue.settings, `extra_${extra}`, cityId), lang)}`}
-              checked={draft.extras.includes(extra)}
-              onChange={(on) =>
-                update({
-                  extras: on ? [...draft.extras, extra] : draft.extras.filter((e) => e !== extra),
-                })
-              }
-            />
+        <View className="rounded-[26px] bg-white px-[18px] py-1.5">
+          {EXTRAS.map((extra, i) => (
+            <View key={extra} className={i ? 'border-t border-line' : ''}>
+              <Check
+                icon={ICONS[extra]}
+                label={t.extras[extra]}
+                detail={`+${formatMoney(settingValue(catalogue.settings, `extra_${extra}`, cityId), lang)}`}
+                checked={draft.extras.includes(extra)}
+                onChange={(on) =>
+                  update({
+                    extras: on ? [...draft.extras, extra] : draft.extras.filter((e) => e !== extra),
+                  })
+                }
+              />
+            </View>
           ))}
         </View>
       </View>
-      <Body muted>{t.notIncluded}</Body>
+      <Body muted small>
+        {t.notIncluded}
+      </Body>
     </Screen>
   )
 }

@@ -4,9 +4,8 @@ import type { Lang } from '@marketplace/core'
 
 const en = {
   cleaningIn: (city: string) => `Home cleaning in ${city}`,
-  and: 'and',
-  otherCities: 'Our other cities',
-  yourPrice: (price: string, time: string) => `${price} before tax, about ${time}`,
+  withTax: (total: string, taxes: string, place: string) => `${total} with ${taxes} in ${place}`,
+  testNote: 'This is a test. No cleaner will come and nothing is charged.',
 
   howTitle: 'How it works',
   steps: [
@@ -37,9 +36,8 @@ export type SiteStrings = typeof en
 
 const fr: SiteStrings = {
   cleaningIn: (city) => `Ménage à domicile à ${city}`,
-  and: 'et',
-  otherCities: 'Nos autres villes',
-  yourPrice: (price, time) => `${price} avant taxes, environ ${time}`,
+  withTax: (total, taxes, place) => `${total} avec ${taxes}, ${place}`,
+  testNote: 'Ceci est un essai. Personne ne viendra et rien n’est facturé.',
 
   howTitle: 'Comment ça marche',
   steps: [

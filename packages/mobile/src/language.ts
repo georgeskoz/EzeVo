@@ -16,3 +16,6 @@ export const useLanguage = create<{ lang: Lang; setLang(lang: Lang): void }>()(
 )
 
 export const useSharedStrings = () => shared[useLanguage((s) => s.lang)]
+
+/** French dates start with a small letter. At the start of a line they need a capital. */
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

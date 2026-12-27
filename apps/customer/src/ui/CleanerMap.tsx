@@ -45,7 +45,7 @@ export function CleanerMap({ position, name }: { position: Position; name: strin
 
   if (isDemo) return null
   return (
-    <View className="h-56 overflow-hidden rounded-xl bg-line">
+    <View className="h-64 overflow-hidden rounded-[22px] bg-line">
       {/* The map gives its layers high numbers; this keeps them under the rest of the page. */}
       <div ref={box} role="img" aria-label={name} className="relative z-0 h-full w-full" />
     </View>

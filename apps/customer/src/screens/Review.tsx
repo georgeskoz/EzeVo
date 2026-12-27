@@ -12,6 +12,9 @@ import {
   Card,
   ErrorText,
   Heading,
+  Note,
+  PriceRow,
+  Rule,
   Screen,
   SignIn,
   api,
@@ -23,11 +26,10 @@ import {
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
 import { quoteDraft, useMailingAddress, useMyCleaners, useOfferChoices, usePromotion, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
-import { isUnfinished, useDraft, usePreferences, useStrings } from '../store'
-import { BookingDetails } from '../ui/BookingDetails'
+import { unfinished, useDraft, usePreferences, useStrings } from '../store'
+import { BookingDetails, PriceCard } from '../ui/BookingDetails'
 import { OfferChecks } from '../ui/OfferChecks'
 import { PaymentCard, useCard } from '../ui/PaymentCard'
 import { PromoCode } from '../ui/PromoCode'
@@ -53,7 +55,8 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const card = useCard(needsCard ? user : null)
   // Only on arrival: sending the request empties the form too.
   useEffect(() => {
-    if (isUnfinished(useDraft.getState().draft)) navigation.replace('Time')
+    const page = unfinished(useDraft.getState().draft)
+    if (page) navigation.replace(page)
   }, [navigation])
   const setting = (key: string) => settingValue(catalogue.settings, key, cityId)
 
@@ -140,16 +143,18 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   return (
     <Screen
       title={t.review}
-      step={t.stepOf(3, 3)}
+      step={t.stepOf(4, 4)}
+      bars={[4, 4]}
       onBack={navigation.goBack}
       footer={
         <>
           {isBeta && (
-            <Card>
-              <Heading>{t.betaTitle}</Heading>
+            <Note icon="alert" tone="sunSoft">
+              <Body strong>{t.betaTitle}</Body>
               <Body>{t.betaText}</Body>
-            </Card>
+            </Note>
           )}
+          <PriceRow strong label={t.total} amount={formatMoney(quote.total, lang, true)} />
           {user ? (
             <>
               <ErrorText>
@@ -161,18 +166,19 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
                 disabled={(needsCard && !card.data) || (!!draft.promoCode && promotion.isFetching)}
                 onPress={() => request.mutate()}
               />
-              <View className="items-center">
-                <Body muted>{needsCard && !card.data ? t.cardFirst : t.priceOnlyChanges}</Body>
-              </View>
+              <Body muted small center>
+                {needsCard && !card.data ? t.cardFirst : t.priceOnlyChanges}
+              </Body>
             </>
           ) : (
-            user === null && <Body>{t.signInFirst}</Body>
+            user === null && <Body strong>{t.signInFirst}</Body>
           )}
         </>
       }
     >
+      {user === null && <SignIn />}
       <BookingDetails
-        quote={quote}
+        minutes={quote.minutes}
         booking={{
           clean_type: draft.cleanType,
           bedrooms: draft.bedrooms,
@@ -182,28 +188,28 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           street: draft.street,
           unit: draft.unit,
           city_id: cityId,
-          frequency: draft.frequency,
         }}
       />
       {!draft.unit.trim() && draft.homeType !== 'house' && (
-        <Card>
+        <Note icon="alert" tone="sunSoft">
           <Body>{t.noUnit}</Body>
-        </Card>
+        </Note>
       )}
+      <PriceCard quote={quote} booking={{ city_id: cityId, frequency: draft.frequency }} />
       <PromoCode promotion={promotion} />
       <Card>
-        <Heading>{t.plansChange}</Heading>
-        <Body>
+        <Body strong>{t.plansChange}</Body>
+        <Body muted>
           {t.cancelRule(
             setting('free_cancel_hours'),
             formatMoney(setting('late_cancel_fee'), lang),
             formatMoney(setting('late_cancel_cleaner_share'), lang),
           )}
         </Body>
-        <Heading>{t.nobodyAccepts}</Heading>
-        <Body>{askFirst ? t.sameCleanerRule : t.nobodyRule}</Body>
+        <Rule />
+        <Body strong>{t.nobodyAccepts}</Body>
+        <Body muted>{askFirst ? t.sameCleanerRule : t.nobodyRule}</Body>
       </Card>
-      {user === null && <SignIn />}
       {user && address && choices.data === null && (
         <Card>
           <Heading>{t.offers}</Heading>

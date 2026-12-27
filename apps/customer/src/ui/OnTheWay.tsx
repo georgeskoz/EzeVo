@@ -22,7 +22,7 @@ export function OnTheWay({ booking, name }: { booking: Booking; name: string }) 
       <Heading>{t.whereIs(name)}</Heading>
       <CleanerMap position={position} name={name} />
       <Body muted>{minutes < 1 ? t.updatedNow : t.updatedAgo(minutes)}</Body>
-      <Button kind="plain" label={t.openMap} onPress={() => Linking.openURL(map)} />
+      <Button small kind="plain" icon="directions" label={t.openMap} onPress={() => Linking.openURL(map)} />
     </Card>
   )
 }

@@ -1,13 +1,15 @@
 import {
   type Booking,
   type Catalogue,
+  type Lang,
   type Quote,
   type User,
+  formatPercent,
   isOpen,
   quoteClean,
   serviceStatus,
 } from '@marketplace/core'
-import { LIVE, api, useCatalogue } from '@marketplace/mobile'
+import { LIVE, api, nameOf, useCatalogue, useUser } from '@marketplace/mobile'
 import { useQuery } from '@tanstack/react-query'
 import { draftFrom, type Draft, useDraft, usePreferences } from './store'
 
@@ -26,6 +28,13 @@ export function useQuote() {
   const cityId = usePreferences((s) => s.cityId)
   const draft = useDraft((s) => s.draft)
   return quoteDraft(catalogue, draft, cityId)
+}
+
+/** "HST (13%)" */
+export function taxLabel(catalogue: Catalogue, cityId: string, code: string, lang: Lang) {
+  const province = catalogue.cities.find((c) => c.id === cityId)?.province
+  const tax = catalogue.taxes.find((x) => x.code === code && x.province === province)
+  return tax ? `${nameOf(tax, lang)} (${formatPercent(tax.rate / 1000, lang)})` : ''
 }
 
 /** What the code takes off this price, checked again when the price, city or person changes. */
@@ -70,6 +79,21 @@ export const useMyCleaners = (user: User | null | undefined) =>
     queryFn: () => api.getMyCleaners(),
     enabled: !!user,
     refetchOnMount: 'always',
+  }).data
+
+/** The booking a page is about. */
+export function useBooking(id: string) {
+  const user = useUser()
+  const bookings = useBookingsQuery(user)
+  return { user, bookings, booking: bookings.data?.find((b) => b.id === id) }
+}
+
+/** Who comes, once someone has accepted. */
+export const useCleaner = (booking: Booking | undefined) =>
+  useQuery({
+    queryKey: ['my-cleaner', booking?.id, booking?.cleaner_id, booking?.status],
+    queryFn: () => api.getMyCleaner(booking?.id ?? ''),
+    enabled: !!booking?.cleaner_id,
   }).data
 
 /** The soonest visit still to come, and the latest one finished. */

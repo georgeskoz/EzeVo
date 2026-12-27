@@ -5,12 +5,14 @@ import {
   Card,
   ErrorText,
   Heading,
+  Tile,
   api,
   errorText,
   queryClient,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { View } from 'react-native'
 import { useStrings } from '../store'
 
 export function Repeat({ booking }: { booking: Booking }) {
@@ -24,7 +26,12 @@ export function Repeat({ booking }: { booking: Booking }) {
   if (!plan) return null
   return (
     <Card>
-      <Heading>{t.frequencies[booking.frequency]}</Heading>
+      <View className="flex-row items-center gap-3">
+        <Tile name="repeat" />
+        <View className="flex-1">
+          <Heading>{t.frequencies[booking.frequency]}</Heading>
+        </View>
+      </View>
       {plan.stopped_at ? (
         <Body>{t.repeatStopped}</Body>
       ) : (
@@ -43,7 +50,7 @@ export function Repeat({ booking }: { booking: Booking }) {
               <Button kind="plain" label={t.back} onPress={() => setAsking(false)} />
             </>
           ) : (
-            <Button kind="plain" label={t.stopRepeat} onPress={() => setAsking(true)} />
+            <Button small kind="plain" label={t.stopRepeat} onPress={() => setAsking(true)} />
           )}
         </>
       )}

@@ -1,5 +1,6 @@
 import { type Booking, formatMoney } from '@marketplace/core'
-import { Body, Card, Heading, useUser } from '@marketplace/mobile'
+import { Body, Card, Heading, Tile, useUser } from '@marketplace/mobile'
+import { View } from 'react-native'
 import { useStrings } from '../store'
 import { PaymentCard } from './PaymentCard'
 
@@ -27,10 +28,17 @@ export function PaymentState({ booking }: { booking: Booking }) {
   if (!text) return null
   return (
     <Card>
-      <Heading>{t.payment}</Heading>
-      <Body>{text}</Body>
+      <View className="flex-row items-center gap-3">
+        <Tile name="card" />
+        <View className="flex-1">
+          <Heading>{t.payment}</Heading>
+          <Body>{text}</Body>
+        </View>
+      </View>
       {!!paid?.refunded_cents && <Body>{t.paymentRefunded(money(paid.refunded_cents))}</Body>}
-      <Body muted>{t.testPayments}</Body>
+      <Body muted small>
+        {t.testPayments}
+      </Body>
     </Card>
   )
 }

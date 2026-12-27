@@ -1,5 +1,5 @@
 import { formatMoney } from '@marketplace/core'
-import { Body, Button, Card, ErrorText, Field, errorText } from '@marketplace/mobile'
+import { Body, Button, Card, ErrorText, Field, List, Note, errorText } from '@marketplace/mobile'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
 import { tidyCode, useDraft, useStrings } from '../store'
@@ -11,13 +11,17 @@ export function PromoCode({ promotion }: { promotion: UseQueryResult<number> }) 
   const [open, setOpen] = useState(!!draft.promoCode)
   const code = tidyCode(text)
   const works = !!draft.promoCode && promotion.data !== undefined
-  if (!open) return <Button kind="plain" label={t.haveCode} onPress={() => setOpen(true)} />
+  if (!open) {
+    return <List items={[{ icon: 'tag', title: t.haveCode, action: true, onPress: () => setOpen(true) }]} />
+  }
   return (
     <Card>
       {works ? (
         <>
-          <Body>{t.codeApplied(draft.promoCode, formatMoney(promotion.data, lang))}</Body>
-          {draft.frequency !== 'once' && <Body muted>{t.codeFirstVisit}</Body>}
+          <Note icon="check" tone="mint">
+            <Body strong>{t.codeApplied(draft.promoCode, formatMoney(promotion.data, lang))}</Body>
+            {draft.frequency !== 'once' && <Body>{t.codeFirstVisit}</Body>}
+          </Note>
         </>
       ) : (
         <Field
@@ -43,7 +47,8 @@ export function PromoCode({ promotion }: { promotion: UseQueryResult<number> }) 
       )}
       {!!draft.promoCode && (
         <Button
-          kind="plain"
+          small
+          kind="quiet"
           label={t.removeCode}
           onPress={() => {
             setText('')

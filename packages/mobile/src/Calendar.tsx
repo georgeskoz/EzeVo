@@ -1,7 +1,7 @@
 import { MAX_DAYS_AHEAD, addDays, formatDate, today } from '@marketplace/core'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { useLanguage, useSharedStrings } from './language'
+import { capital, useLanguage, useSharedStrings } from './language'
 import { FOCUS, RoundButton } from './ui'
 
 const monthOf = (date: string) => date.slice(0, 7)
@@ -41,7 +41,7 @@ export function Calendar(props: {
     <View className="gap-2 rounded-[26px] bg-white p-3.5">
       <View className="flex-row items-center justify-between">
         <Text aria-live="polite" className="flex-1 pl-2 font-title text-lg text-ink">
-          {name.charAt(0).toUpperCase() + name.slice(1)}
+          {capital(name)}
         </Text>
         <View className="flex-row gap-2">
           <RoundButton
