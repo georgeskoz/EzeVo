@@ -16,6 +16,7 @@ import {
   SignIn,
   api,
   errorText,
+  isBeta,
   queryClient,
   useCatalogue,
   useUser,
@@ -142,24 +143,32 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
       step={t.stepOf(3, 3)}
       onBack={navigation.goBack}
       footer={
-        user ? (
-          <>
-            <ErrorText>
-              {priceNote ?? (request.error && !priceChanged && errorText(request.error, t))}
-            </ErrorText>
-            <Button
-              label={t.request}
-              busy={request.isPending}
-              disabled={(needsCard && !card.data) || (!!draft.promoCode && promotion.isFetching)}
-              onPress={() => request.mutate()}
-            />
-            <View className="items-center">
-              <Body muted>{needsCard && !card.data ? t.cardFirst : t.priceOnlyChanges}</Body>
-            </View>
-          </>
-        ) : (
-          user === null && <Body>{t.signInFirst}</Body>
-        )
+        <>
+          {isBeta && (
+            <Card>
+              <Heading>{t.betaTitle}</Heading>
+              <Body>{t.betaText}</Body>
+            </Card>
+          )}
+          {user ? (
+            <>
+              <ErrorText>
+                {priceNote ?? (request.error && !priceChanged && errorText(request.error, t))}
+              </ErrorText>
+              <Button
+                label={t.request}
+                busy={request.isPending}
+                disabled={(needsCard && !card.data) || (!!draft.promoCode && promotion.isFetching)}
+                onPress={() => request.mutate()}
+              />
+              <View className="items-center">
+                <Body muted>{needsCard && !card.data ? t.cardFirst : t.priceOnlyChanges}</Body>
+              </View>
+            </>
+          ) : (
+            user === null && <Body>{t.signInFirst}</Body>
+          )}
+        </>
       }
     >
       <BookingDetails

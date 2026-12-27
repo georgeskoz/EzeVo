@@ -72,6 +72,7 @@ test('every page has an address, and the browser can go back and reload', async 
   await expect(page.getByLabel('Lockbox code')).toBeVisible()
   await page.goForward()
 
+  await expect(page.getByText('No cleaner will come, and you pay nothing.')).toBeVisible()
   await signIn(page, unique('website'), 'Confirm')
   await page.getByRole('button', { name: 'Request this clean' }).click()
   await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
@@ -90,6 +91,14 @@ test('an address opened before signing in asks for the email first', async ({ pa
   await signIn(page, unique('earner'), 'Confirm')
   await expect(page.getByRole('heading', { name: 'Earnings' })).toBeVisible()
   await expect(page).toHaveURL(`${CLEANER}/earnings`)
+})
+
+test('the live website says it is a test, on every page', async ({ browser }) => {
+  const page = await (await browser.newContext({ locale: 'fr-CA' })).newPage()
+  for (const address of [CUSTOMER, `${CUSTOMER}/book`, `${CUSTOMER}/bookings`, CLEANER, `${CLEANER}/help`]) {
+    await page.goto(address)
+    await expect(page.getByRole('note').filter({ visible: true })).toContainText('Version bêta d’essai')
+  }
 })
 
 test('a city site offers its own cities first', async ({ page }) => {

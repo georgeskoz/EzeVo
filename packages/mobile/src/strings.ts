@@ -17,6 +17,8 @@ const en = {
   loadFailed: 'We could not load this. Check your connection.',
   retry: 'Try again',
   closeTab: 'All done. Close this tab to go back to where you were.',
+  betaCustomer: 'Beta test version: we do not accept real bookings yet.',
+  betaCleaner: 'Beta test version: there are no real bookings or jobs yet.',
 
   signIn: 'Confirm your email',
   signInText: 'We send a 6-digit code. There is no password to remember.',
@@ -189,6 +191,8 @@ const fr: SharedStrings = {
   loadFailed: 'Impossible de charger la page. Vérifiez votre connexion.',
   retry: 'Réessayer',
   closeTab: 'C’est fait. Fermez cet onglet pour revenir où vous étiez.',
+  betaCustomer: 'Version bêta d’essai : nous n’acceptons pas encore de vraies réservations.',
+  betaCleaner: 'Version bêta d’essai : il n’y a pas encore de vraies réservations ni de vrais ménages.',
 
   signIn: 'Confirmez votre courriel',
   signInText: 'Nous envoyons un code à 6 chiffres. Aucun mot de passe à retenir.',

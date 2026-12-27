@@ -2,7 +2,9 @@ import { CommonActions, useLinkProps } from '@react-navigation/native'
 import type { ReactNode } from 'react'
 import { Logo } from './Logo'
 import type { SiteLink } from './SiteHeader'
+import { useSharedStrings } from './language'
 import { LanguageSwitch } from './ui'
+import { isBeta } from './website'
 
 const LINK =
   'rounded-lg no-underline focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-sun'
@@ -32,8 +34,17 @@ function PageLink(props: {
 }
 
 export function SiteHeader(props: { pro?: boolean; current: string; links: SiteLink[] }) {
+  const t = useSharedStrings()
   return (
     <header className="border-0 border-b border-solid border-line bg-white">
+      {isBeta && (
+        <p
+          role="note"
+          className="m-0 bg-ink px-5 py-2 text-center font-semibold text-[15px] leading-snug text-white"
+        >
+          {props.pro ? t.betaCleaner : t.betaCustomer}
+        </p>
+      )}
       <div className="mx-auto box-border flex min-h-[60px] w-full max-w-[1080px] items-center gap-x-1 px-5 md:gap-x-3">
         <PageLink
           screen="Home"

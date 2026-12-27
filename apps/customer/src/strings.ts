@@ -159,6 +159,8 @@ const en = {
     `Cancel free until ${hours} hours before, or within 5 minutes of booking. After that it costs ${fee}, and ${share} of it goes to the cleaner.`,
   nobodyAccepts: 'If nobody accepts',
   nobodyRule: 'We tell you within 2 hours and offer other times. You pay nothing.',
+  betaTitle: 'This is only a test',
+  betaText: 'We do not accept real bookings yet. No cleaner will come, and you pay nothing.',
   request: 'Request this clean',
   priceOnlyChanges: 'The price only changes if you approve it.',
   priceChanged: (total: string) =>
@@ -446,6 +448,8 @@ const fr: Strings = {
   nobodyAccepts: 'Si personne n’accepte',
   nobodyRule:
     'Nous vous avertissons dans les 2 heures et proposons d’autres moments. Vous ne payez rien.',
+  betaTitle: 'Ceci est seulement un essai',
+  betaText: 'Nous n’acceptons pas encore de vraies réservations. Personne ne viendra, et vous ne payez rien.',
   request: 'Demander ce ménage',
   priceOnlyChanges: 'Le prix ne change que si vous l’approuvez.',
   priceChanged: (total) =>
