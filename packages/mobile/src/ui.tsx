@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar'
 import { type ReactNode, createContext, useContext, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -23,7 +24,7 @@ import { isSite } from './website'
 
 export const FOCUS = 'web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-offset-2 web:outline-sun'
 
-const PAGE = 1160
+const PAGE = 1200
 const ASIDE = 364
 
 /** A computer screen: there is room for two columns, and the footer becomes a card beside the page. */
@@ -118,7 +119,7 @@ function HeroBox({ hero, onBack, page }: { hero: Hero; onBack?: () => void; page
   const card = isSite && !!onBack
   const inside = (
     <View
-      className={`w-full gap-4 self-center ${roomy ? 'px-6 pb-9' : 'px-5 pb-6'}`}
+      className={`w-full gap-4 self-center px-5 ${roomy ? 'pb-9' : 'pb-6'}`}
       style={{ maxWidth: page, paddingTop: isSite ? (card ? 18 : 14) : insets.top + 16 }}
     >
       {hero.top ??
@@ -192,6 +193,7 @@ export function Screen(props: {
       className="flex-1 bg-ground"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <StatusBar style={hero && isDark(hero.tone) ? 'light' : 'dark'} />
       <ScrollView
         ref={scroll}
         onContentSizeChange={() => props.startAtEnd && scroll.current?.scrollToEnd({ animated: false })}
@@ -218,7 +220,11 @@ export function Screen(props: {
                   </Text>
                   {props.subtitle && <Text className="font-body text-sm text-muted">{props.subtitle}</Text>}
                 </View>
-                {props.step && <Badge>{props.step}</Badge>}
+                {props.step && (
+                  <View>
+                    <Badge>{props.step}</Badge>
+                  </View>
+                )}
                 {props.after}
               </View>
               {bars && <Bars at={bars[0]} of={bars[1]} />}

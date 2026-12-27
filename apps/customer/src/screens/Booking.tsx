@@ -124,6 +124,7 @@ function Page({ booking, navigation }: { booking: Booking } & Pick<ScreenProps<'
   const city = useCatalogue().cities.find((c) => c.id === booking.city_id)
   const { id, status } = booking
   const again = <BookAgain booking={booking} onStart={() => navigation.navigate('Time')} />
+  const details = <BookingDetails booking={booking} minutes={booking.quote.minutes} />
   const canCancel = status === 'requested' || status === 'accepted' || status === 'on_the_way'
   const actions = [
     status === 'accepted' &&
@@ -165,6 +166,7 @@ function Page({ booking, navigation }: { booking: Booking } & Pick<ScreenProps<'
       <Columns
         main={
           <>
+            {status === 'requested' && details}
             {status === 'in_progress' && <LiveTasks booking={booking} />}
             {status === 'no_match' && <AnotherTime booking={booking} />}
             {status === 'arrived' && <NewPrice booking={booking} />}
@@ -188,7 +190,7 @@ function Page({ booking, navigation }: { booking: Booking } & Pick<ScreenProps<'
         }
         side={
           <>
-            <BookingDetails booking={booking} minutes={booking.quote.minutes} />
+            {status !== 'requested' && details}
             <PriceCard booking={booking} quote={booking.quote} />
             <PaymentState booking={booking} />
             <Repeat booking={booking} />

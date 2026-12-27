@@ -132,7 +132,7 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
                 />
                 <div className="flex flex-col gap-1.5" aria-live="polite">
                   <div className="flex items-end justify-between gap-3">
-                    <div>
+                    <div className="flex flex-col">
                       <Body muted small>
                         {t.beforeTax}
                       </Body>

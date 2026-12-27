@@ -257,7 +257,7 @@ const en = {
   addCard: 'Add a card',
   changeCard: 'Use another card',
   cardEnds: (brand: string, last4: string) => `${brand} ending in ${last4}`,
-  cardFirst: 'Add a card above, then send your request.',
+  cardFirst: 'Add a card, then send your request.',
   cardRefused: 'Your card was refused',
   cardRefusedText: 'Add another card so this visit can go ahead. We try it within a minute.',
   payment: 'Payment',
@@ -554,7 +554,7 @@ const fr: Strings = {
   addCard: 'Ajouter une carte',
   changeCard: 'Utiliser une autre carte',
   cardEnds: (brand, last4) => `${brand} se terminant par ${last4}`,
-  cardFirst: 'Ajoutez une carte ci-dessus, puis envoyez votre demande.',
+  cardFirst: 'Ajoutez une carte, puis envoyez votre demande.',
   cardRefused: 'Votre carte a été refusée',
   cardRefusedText:
     'Ajoutez une autre carte pour que la visite ait lieu. Nous l’essayons dans la minute.',

@@ -68,7 +68,7 @@ export function PriceSoFar() {
         </Body>
         <Figure>{formatMoney(quote.subtotal, lang)}</Figure>
       </View>
-      {time}
+      <View>{time}</View>
     </View>
   )
 }
