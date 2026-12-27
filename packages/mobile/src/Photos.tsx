@@ -1,10 +1,20 @@
 import type { Bucket, Photo } from '@marketplace/core'
 import { randomUUID } from 'expo-crypto'
 import * as ImagePicker from 'expo-image-picker'
-import { Image, Pressable, Text, View } from 'react-native'
+import { Alert, Image, Linking, Platform, Pressable, Text, View } from 'react-native'
 import { useFileUrl } from './data'
 import { useSharedStrings } from './language'
-import { Button } from './ui'
+import type { SharedStrings } from './strings'
+import { Body, Button } from './ui'
+
+/** A phone's browser already offers the camera when it asks for a photo. */
+export const hasCamera = Platform.OS !== 'web'
+
+const toPhoto = (a: ImagePicker.ImagePickerAsset): Photo => ({
+  id: randomUUID(),
+  uri: a.uri,
+  mimeType: a.mimeType ?? 'image/jpeg',
+})
 
 export async function pickPhotos(limit: number): Promise<Photo[]> {
   const result = await ImagePicker.launchImageLibraryAsync({
@@ -14,9 +24,29 @@ export async function pickPhotos(limit: number): Promise<Photo[]> {
     quality: 0.7,
   })
   if (result.canceled) return []
-  return result.assets
-    .slice(0, limit)
-    .map((a) => ({ id: randomUUID(), uri: a.uri, mimeType: a.mimeType ?? 'image/jpeg' }))
+  return result.assets.slice(0, limit).map(toPhoto)
+}
+
+/** Opens the camera. When the phone does not allow it, says where to turn it on. */
+export async function takePhoto(
+  t: SharedStrings,
+  facing: 'front' | 'back' = 'back',
+): Promise<Photo | undefined> {
+  const { granted } = await ImagePicker.requestCameraPermissionsAsync()
+  if (!granted) {
+    Alert.alert(t.cameraOff, t.cameraOffHelp, [
+      { text: t.notNow, style: 'cancel' },
+      { text: t.openSettings, onPress: () => Linking.openSettings() },
+    ])
+    return undefined
+  }
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: ['images'],
+    cameraType: ImagePicker.CameraType[facing],
+    quality: 0.7,
+  })
+  const photo = result.assets?.[0]
+  return photo && toPhoto(photo)
 }
 
 /** A photo that lives in one of the private folders. */
@@ -71,11 +101,26 @@ export function PhotoPicker(props: {
         </View>
       )}
       {photos.length < max && (
-        <Button
-          kind="plain"
-          label={props.label ?? t.addPhotos}
-          onPress={async () => onChange([...photos, ...(await pickPhotos(max - photos.length))])}
-        />
+        <>
+          {hasCamera && (
+            <>
+              {props.label && <Body>{props.label}</Body>}
+              <Button
+                kind="plain"
+                label={t.takePhoto}
+                onPress={async () => {
+                  const photo = await takePhoto(t)
+                  if (photo) onChange([...photos, photo])
+                }}
+              />
+            </>
+          )}
+          <Button
+            kind="plain"
+            label={hasCamera ? t.fromPhotos : (props.label ?? t.addPhotos)}
+            onPress={async () => onChange([...photos, ...(await pickPhotos(max - photos.length))])}
+          />
+        </>
       )}
     </View>
   )

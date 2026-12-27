@@ -10,7 +10,9 @@ import {
   Screen,
   api,
   errorText,
+  hasCamera,
   pickPhotos,
+  takePhoto,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
 import { randomUUID } from 'expo-crypto'
@@ -70,9 +72,21 @@ function DocumentCard({ kind }: { kind: DocumentKind }) {
         {(tried && needsConsent && !agreed && t.consentRequired) ||
           (add.error && errorText(add.error, t))}
       </ErrorText>
+      {hasCamera && (
+        <Button
+          kind={document ? 'plain' : 'primary'}
+          label={t.takePhoto}
+          disabled={add.isPending}
+          onPress={() =>
+            choose(() =>
+              takePhoto(t, kind === 'selfie' || kind === 'profile_photo' ? 'front' : 'back'),
+            )
+          }
+        />
+      )}
       <Button
-        kind={document ? 'plain' : 'primary'}
-        label={document ? t.replacePhoto : t.choosePhoto}
+        kind={document || hasCamera ? 'plain' : 'primary'}
+        label={hasCamera ? t.fromPhotos : document ? t.replacePhoto : t.choosePhoto}
         busy={add.isPending}
         onPress={() => choose(async () => (await pickPhotos(1))[0])}
       />

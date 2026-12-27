@@ -1,7 +1,7 @@
 {
   "ios": {
     "NSPhotoLibraryUsageDescription": "Ajoutez vos documents et les photos du travail terminé.",
-    "NSCameraUsageDescription": "Prenez en photo vos documents et le travail terminé.",
+    "NSCameraUsageDescription": "Prenez votre égoportrait et des photos de vos documents et du travail terminé.",
     "NSLocationWhenInUseUsageDescription": "Montrée à la personne qui vous attend pendant votre trajet, seulement quand vous l’activez."
   }
 }

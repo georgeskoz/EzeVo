@@ -52,7 +52,7 @@ const config: ExpoConfig = {
       'expo-image-picker',
       {
         photosPermission: 'Add your documents and photos of finished work.',
-        cameraPermission: 'Take photos of your documents and finished work.',
+        cameraPermission: 'Take your selfie and photos of your documents and finished work.',
       },
     ],
   ],
