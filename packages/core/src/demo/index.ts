@@ -532,7 +532,9 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         for (const b of state.bookings) {
           if (b.status === 'requested' && b.offers_until <= now()) b.status = 'no_match'
         }
-        const mine = state.bookings.filter((b) => b.customer_id === user?.id)
+        const mine = state.bookings
+          .filter((b) => role === 'admin' || b.customer_id === user?.id)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
         return mine.map((b) => ({
           ...b,
           payments: state.payments.filter((p) => p.booking_id === b.id),

@@ -38,4 +38,4 @@ for (const file of globSync(`${out}/{customer,cleaner}{,-app}/**/*.{html,js}`)) 
   const text = readFileSync(file, 'utf8')
   writeFileSync(file, text.replace(/(["'`])\/(_expo\/|assets\/|favicon\.ico)/g, '$1$2'))
 }
-for (const page of ['index.html', 'pro.html']) copyFileSync(join(here, page), join(out, page))
+copyFileSync(join(here, 'index.html'), join(out, 'index.html'))

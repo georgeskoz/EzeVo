@@ -140,6 +140,13 @@ npm run db:reset && npm run build && npm run e2e
 - `quote_clean()` in the database decides the price. `packages/core/src/pricing.ts` shows the same
   price while the customer fills in the form, and a test compares the two.
 - A booking stores its own price and cancellation rule, so later changes never affect it.
+- Express (as soon as possible, or later today) adds a fee. Work between `after_hours_start` and
+  `after_hours_end` costs `after_hours_rate` for the hours that fall there. A visit pays the higher
+  of the two, never both, and EzeVo's share is the same percentage of all of it. The amounts are in
+  admin, under Prices and fees.
+- Express goes at once to every cleaner nearby who takes Express jobs, and evening visits to those who
+  take evening jobs, whatever their usual hours. Both switches are in EzeVo Pro, under Me, and start
+  off. Cancelling Express is free until someone accepts, then it costs the Express fee.
 - A service can open in a city only when `categories.ready` is true. A migration sets that once
   the service is finished.
 
