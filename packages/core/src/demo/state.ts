@@ -155,7 +155,7 @@ const fresh = (): DemoState =>
     ],
   })
 
-const KEY = 'marketplace-demo-v9'
+const KEY = 'marketplace-demo-v10'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

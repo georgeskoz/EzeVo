@@ -20,7 +20,7 @@ import {
   useLanguage,
   useUser,
 } from '@marketplace/mobile'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { strings } from './strings'
 
 const all = {
@@ -95,6 +95,17 @@ export const refreshWork = () =>
     queryClient.invalidateQueries({ queryKey: ['jobs'] }),
     queryClient.invalidateQueries({ queryKey: ['job-payments'] }),
   ])
+
+/** Says yes or no to an offer. */
+export const useAnswer = (id: string, onAnswered: (accepted: boolean) => void) =>
+  useMutation({
+    mutationFn: (accept: boolean) => api.answerOffer(id, accept),
+    onSuccess: async (_, accept) => {
+      onAnswered(accept)
+      await refreshWork()
+    },
+    onError: () => refreshWork(),
+  })
 
 export const latest = (cleaner: Cleaner, kind: DocumentKind): CleanerDocument | undefined =>
   cleaner.documents.find((d) => d.kind === kind)

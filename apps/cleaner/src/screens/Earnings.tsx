@@ -6,17 +6,12 @@ import {
   Heading,
   Loading,
   PriceRow,
-  RatingLine,
-  ReviewText,
   Screen,
-  api,
   useCatalogue,
 } from '@marketplace/mobile'
-import { useQuery } from '@tanstack/react-query'
 import { useJobPayments, useJobsQuery, useStrings } from '../data'
-import type { ScreenProps } from '../navigation'
-import { MyMilestones } from '../ui/MyMilestones'
 import { Payouts } from '../ui/Payouts'
+import { Tabs } from '../ui/Tabs'
 import { Weeks } from '../ui/Weeks'
 
 /** What a job brings in: the pay for a finished one, the share of the fee for a late cancellation. */
@@ -27,16 +22,11 @@ const earned = (job: Job) =>
       ? job.late_cancel_cleaner_share_cents
       : 0
 
-export function EarningsScreen({ navigation }: ScreenProps<'Earnings'>) {
+export function EarningsScreen() {
   const { lang, t } = useStrings()
   const jobs = useJobsQuery()
   const payments = useJobPayments()
   const { paymentMode } = useCatalogue()
-  const rating = useQuery({
-    queryKey: ['my-rating'],
-    queryFn: () => api.getMyRating(),
-    refetchOnMount: 'always',
-  })
   if (!jobs.data) return <Loading failed={jobs.isError} onRetry={jobs.refetch} />
 
   const money = (cents: number) => formatMoney(cents, lang, true)
@@ -45,13 +35,12 @@ export function EarningsScreen({ navigation }: ScreenProps<'Earnings'>) {
   const sum = (list: Job[]) => list.reduce((total, j) => total + earned(j) + tip(j), 0)
   const months = [...new Set(paid.map((j) => j.visit_date.slice(0, 7)))]
   return (
-    <Screen title={t.earnings} onBack={navigation.goBack}>
+    <Screen title={t.tabs.Earnings} tabs={<Tabs />}>
       <Banner title={money(sum(paid))}>
         <Body>{t.earnedSoFar(paid.length)}</Body>
         {paymentMode === 'off' && <Body>{t.noPayYet}</Body>}
       </Banner>
       <Weeks income={paid.map((j) => ({ date: j.visit_date, cents: earned(j) + tip(j) }))} />
-      <MyMilestones />
       <Payouts />
       {months.map((month) => {
         const list = paid.filter((j) => j.visit_date.startsWith(month))
@@ -73,15 +62,6 @@ export function EarningsScreen({ navigation }: ScreenProps<'Earnings'>) {
           </Card>
         )
       })}
-      {rating.data && (
-        <Card>
-          <Heading>{t.yourRating}</Heading>
-          <RatingLine rating={rating.data} />
-          {rating.data.comments.map((review, i) => (
-            <ReviewText key={i} review={review} />
-          ))}
-        </Card>
-      )}
     </Screen>
   )
 }

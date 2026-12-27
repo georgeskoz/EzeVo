@@ -6,11 +6,9 @@ import {
   ErrorText,
   Loading,
   Screen,
-  api,
   errorText,
 } from '@marketplace/mobile'
-import { useMutation } from '@tanstack/react-query'
-import { refreshWork, useOffersQuery, useStrings } from '../data'
+import { useAnswer, useOffersQuery, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
 import { WorkDetails } from '../ui/WorkDetails'
 
@@ -19,14 +17,9 @@ export function OfferScreen({ navigation, route }: ScreenProps<'Offer'>) {
   const { id } = route.params
   const offers = useOffersQuery(true)
   const offer = offers.data?.find((o) => o.booking_id === id)
-  const answer = useMutation({
-    mutationFn: (accept: boolean) => api.answerOffer(id, accept),
-    onSuccess: async (_, accept) => {
-      if (accept) navigation.replace('Job', { id })
-      else navigation.goBack()
-      await refreshWork()
-    },
-    onError: () => refreshWork(),
+  const answer = useAnswer(id, (accepted) => {
+    if (accepted) navigation.replace('Job', { id })
+    else navigation.goBack()
   })
 
   if (!offer) {

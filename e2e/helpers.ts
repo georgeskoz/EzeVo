@@ -28,6 +28,14 @@ export async function signIn(page: Page, address: string, confirm: string) {
   await page.getByRole('button', { name: confirm, exact: true }).click()
 }
 
+/** A new cleaner starts from the first page, and lands on the first question. */
+export async function signUpCleaner(page: Page, address: string) {
+  await page.goto(CLEANER)
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await signIn(page, address, 'Confirm')
+  await expect(page.getByRole('heading', { name: 'What is your name?' })).toBeVisible()
+}
+
 export async function fillTime(page: Page) {
   await page.getByLabel('Street address').fill('1 Example Street')
   await page.getByLabel('Unit').fill('1204')

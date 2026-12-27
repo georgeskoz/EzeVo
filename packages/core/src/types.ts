@@ -393,9 +393,12 @@ export interface CleanerDocument {
 
 type Unfilled<T> = { [K in keyof T]: T[K] | null }
 
+/** Details as they fill up, one question at a time. */
+export type DetailsSoFar = Unfilled<Omit<CleanerDetails, 'reference_contacts'>> &
+  Pick<CleanerDetails, 'reference_contacts'>
+
 export interface Cleaner
-  extends Unfilled<Omit<CleanerDetails, 'reference_contacts'>>,
-    Pick<CleanerDetails, 'reference_contacts'>,
+  extends DetailsSoFar,
     CleanerAvailability {
   user_id: string
   email: string

@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { ADMIN, CLEANER, CUSTOMER, comeBack, fillTime, signIn, sql, unique } from './helpers'
+import { ADMIN, CLEANER, CUSTOMER, comeBack, fillTime, signIn, signUpCleaner, sql, unique } from './helpers'
 
 test.use({ viewport: { width: 390, height: 844 } })
 test.beforeAll(() => void sql(`update payment_mode set mode = 'test'`))
@@ -24,9 +24,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   const cleaner = await (
     await browser.newContext({ viewport: { width: 390, height: 844 } })
   ).newPage()
-  await cleaner.goto(CLEANER)
-  await signIn(cleaner, cleanerEmail, 'Confirm')
-  await expect(cleaner.getByText('0 of 6 steps done')).toBeVisible()
+  await signUpCleaner(cleaner, cleanerEmail)
   sql(`update cleaners set status = 'approved', display_name = 'Bea', phone = '+14165550188',
          languages = '{en}', has_supplies = true, areas = '{toronto_west}',
          slots = array(select (d * 100 + 11)::smallint from generate_series(0, 6) d)
@@ -34,7 +32,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
        insert into cleaner_documents (cleaner_id, kind, path, status, expires_on)
        select user_id, 'insurance', user_id || '/insurance', 'approved', current_date + 300
        from cleaners where email = '${cleanerEmail}'`)
-  await cleaner.reload()
+  await cleaner.goto(CLEANER)
   await atStripe(cleaner, 'Add bank details', async () => {})
   await expect(cleaner.getByRole('button', { name: 'Add bank details' })).toHaveCount(0)
 
@@ -53,7 +51,6 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await page.getByRole('button', { name: 'Request this clean' }).click()
   await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
   await comeBack(cleaner)
-  await cleaner.getByRole('button', { name: /Liberty Village.*\$146\.25/ }).first().click()
   await cleaner.getByRole('button', { name: 'Accept job' }).click()
   await expect(cleaner.getByText('1204 - 1 Example Street, M6K 3P6')).toBeVisible()
   await comeBack(page)
@@ -120,7 +117,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   // A report holds the cleaner's payouts until the owner settles it
   const payouts = async (words: string) => {
     await cleaner.goto(CLEANER)
-    await cleaner.getByRole('button', { name: /Earnings/ }).click()
+    await cleaner.getByRole('link', { name: 'Earnings' }).click()
     await expect(cleaner.getByText(words).last()).toBeVisible({ timeout: 2_000 })
   }
   await page.getByRole('button', { name: 'Something was missed' }).click()

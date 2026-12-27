@@ -15,17 +15,10 @@ import {
   takePhoto,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
-import { randomUUID } from 'expo-crypto'
-import * as DocumentPicker from 'expo-document-picker'
 import { useState } from 'react'
 import { isInPlace, latest, refreshCleaner, useCleaner, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
-
-async function pickPdf(): Promise<Photo | undefined> {
-  const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf' })
-  const file = result.assets?.[0]
-  return file && { id: randomUUID(), uri: file.uri, mimeType: 'application/pdf' }
-}
+import { pickPdf } from '../ui/pick-pdf'
 
 function DocumentCard({ kind }: { kind: DocumentKind }) {
   const { lang, t } = useStrings()

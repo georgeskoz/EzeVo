@@ -30,6 +30,9 @@ for (const viewport of SIZES) {
       await fits(page)
     }
     await page.goto(CLEANER)
+    await expect(page.getByRole('button', { name: 'Commencer', exact: true })).toBeVisible()
+    await fits(page)
+    await page.goto(`${CLEANER}/sign-in`)
     await expect(page.getByLabel('Courriel')).toBeVisible()
     await fits(page)
   })
@@ -85,7 +88,7 @@ test('an address opened before signing in asks for the email first', async ({ pa
   await page.goto(`${CLEANER}/earnings`)
   await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible()
   await signIn(page, unique('earner'), 'Confirm')
-  await expect(page.getByRole('heading', { name: 'Earnings and reviews' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Earnings' })).toBeVisible()
   await expect(page).toHaveURL(`${CLEANER}/earnings`)
 })
 

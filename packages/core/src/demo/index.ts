@@ -101,7 +101,9 @@ function bookEntries(state: DemoState, withTests: boolean): BookEntry[] {
  * three previews share one browser store, so a booking made in one shows in the others.
  */
 export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
-  let user = START_USER[role]
+  // The address ending in ?new opens the preview as someone without an account.
+  const isNew = typeof location !== 'undefined' && location.search === '?new'
+  let user = isNew ? null : START_USER[role]
   const listeners = new Set<(user: User | null) => void>()
   const setUser = (next: User | null) => {
     user = next
@@ -765,7 +767,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     saveCleanerDetails: async (details) =>
       changeState((state) => {
         const age = addDays(today(), -Math.round(18 * 365.25))
-        if (details.birth_date > age) throw new ApiError('too_young')
+        if (details.birth_date && details.birth_date > age) throw new ApiError('too_young')
         Object.assign(cleaner(state), details)
       }),
     saveCleanerAvailability: async (availability) =>

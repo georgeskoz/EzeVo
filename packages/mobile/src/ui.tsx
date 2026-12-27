@@ -17,7 +17,7 @@ import { api } from './connect'
 import { useLanguage, useSharedStrings } from './language'
 import { isWeb } from './website'
 
-const FOCUS = 'web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-offset-2 web:outline-sun'
+export const FOCUS = 'web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-offset-2 web:outline-sun'
 
 // On a computer, the footer becomes a card beside the page instead of a bar under it.
 const PAGE = 1040
@@ -30,6 +30,10 @@ export function Screen(props: {
   onBack?: () => void
   children: ReactNode
   footer?: ReactNode
+  /** For a page with one short question: on a computer the footer comes right under it. */
+  footerFollows?: boolean
+  /** The app's main pages, along the bottom of a phone. */
+  tabs?: ReactNode
   /** For conversations: keeps the newest message in view. */
   startAtEnd?: boolean
   /** For pages with columns: uses the full width of a computer screen. */
@@ -40,7 +44,8 @@ export function Screen(props: {
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
   const roomy = isWeb && width >= 1024
-  const aside = roomy && !!props.footer && !props.startAtEnd
+  const follows = roomy && !!props.footerFollows
+  const aside = roomy && !!props.footer && !props.startAtEnd && !follows
   const page = aside || (roomy && props.wide) ? PAGE : roomy ? 640 : 560
   return (
     <KeyboardAvoidingView
@@ -80,8 +85,9 @@ export function Screen(props: {
           </View>
         )}
         {props.children}
+        {follows && <View className="gap-3">{props.footer}</View>}
       </ScrollView>
-      {props.footer && (
+      {props.footer && !follows && (
         <View
           className={
             aside
@@ -102,6 +108,7 @@ export function Screen(props: {
           </View>
         </View>
       )}
+      {props.tabs}
     </KeyboardAvoidingView>
   )
 }
@@ -130,6 +137,7 @@ const BUTTONS = {
   primary: { box: 'bg-brand active:bg-brand-dark', text: 'text-white', spinner: '#fff' },
   dark: { box: 'bg-ink active:opacity-90', text: 'text-white', spinner: '#fff' },
   plain: { box: 'border border-line bg-white active:bg-ground', text: 'text-ink', spinner: '#13233B' },
+  sun: { box: 'bg-sun active:opacity-90', text: 'text-ink', spinner: '#13233B' },
   danger: { box: 'bg-danger active:opacity-90', text: 'text-white', spinner: '#fff' },
 }
 

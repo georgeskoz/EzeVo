@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EzeVo Pro, new flow</title>
+<meta name="claude:search" content="Clickable preview of a simpler cleaner app: a sign-up with one question per screen, and four tabs for jobs, calendar, earnings and account, in English and French. Also known as a prototype or demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:#DCE3EE;color:#13233B;font:16px/1.4 Inter,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;background:#13233B;color:#fff}
+header p{margin:0;font-size:14px;flex:1 1 220px}
+[role=tablist]{display:flex;gap:6px}
+[role=tab]{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+[role=tab][aria-selected=true]{background:#FFD24A;color:#13233B}
+[role=tab]:focus-visible{outline:3px solid #fff;outline-offset:2px}
+section{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}
+section[hidden]{display:none}
+iframe{border:0;width:100%;height:100%;background:#F4F7FB}
+#size{display:none;min-height:44px;padding:0 14px;border:1px solid #fff;border-radius:10px;background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#size:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(min-width:700px){#size{display:block}.phone iframe{width:390px;height:min(844px,calc(100% - 32px));border-radius:28px;box-shadow:0 0 0 8px #13233B}}
+</style>
+</head>
+<body class="phone">
+<header>
+<div role="tablist" aria-label="Preview">
+<button role="tab" id="tab-new" aria-controls="new" aria-selected="true">New cleaner</button>
+<button role="tab" id="tab-work" aria-controls="work" aria-selected="false" tabindex="-1">Approved cleaner</button>
+</div>
+<button id="size" type="button">Show at computer size</button>
+<p>Preview only, with made-up people. No email is sent: type any email and any 6 digits.</p>
+</header>
+<section id="new" role="tabpanel" aria-labelledby="tab-new"><iframe src="cleaner/index.html?new" title="EzeVo Pro for a new cleaner"></iframe></section>
+<section id="work" role="tabpanel" aria-labelledby="tab-work" hidden><iframe src="cleaner/index.html" title="EzeVo Pro for an approved cleaner"></iframe></section>
+<script>
+{
+const size=document.getElementById('size')
+size.onclick=()=>{size.textContent=document.body.classList.toggle('phone')?'Show at computer size':'Show at phone size'}
+const tabs=[...document.querySelectorAll('[role=tab]')]
+const show=tab=>tabs.forEach(t=>{
+  const on=t===tab
+  t.setAttribute('aria-selected',on)
+  t.tabIndex=on?0:-1
+  document.getElementById(t.getAttribute('aria-controls')).hidden=!on
+})
+tabs.forEach((t,i)=>{
+  t.onclick=()=>show(t)
+  t.onkeydown=e=>{const step={ArrowLeft:-1,ArrowRight:1}[e.key];if(step){const n=tabs.at((i+step)%tabs.length);show(n);n.focus()}}
+})
+}
+</script>
+</body>
+</html>

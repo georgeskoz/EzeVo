@@ -7,8 +7,8 @@ import { useLanguage, useSharedStrings } from './language'
 import { ProviderSignIn } from './ProviderSignIn'
 import { Body, Button, Card, ErrorText, Field, Heading } from './ui'
 
-/** Email, then the code that was sent to it. */
-export function SignIn() {
+/** What signing in goes through: an email, then the code that was sent to it. */
+export function useSignIn() {
   const t = useSharedStrings()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -23,61 +23,90 @@ export function SignIn() {
     },
   })
 
-  function submitEmail() {
-    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
-    setProblem(valid ? null : t.emailInvalid)
-    if (valid) send.mutate()
+  return {
+    email,
+    setEmail,
+    code,
+    setCode,
+    problem,
+    send,
+    verify,
+    sentText: isDemo ? t.demoCode : t.codeSent(address),
+    submitEmail() {
+      const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
+      setProblem(valid ? null : t.emailInvalid)
+      if (valid) send.mutate()
+    },
+    startOver() {
+      setCode('')
+      verify.reset()
+      send.reset()
+    },
   }
+}
 
+type SigningIn = ReturnType<typeof useSignIn>
+
+export function EmailField({ signIn }: { signIn: SigningIn }) {
+  const t = useSharedStrings()
+  return (
+    <Field
+      key="email"
+      label={t.email}
+      value={signIn.email}
+      onChangeText={signIn.setEmail}
+      keyboardType="email-address"
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoComplete="email"
+      error={signIn.problem}
+      onSubmitEditing={signIn.submitEmail}
+    />
+  )
+}
+
+export function CodeField({ signIn }: { signIn: SigningIn }) {
+  const t = useSharedStrings()
+  return (
+    <Field
+      key="code"
+      label={t.code}
+      value={signIn.code}
+      onChangeText={signIn.setCode}
+      keyboardType="number-pad"
+      autoComplete="one-time-code"
+      maxLength={6}
+      autoFocus
+      onSubmitEditing={() => signIn.verify.mutate()}
+    />
+  )
+}
+
+/** Signing in on one card, inside another page. */
+export function SignIn() {
+  const t = useSharedStrings()
+  const signIn = useSignIn()
+  const { send, verify } = signIn
   return (
     <Card>
       <Heading>{t.signIn}</Heading>
       {send.isSuccess ? (
         <>
-          <Body muted>{isDemo ? t.demoCode : t.codeSent(address)}</Body>
-          <Field
-            key="code"
-            label={t.code}
-            value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            autoComplete="one-time-code"
-            maxLength={6}
-            autoFocus
-            onSubmitEditing={() => verify.mutate()}
-          />
+          <Body muted>{signIn.sentText}</Body>
+          <CodeField signIn={signIn} />
           <ErrorText>{verify.error && errorText(verify.error, t)}</ErrorText>
           <View className="gap-2">
             <Button label={t.confirm} busy={verify.isPending} onPress={() => verify.mutate()} />
-            <Button
-              kind="plain"
-              label={t.otherEmail}
-              onPress={() => {
-                setCode('')
-                verify.reset()
-                send.reset()
-              }}
-            />
+            <Button kind="plain" label={t.otherEmail} onPress={signIn.startOver} />
           </View>
         </>
       ) : (
         <>
           <ProviderSignIn />
           <Body muted>{t.signInText}</Body>
-          <Field
-            key="email"
-            label={t.email}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            error={problem}
-            onSubmitEditing={submitEmail}
-          />
+          <EmailField signIn={signIn} />
           <ErrorText>{send.error && errorText(send.error, t)}</ErrorText>
-          <Button label={t.sendCode} busy={send.isPending} onPress={submitEmail} />
+          <Button label={t.sendCode} busy={send.isPending} onPress={signIn.submitEmail} />
         </>
       )}
     </Card>

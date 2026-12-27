@@ -1,16 +1,23 @@
 import type { DocumentKind } from '@marketplace/core'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+import type { StepId } from './steps'
 
 export type Routes = {
   Home: undefined
-  Details: undefined
+  /** `returning` is for someone who already has an account: no sign-up progress. */
+  SignIn: { returning?: boolean } | undefined
+  /** `fix` changes one answer and goes back to the list. */
+  Step: { step: StepId; fix?: boolean }
   Documents: { kinds: DocumentKind[] }
+  MyDocuments: undefined
   Availability: undefined
   Offer: { id: string }
   Job: { id: string }
   Chat: { id: string }
+  Calendar: undefined
   Earnings: undefined
-  DaysOff: undefined
+  Reviews: undefined
+  Me: undefined
   Help: undefined
 }
 

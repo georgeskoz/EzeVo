@@ -16,6 +16,8 @@ interface Sample {
   bedrooms: number
   cleanType: Booking['clean_type']
   window: Booking['window_start']
+  /** Still on offer. */
+  open?: boolean
 }
 
 const visit = (
@@ -38,9 +40,10 @@ const VISITS = [
   visit('demo-noor', 'Noor Sample', -29, 3),
   visit('demo-lee', 'Lee Sample', -35, 1, 'standard', 9),
   visit(SAMPLE_CUSTOMER.id, 'Sam Sample', -39, 2, 'deep'),
+  { ...visit('demo-noor', 'Noor Sample', 5, 2), open: true },
 ]
 
-/** Made-up visits, so that the preview opens on more than empty pages. All of them are Ana's. */
+/** Made-up visits, so that the preview opens on more than empty pages: Ana's, and one on offer. */
 export function sampleVisits(
   catalogue: Catalogue,
   tasksFor: (b: Pick<Booking, 'clean_type' | 'extras'>) => Booking['tasks'],
@@ -65,7 +68,7 @@ export function sampleVisits(
       id,
       reference: `HC-SAMPLE${String(i).padStart(2, '0')}`,
       customer_id: v.customer,
-      status: done ? 'finished' : 'accepted',
+      status: v.open ? 'requested' : done ? 'finished' : 'accepted',
       language: 'en',
       contact_name: v.name,
       contact_phone: '+14165550123',
@@ -100,8 +103,8 @@ export function sampleVisits(
       cancelled_at: null,
       cancellation_fee_cents: null,
       cancel_reason: null,
-      cleaner_id: 'demo-ana',
-      offers_until: at(addDays(date, -11), 12),
+      cleaner_id: v.open ? null : 'demo-ana',
+      offers_until: v.open ? at(addDays(today(), 2), 12) : at(addDays(date, -11), 12),
       tasks: tasksFor(kind),
       tasks_done: done ? tasksFor(kind) : [],
       focus: v.customer === SAMPLE_CUSTOMER.id ? ['kitchen', 'bathroom'] : [],

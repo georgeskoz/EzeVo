@@ -7,6 +7,7 @@ import {
   comeBack,
   fillTime,
   signIn,
+  signUpCleaner,
   sql,
   unique,
 } from './helpers'
@@ -133,66 +134,79 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
       geolocation: { latitude: 43.64, longitude: -79.42 },
     })
   ).newPage()
-  await cleaner.goto(CLEANER)
   const address = unique('cleaner')
-  await signIn(cleaner, address, 'Confirm')
-  await expect(cleaner.getByText('0 of 6 steps done')).toBeVisible()
+  await signUpCleaner(cleaner, address)
+  const asks = (name: string) => expect(cleaner.getByRole('heading', { name })).toBeVisible()
+  const next = () => cleaner.getByRole('button', { name: 'Continue', exact: true }).click()
 
   // Emails follow the language chosen in the app
   const language = () => sql(`select language from cleaners where email = '${address}'`)
   await cleaner.getByRole('button', { name: 'Français' }).click()
-  await expect(cleaner.getByText('0 étape sur 6 terminée')).toBeVisible()
+  await asks('Comment vous appelez-vous?')
   await expect.poll(language).toBe('fr')
   await cleaner.getByRole('button', { name: 'English' }).click()
   await expect.poll(language).toBe('en')
-  await cleaner.getByRole('button', { name: /About you/ }).click()
+
+  // About them, one question at a time
+  await next()
+  await expect(cleaner.getByText('Please fill in or correct: Name customers see, Legal name.')).toBeVisible()
   await cleaner.getByLabel('Name customers see').fill('Ana')
   await cleaner.getByLabel('Legal name').fill('Ana Example')
+  await next()
+  await asks('Your phone and address')
   await cleaner.getByLabel('Phone number').fill('416 555 0199')
-  await cleaner.getByLabel('Date of birth').fill('2015-05-31')
   await cleaner.getByLabel('Home address').fill('2 Example Street, Toronto')
+  await cleaner.getByLabel('Date of birth').fill('2015-05-31')
+  await next()
+  await expect(cleaner.getByText('You must be at least 18')).toBeVisible()
+  await cleaner.getByLabel('Date of birth').fill('19900531')
+  await expect(cleaner.getByLabel('Date of birth')).toHaveValue('1990-05-31')
+  await next()
+  await asks('Who can speak for you?')
+
+  // Someone who stops here goes on from here
+  await cleaner.goto(CLEANER)
+  await expect(cleaner.getByText('2 of 11 steps done')).toBeVisible()
+  await cleaner.getByRole('button', { name: 'Continue: Two references' }).click()
   for (const n of [1, 2]) {
     await cleaner.getByLabel(`Name of reference ${n}`).fill(`Reference ${n}`)
     await cleaner.getByLabel(`Phone of reference ${n}`).fill(`416 555 010${n}`)
   }
-  await cleaner.getByRole('button', { name: 'Save' }).click()
-  await expect(cleaner.getByText('You must be at least 18')).toBeVisible()
-  await expect(cleaner.getByText('Please fill in or correct: Date of birth.')).toBeVisible()
-  await cleaner.getByLabel('Date of birth').fill('19900531')
-  await expect(cleaner.getByLabel('Date of birth')).toHaveValue('1990-05-31')
-  await cleaner.getByRole('button', { name: 'Save' }).click()
-  await expect(cleaner.getByText('1 of 6 steps done')).toBeVisible()
+  await next()
 
-  const received = cleaner.getByText('We have it. A person will check it.')
-  await cleaner.getByRole('button', { name: /ID and selfie/ }).click()
+  // Their work
+  await asks('Where do you want to work?')
+  await cleaner.getByRole('checkbox', { name: /Liberty Village/ }).click()
+  await next()
+  await asks('When can you work?')
+  for (const chip of await cleaner.getByRole('checkbox').all()) await chip.click()
+  await next()
+  await asks('Two quick ones')
+  await expect(cleaner.getByRole('checkbox', { name: 'English' })).toBeChecked()
+  await cleaner.getByRole('checkbox', { name: /I bring my own supplies/ }).click()
+  await next()
+
+  // Their documents. The selfie is the profile photo too, and the record check comes later.
+  await asks('Take a photo of your ID')
+  expect(sql(`select cardinality(slots) from cleaners where email = '${address}'`)).toBe('28')
   await choosePhoto(cleaner, 'Choose a photo')
-  await expect(received).toHaveCount(1)
+  await next()
+  await asks('Now a selfie')
   await choosePhoto(cleaner, 'Choose a photo')
-  await expect(received).toHaveCount(2)
-  await cleaner.getByRole('button', { name: 'Back' }).click()
-  await cleaner.getByRole('button', { name: /Criminal record check/ }).click()
-  await cleaner.getByRole('button', { name: 'Choose a photo' }).click()
+  await next()
+  await asks('Your criminal record check')
+  await cleaner.getByRole('button', { name: 'I do not have it yet' }).click()
+  await asks('Your insurance')
+  await choosePhoto(cleaner, 'Choose a photo')
+  await next()
+  await expect(cleaner.getByText('10 of 11 steps done')).toBeVisible()
+  await expect(cleaner.getByRole('button', { name: 'Send my application' })).toHaveCount(0)
+  await cleaner.getByRole('button', { name: 'Continue: Criminal record check' }).click()
+  await choosePhoto(cleaner, 'Choose a photo')
+  await next()
   await expect(cleaner.getByText('Tick the box to share your record check.')).toBeVisible()
   await cleaner.getByRole('checkbox', { name: /I have seen the result/ }).click()
-  await choosePhoto(cleaner, 'Choose a photo')
-  await expect(received).toHaveCount(1)
-  await cleaner.getByRole('button', { name: 'Back' }).click()
-  for (const step of [/Insurance certificate/, /Profile photo/]) {
-    await cleaner.getByRole('button', { name: step }).click()
-    await choosePhoto(cleaner, 'Choose a photo')
-    await expect(received).toHaveCount(1)
-    await cleaner.getByRole('button', { name: 'Back' }).click()
-  }
-  await cleaner.getByRole('button', { name: /Areas and hours/ }).click()
-  await cleaner.getByRole('checkbox', { name: /Liberty Village/ }).click()
-  const times = cleaner.getByRole('checkbox', { name: /day, .* to /, checked: true })
-  await cleaner.getByRole('button', { name: 'Weekend' }).click()
-  await expect(times).toHaveCount(8)
-  await cleaner.getByRole('button', { name: 'Every day' }).click()
-  await expect(times).toHaveCount(28)
-  await cleaner.getByRole('checkbox', { name: 'English' }).click()
-  await cleaner.getByRole('checkbox', { name: /I bring my own supplies/ }).click()
-  await cleaner.getByRole('button', { name: 'Save' }).click()
+  await next()
   await cleaner.getByRole('button', { name: 'Send my application' }).click()
   await expect(cleaner.getByText('We are reviewing your application')).toBeVisible()
 
@@ -312,8 +326,10 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await page.getByRole('button', { name: 'Send my review' }).click()
   await expect(page.getByText('What your cleaner wrote')).toBeVisible()
   await cleaner.getByRole('button', { name: 'Back' }).click()
-  await cleaner.getByRole('button', { name: 'Earnings and reviews' }).click()
+  await cleaner.getByRole('link', { name: 'Earnings' }).click()
   await expect(cleaner.getByText('$176.25').filter({ visible: true }).first()).toBeVisible()
+  await cleaner.getByRole('link', { name: 'Me', exact: true }).click()
+  await cleaner.getByRole('button', { name: 'My reviews' }).click()
   await expect(cleaner.getByText('★ 4.0, 1 review')).toBeVisible()
 
   // The customer reports a problem, and the owner answers

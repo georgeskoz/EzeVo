@@ -14,8 +14,8 @@ import type {
   Cleaner,
   Compliment,
   CleanerAvailability,
-  CleanerDetails,
   CleanerSummary,
+  DetailsSoFar,
   DocumentKind,
   HistoryEntry,
   Job,
@@ -217,7 +217,8 @@ export interface Api {
   /** The signed-in person's own application, or null before they start one. */
   getCleaner(): Promise<Cleaner | null>
   startApplication(language: Lang): Promise<void>
-  saveCleanerDetails(details: CleanerDetails): Promise<void>
+  /** Replaces all of them: send the answers so far with the new one. */
+  saveCleanerDetails(details: DetailsSoFar): Promise<void>
   saveCleanerAvailability(availability: CleanerAvailability): Promise<void>
   addCleanerDocument(kind: DocumentKind, file: Photo, consent: boolean): Promise<void>
   submitApplication(): Promise<void>
