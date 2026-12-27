@@ -31,11 +31,11 @@ export function ProviderSignIn() {
   })
   if (providers.length === 0) return null
   return (
-    <View className="gap-2">
+    <View className="gap-2.5">
       {providers.map((provider) => (
         <Button
           key={provider}
-          kind="plain"
+          kind={provider === 'apple' ? 'dark' : 'plain'}
           label={t.continueWith[provider]}
           busy={signIn.isPending && signIn.variables === provider}
           disabled={signIn.isPending}
@@ -43,7 +43,9 @@ export function ProviderSignIn() {
         />
       ))}
       <ErrorText>{signIn.error && errorText(signIn.error, t)}</ErrorText>
-      <Body muted>{t.orWithEmail}</Body>
+      <Body muted center>
+        {t.orWithEmail}
+      </Body>
     </View>
   )
 }

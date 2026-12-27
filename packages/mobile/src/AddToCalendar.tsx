@@ -1,7 +1,7 @@
 import { type CalendarEvent, calendarFile, googleCalendarUrl } from '@marketplace/core'
 import { Linking } from 'react-native'
-import { useSharedStrings } from './language'
-import { Button } from './ui'
+import type { ListItem } from './List'
+import type { SharedStrings } from './strings'
 import { isWeb } from './website'
 
 function download(event: CalendarEvent) {
@@ -14,13 +14,9 @@ function download(event: CalendarEvent) {
 }
 
 /** In a browser, a file for any calendar. The phone apps open Google Calendar instead. */
-export function AddToCalendar({ event }: { event: CalendarEvent }) {
-  const t = useSharedStrings()
-  return (
-    <Button
-      kind="plain"
-      label={isWeb ? t.addToCalendar : t.addToGoogle}
-      onPress={() => (isWeb ? download(event) : Linking.openURL(googleCalendarUrl(event)))}
-    />
-  )
-}
+export const addToCalendar = (event: CalendarEvent, t: SharedStrings): ListItem => ({
+  icon: 'calendar',
+  title: isWeb ? t.addToCalendar : t.addToGoogle,
+  action: true,
+  onPress: () => (isWeb ? download(event) : Linking.openURL(googleCalendarUrl(event))),
+})

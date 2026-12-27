@@ -1,31 +1,47 @@
 import type { Chat } from '@marketplace/core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { randomUUID } from 'expo-crypto'
-import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { type ReactNode, useState } from 'react'
+import { Linking, Pressable, Text, View } from 'react-native'
 import { api } from './connect'
 import { LIVE, errorText, queryClient, useUser } from './data'
 import { useLanguage, useSharedStrings } from './language'
 import { SignIn } from './SignIn'
-import { Body, Button, ErrorText, Field, Loading, Screen } from './ui'
+import { Body, Button, ErrorText, FOCUS, Field, Loading, RoundButton, Screen } from './ui'
 
 const useUnread = () =>
   useQuery({ queryKey: ['unread'], queryFn: () => api.getUnread(), ...LIVE }).data
 
 /** Opens the conversation, and says when something new waits there. */
-export function ChatButton(props: { bookingId: string; onPress: () => void }) {
+export function ChatButton(props: {
+  bookingId: string
+  onPress: () => void
+  /** While nothing new waits. */
+  kind?: 'plain' | 'dark'
+}) {
   const t = useSharedStrings()
   const waiting = useUnread()?.[props.bookingId]
   return (
     <Button
-      kind={waiting ? 'primary' : 'plain'}
+      small
+      icon="chat"
+      kind={waiting ? 'sun' : (props.kind ?? 'plain')}
       label={waiting ? t.messagesWaiting(waiting) : t.messages}
       onPress={props.onPress}
     />
   )
 }
 
-export function ChatPage(props: { bookingId: string; quick: string[]; onBack: () => void }) {
+export function ChatPage(props: {
+  bookingId: string
+  quick: string[]
+  /** Who it is with. */
+  name?: string
+  subtitle?: string
+  before?: ReactNode
+  phone?: string | null
+  onBack: () => void
+}) {
   const t = useSharedStrings()
   const lang = useLanguage((s) => s.lang)
   const key = ['chat', props.bookingId]
@@ -80,7 +96,18 @@ export function ChatPage(props: { bookingId: string; quick: string[]; onBack: ()
   const { messages, open } = chat.data
   return (
     <Screen
-      title={t.messages}
+      title={props.name ?? t.messages}
+      subtitle={props.subtitle}
+      before={props.before}
+      after={
+        props.phone && (
+          <RoundButton
+            icon="phone"
+            label={t.call(props.name ?? '')}
+            onPress={() => Linking.openURL(`tel:${props.phone}`)}
+          />
+        )
+      }
       onBack={props.onBack}
       startAtEnd
       footer={
@@ -95,26 +122,31 @@ export function ChatPage(props: { bookingId: string; quick: string[]; onBack: ()
                     key={body}
                     role="button"
                     onPress={() => setDraft((d) => ({ ...d, body }))}
-                    className="min-h-[44px] justify-center rounded-full border border-line bg-ground px-3.5 py-1.5 active:bg-line web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-sun"
+                    className={`min-h-[44px] justify-center rounded-full border-2 border-[#D3DCEA] bg-white px-3.5 py-1.5 active:bg-ground ${FOCUS}`}
                   >
-                    <Text className="font-medium text-[15px] text-ink">{body}</Text>
+                    <Text className="font-semibold text-sm text-ink">{body}</Text>
                   </Pressable>
                 ))}
               </View>
             )}
-            <Field
-              label={t.yourMessage}
-              value={draft.body}
-              onChangeText={(body) => setDraft((d) => ({ ...d, body }))}
-              maxLength={2000}
-              editable={!send.isPending}
-            />
-            <Button
-              label={t.send}
-              busy={send.isPending}
-              disabled={!draft.body.trim()}
-              onPress={() => send.mutate({ id: draft.id, body: draft.body.trim() })}
-            />
+            <View className="flex-row items-center gap-2.5">
+              <View className="flex-1">
+                <Field
+                  label={t.yourMessage}
+                  value={draft.body}
+                  onChangeText={(body) => setDraft((d) => ({ ...d, body }))}
+                  maxLength={2000}
+                  editable={!send.isPending}
+                />
+              </View>
+              <RoundButton
+                kind="main"
+                icon="send"
+                label={t.send}
+                disabled={send.isPending || !draft.body.trim()}
+                onPress={() => send.mutate({ id: draft.id, body: draft.body.trim() })}
+              />
+            </View>
           </>
         ) : (
           <Body muted>{t.chatClosed}</Body>
@@ -124,15 +156,15 @@ export function ChatPage(props: { bookingId: string; quick: string[]; onBack: ()
       {messages.length === 0 && <Body muted>{t.noMessages}</Body>}
       <View className="gap-3">
         {messages.map((m) => (
-          <View key={m.id} className={`max-w-[85%] gap-1 ${m.mine ? 'self-end' : 'self-start'}`}>
+          <View key={m.id} className={`max-w-[80%] gap-1 ${m.mine ? 'self-end' : 'self-start'}`}>
             <View
-              className={`rounded-2xl px-4 py-3 ${m.mine ? 'bg-brand' : 'border border-line bg-white'}`}
+              className={`rounded-[22px] px-4 py-3 ${m.mine ? 'rounded-br-md bg-pick' : 'rounded-bl-md bg-white'}`}
             >
               <Text className={`font-body text-base ${m.mine ? 'text-white' : 'text-ink'}`}>
                 {m.body}
               </Text>
             </View>
-            <Text className={`font-body text-[13px] text-muted ${m.mine ? 'text-right' : ''}`}>
+            <Text className={`font-body px-1.5 text-[13px] text-muted ${m.mine ? 'text-right' : ''}`}>
               {m.mine && `${t.you}, `}
               {time.format(new Date(m.created_at))}
               {m.mine && m.read && `, ${t.seen}`}

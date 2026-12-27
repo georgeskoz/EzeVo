@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
+import { isPro } from './connect'
+import { Icon } from './Icon'
 import { useSharedStrings } from './language'
-import { Body, Screen } from './ui'
+import { K } from './look'
+import { Body, FOCUS, Screen } from './ui'
 
 export interface Question {
   title: string
@@ -19,17 +22,15 @@ export function HelpPage(props: { text: string; questions: Question[]; onBack: (
         {props.questions.map(({ title, answer }) => {
           const on = open === title
           return (
-            <View key={title} className="rounded-2xl border border-line bg-white">
+            <View key={title} className="rounded-3xl bg-white">
               <Pressable
                 role="button"
                 aria-expanded={on}
                 onPress={() => setOpen(on ? null : title)}
-                className="min-h-[56px] flex-row items-center gap-3 rounded-2xl px-[18px] py-3 web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-sun"
+                className={`min-h-[62px] flex-row items-center gap-3 rounded-3xl px-[18px] py-3 ${FOCUS}`}
               >
-                <Text className="flex-1 font-semibold text-base text-ink">{title}</Text>
-                <View
-                  className={`h-2.5 w-2.5 border-b-2 border-r-2 border-ink ${on ? 'mt-1.5 -rotate-[135deg]' : '-mt-1.5 rotate-45'}`}
-                />
+                <Text className="flex-1 font-bold text-base leading-[21px] text-ink">{title}</Text>
+                <Icon name={on ? 'up' : 'down'} size={18} color={isPro() ? K.ink : K.brand} weight={2.6} />
               </Pressable>
               {on && (
                 <View className="px-[18px] pb-4">

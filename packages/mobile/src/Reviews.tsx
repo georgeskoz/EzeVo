@@ -1,34 +1,47 @@
 import { type Compliment, COMPLIMENTS, type Rating, type Review } from '@marketplace/core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { api } from './connect'
 import { errorText } from './data'
+import { Star } from './Icon'
 import { useLanguage, useSharedStrings } from './language'
+import { K } from './look'
 import { Compliments, Tags } from './Tags'
-import { Body, Button, Card, ErrorText, Field, Heading } from './ui'
+import { Body, Button, Card, ErrorText, FOCUS, Field, Heading, useOnDark } from './ui'
 
-/** "★ 4.8, 12 reviews" */
+/** A star, and "4.8, 12 reviews" */
 export function RatingLine({ rating }: { rating: Rating }) {
   const t = useSharedStrings()
   const lang = useLanguage((s) => s.lang)
+  const onDark = useOnDark()
   if (rating.average === null) return <Body muted>{t.noReviews}</Body>
   const average = new Intl.NumberFormat(`${lang}-CA`, { minimumFractionDigits: 1 })
   return (
-    <Body>
-      ★ {average.format(rating.average)}, {t.reviewCount(rating.count)}
-    </Body>
+    <View className="flex-row items-center gap-1.5">
+      <Star size={17} color={onDark ? K.sun : K.star} />
+      <Body>
+        {average.format(rating.average)}, {t.reviewCount(rating.count)}
+      </Body>
+    </View>
+  )
+}
+
+export function Stars({ count, size = 22, color }: { count: number; size?: number; color?: string }) {
+  const t = useSharedStrings()
+  return (
+    <View role="img" aria-label={t.stars(count)} className="flex-row gap-[3px]">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star key={n} on={n <= count} size={size} color={color} />
+      ))}
+    </View>
   )
 }
 
 export function ReviewText({ review }: { review: Review }) {
-  const t = useSharedStrings()
   return (
-    <View className="gap-1">
-      <Text aria-label={t.stars(review.rating)} className="text-lg text-ink">
-        {'★'.repeat(review.rating)}
-        {'☆'.repeat(5 - review.rating)}
-      </Text>
+    <View className="gap-2.5">
+      <Stars count={review.rating} />
       <Compliments kinds={review.compliments} />
       {review.comment && <Body>“{review.comment}”</Body>}
     </View>
@@ -77,7 +90,7 @@ export function Reviews(props: {
       {!mine && open && (
         <>
           <Heading>{props.ask}</Heading>
-          <View role="radiogroup" aria-label={t.rate} className="flex-row gap-1">
+          <View role="radiogroup" aria-label={t.rate} className="flex-row justify-between gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
               <Pressable
                 key={n}
@@ -85,17 +98,15 @@ export function Reviews(props: {
                 aria-checked={n === rating}
                 aria-label={t.stars(n)}
                 onPress={() => setRating(n)}
-                className="h-12 w-12 items-center justify-center rounded-xl web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-sun"
+                className={`h-[54px] w-[54px] items-center justify-center rounded-2xl ${FOCUS}`}
               >
-                <Text className={`text-[32px] leading-[38px] ${n <= rating ? 'text-ink' : 'text-field'}`}>
-                  {n <= rating ? '★' : '☆'}
-                </Text>
+                <Star on={n <= rating} size={44} />
               </Pressable>
             ))}
           </View>
           {props.praise && rating >= 4 && (
             <View className="gap-2">
-              <Body>{t.compliments}</Body>
+              <Body strong>{t.compliments}</Body>
               <Tags
                 label={t.compliments}
                 options={COMPLIMENTS.map((value) => ({ value, label: t.complimentNames[value] }))}

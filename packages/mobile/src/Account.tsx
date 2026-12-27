@@ -1,9 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { View } from 'react-native'
 import { api } from './connect'
 import { errorText, queryClient } from './data'
+import { Tile } from './Icon'
 import { useSharedStrings } from './language'
+import { List } from './List'
+import { K } from './look'
 import { signOut } from './notifications'
 import { Body, Button, Card, ErrorText, Heading } from './ui'
 
@@ -16,35 +18,47 @@ export function Account({ email, app }: { email: string; app: 'customer' | 'clea
   const [asking, setAsking] = useState(false)
   const leave = useMutation({ mutationFn: signOut, onSuccess: forget })
   const remove = useMutation({ mutationFn: () => api.deleteAccount(), onSuccess: forget })
+  if (asking) {
+    return (
+      <Card>
+        <Tile name="trash" size={56} bg={K.coral} color={K.danger} />
+        <Heading large>{t.deleteAccountTitle}</Heading>
+        <Body>{t.deleteAccountText}</Body>
+        <Body muted>{app === 'customer' ? t.keptForCustomers : t.keptForCleaners}</Body>
+        <ErrorText>{remove.error && errorText(remove.error, t)}</ErrorText>
+        <Button
+          label={t.keepAccount}
+          disabled={remove.isPending}
+          onPress={() => {
+            remove.reset()
+            setAsking(false)
+          }}
+        />
+        <Button
+          kind="danger"
+          label={t.deleteAccountConfirm}
+          busy={remove.isPending}
+          onPress={() => remove.mutate()}
+        />
+      </Card>
+    )
+  }
   return (
-    <View className="gap-3">
-      <Body muted>{t.signedInAs(email)}</Body>
+    <>
       <ErrorText>{leave.error && errorText(leave.error, t)}</ErrorText>
-      <Button kind="plain" label={t.signOut} busy={leave.isPending} onPress={() => leave.mutate()} />
-      {asking ? (
-        <Card>
-          <Heading>{t.deleteAccountTitle}</Heading>
-          <Body>{t.deleteAccountText}</Body>
-          <Body muted>{app === 'customer' ? t.keptForCustomers : t.keptForCleaners}</Body>
-          <ErrorText>{remove.error && errorText(remove.error, t)}</ErrorText>
-          <Button
-            label={t.deleteAccountConfirm}
-            busy={remove.isPending}
-            onPress={() => remove.mutate()}
-          />
-          <Button
-            kind="plain"
-            label={t.keepAccount}
-            disabled={remove.isPending}
-            onPress={() => {
-              remove.reset()
-              setAsking(false)
-            }}
-          />
-        </Card>
-      ) : (
-        <Button kind="plain" label={t.deleteAccount} onPress={() => setAsking(true)} />
-      )}
-    </View>
+      <List
+        items={[
+          {
+            icon: 'signOut',
+            title: t.signOut,
+            detail: t.signedInAs(email),
+            action: true,
+            busy: leave.isPending,
+            onPress: () => leave.mutate(),
+          },
+          { icon: 'trash', title: t.deleteAccount, look: 'danger', onPress: () => setAsking(true) },
+        ]}
+      />
+    </>
   )
 }

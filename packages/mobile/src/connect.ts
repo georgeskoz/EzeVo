@@ -7,8 +7,13 @@ export const isDemo = process.env.EXPO_PUBLIC_DEMO === '1'
 
 export let api: Api
 
+let app: 'customer' | 'cleaner' = 'customer'
+/** EzeVo Pro, the cleaners' app? */
+export const isPro = () => app === 'cleaner'
+
 /** Called once, before anything is shown. */
 export function connect(role: 'customer' | 'cleaner') {
+  app = role
   if (process.env.EXPO_PUBLIC_DEMO === '1') {
     const demo = require('@marketplace/core/demo') as typeof import('@marketplace/core/demo')
     api = demo.createDemoApi(role)

@@ -14,11 +14,22 @@ import type {
 const en = {
   back: 'Back',
   loading: 'Loading',
+  noConnection: 'No connection',
   loadFailed: 'We could not load this. Check your connection.',
   retry: 'Try again',
   closeTab: 'All done. Close this tab to go back to where you were.',
   betaCustomer: 'Beta test version: we do not accept real bookings yet.',
   betaCleaner: 'Beta test version: there are no real bookings or jobs yet.',
+
+  country: 'Country',
+  canada: 'Canada',
+  unitedStates: 'United States',
+  province: 'Province',
+  provinces: { ON: 'Ontario', QC: 'Quebec' } as Record<string, string>,
+  city: 'City',
+  soon: 'Coming soon',
+  mainPages: 'Main pages',
+  me: 'Me',
 
   signIn: 'Confirm your email',
   signInText: 'We send a 6-digit code. There is no password to remember.',
@@ -112,6 +123,7 @@ const en = {
   you: 'You',
   seen: 'Seen',
   chatClosed: 'This conversation is closed.',
+  call: (name: string) => `Call ${name}`,
 
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
@@ -188,11 +200,22 @@ export type SharedStrings = typeof en
 const fr: SharedStrings = {
   back: 'Retour',
   loading: 'Chargement',
+  noConnection: 'Pas de connexion',
   loadFailed: 'Impossible de charger la page. Vérifiez votre connexion.',
   retry: 'Réessayer',
   closeTab: 'C’est fait. Fermez cet onglet pour revenir où vous étiez.',
   betaCustomer: 'Version bêta d’essai : nous n’acceptons pas encore de vraies réservations.',
   betaCleaner: 'Version bêta d’essai : il n’y a pas encore de vraies réservations ni de vrais ménages.',
+
+  country: 'Pays',
+  canada: 'Canada',
+  unitedStates: 'États-Unis',
+  province: 'Province',
+  provinces: { ON: 'Ontario', QC: 'Québec' },
+  city: 'Ville',
+  soon: 'Bientôt offert',
+  mainPages: 'Pages principales',
+  me: 'Moi',
 
   signIn: 'Confirmez votre courriel',
   signInText: 'Nous envoyons un code à 6 chiffres. Aucun mot de passe à retenir.',
@@ -289,6 +312,7 @@ const fr: SharedStrings = {
   you: 'Vous',
   seen: 'Vu',
   chatClosed: 'Cette conversation est fermée.',
+  call: (name) => `Appeler ${name}`,
 
   previousMonth: 'Mois précédent',
   nextMonth: 'Mois suivant',

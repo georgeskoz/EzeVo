@@ -1,17 +1,16 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./src/**/*.{ts,tsx}', '../../packages/mobile/src/**/*.{ts,tsx}'],
-  presets: [require('nativewind/preset'), require('../../packages/core/tailwind-preset.cjs')],
+  presets: [require('../../packages/mobile/tailwind-preset.cjs')],
   theme: {
     extend: {
-      // React Native has no synthetic weights, so every weight is its own family.
-      fontFamily: {
-        body: ['Inter_400Regular'],
-        medium: ['Inter_500Medium'],
-        semibold: ['Inter_600SemiBold'],
-        bold: ['Inter_700Bold'],
-        title: ['SpaceGrotesk_600SemiBold'],
-        display: ['SpaceGrotesk_700Bold'],
+      colors: {
+        // Yellow buttons, and dark for what is chosen.
+        main: { DEFAULT: '#FFD24A', dark: '#F5C22B' },
+        onmain: '#13233B',
+        pick: '#13233B',
+        onpick: '#FFD24A',
+        onsky: '#13233B',
       },
     },
   },

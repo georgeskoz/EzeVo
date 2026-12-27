@@ -2,6 +2,7 @@ import { MAX_DAYS_AHEAD, addDays, formatDate, today } from '@marketplace/core'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useLanguage, useSharedStrings } from './language'
+import { FOCUS, RoundButton } from './ui'
 
 const monthOf = (date: string) => date.slice(0, 7)
 
@@ -34,33 +35,34 @@ export function Calendar(props: {
   const days: string[] = []
   for (let d = start; monthOf(d) === month; d = addDays(d, 1)) days.push(d)
 
-  const arrow = (label: string, by: number, enabled: boolean) => (
-    <Pressable
-      role="button"
-      aria-label={label}
-      aria-disabled={!enabled}
-      disabled={!enabled}
-      onPress={() => setMonth(shiftMonth(month, by))}
-      className="h-11 w-11 items-center justify-center rounded-xl"
-    >
-      <View
-        className={`h-2.5 w-2.5 border-ink ${by < 0 ? '-rotate-45 border-l-2' : 'rotate-45 border-r-2'} border-t-2 ${enabled ? '' : 'opacity-20'}`}
-      />
-    </Pressable>
-  )
+  const name = formatDate(start, lang, { month: 'long', year: 'numeric' })
 
   return (
-    <View className="gap-1 rounded-2xl border border-line bg-white p-2.5">
+    <View className="gap-2 rounded-[26px] bg-white p-3.5">
       <View className="flex-row items-center justify-between">
-        {arrow(t.previousMonth, -1, month > monthOf(first))}
-        <Text aria-live="polite" className="font-semibold text-base text-ink">
-          {formatDate(start, lang, { month: 'long', year: 'numeric' })}
+        <Text aria-live="polite" className="flex-1 pl-2 font-title text-lg text-ink">
+          {name.charAt(0).toUpperCase() + name.slice(1)}
         </Text>
-        {arrow(t.nextMonth, 1, month < monthOf(last))}
+        <View className="flex-row gap-2">
+          <RoundButton
+            kind="ground"
+            icon="left"
+            label={t.previousMonth}
+            disabled={month <= monthOf(first)}
+            onPress={() => setMonth(shiftMonth(month, -1))}
+          />
+          <RoundButton
+            kind="ground"
+            icon="right"
+            label={t.nextMonth}
+            disabled={month >= monthOf(last)}
+            onPress={() => setMonth(shiftMonth(month, 1))}
+          />
+        </View>
       </View>
       <View className="flex-row" aria-hidden>
         {Array.from({ length: 7 }, (_, i) => (
-          <Text key={i} className="w-[14.28%] text-center font-body text-[13px] text-muted">
+          <Text key={i} className="w-[14.28%] text-center font-semibold text-[13px] text-muted">
             {formatDate(addDays('2023-01-01', i), lang, { weekday: 'short' }).replace('.', '')}
           </Text>
         ))}
@@ -81,7 +83,7 @@ export function Calendar(props: {
                 aria-label={formatDate(day, lang)}
                 disabled={!open}
                 onPress={() => props.onChange(day)}
-                className={`h-11 w-11 items-center justify-center rounded-full ${on ? 'bg-brand' : ''}`}
+                className={`h-11 w-11 items-center justify-center rounded-[15px] ${on ? 'bg-pick' : ''} ${FOCUS}`}
               >
                 <Text
                   className={`text-base ${on ? 'font-bold text-white' : open ? 'font-medium text-ink' : 'font-body text-field'}`}

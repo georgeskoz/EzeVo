@@ -1,8 +1,9 @@
 import type { Bucket, Photo } from '@marketplace/core'
 import { randomUUID } from 'expo-crypto'
 import * as ImagePicker from 'expo-image-picker'
-import { Alert, Image, Linking, Platform, Pressable, Text, View } from 'react-native'
+import { Alert, Image, Linking, Platform, Pressable, View } from 'react-native'
 import { useFileUrl } from './data'
+import { Icon } from './Icon'
 import { useSharedStrings } from './language'
 import type { SharedStrings } from './strings'
 import { Body, Button } from './ui'
@@ -85,16 +86,16 @@ export function PhotoPicker(props: {
               <Image
                 source={{ uri: photo.uri }}
                 aria-label={props.label ?? t.photo(i + 1)}
-                className="h-24 w-24 rounded-xl"
+                className="h-28 w-28 rounded-[22px]"
               />
               <Pressable
                 role="button"
                 aria-label={t.removePhoto(i + 1)}
                 hitSlop={8}
                 onPress={() => onChange(photos.filter((p) => p !== photo))}
-                className="absolute right-1 top-1 h-7 w-7 items-center justify-center rounded-full bg-ink"
+                className="absolute right-1.5 top-1.5 h-8 w-8 items-center justify-center rounded-full bg-white"
               >
-                <Text className="font-bold text-sm text-white">×</Text>
+                <Icon name="x" size={16} weight={3} />
               </Pressable>
             </View>
           ))}
@@ -107,6 +108,7 @@ export function PhotoPicker(props: {
               {props.label && <Body>{props.label}</Body>}
               <Button
                 kind="plain"
+                icon="camera"
                 label={t.takePhoto}
                 onPress={async () => {
                   const photo = await takePhoto(t)
@@ -117,6 +119,7 @@ export function PhotoPicker(props: {
           )}
           <Button
             kind="plain"
+            icon={hasCamera ? 'plus' : 'camera'}
             label={hasCamera ? t.fromPhotos : (props.label ?? t.addPhotos)}
             onPress={async () => onChange([...photos, ...(await pickPhotos(max - photos.length))])}
           />

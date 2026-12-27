@@ -1,6 +1,7 @@
 import { type Compliment, type ComplimentCount } from '@marketplace/core'
 import { Pressable, Text, View } from 'react-native'
 import { useSharedStrings } from './language'
+import { Badge, FOCUS } from './ui'
 
 /** Short words to tick, any number of them up to `max`. */
 export function Tags<T extends string>(props: {
@@ -26,14 +27,13 @@ export function Tags<T extends string>(props: {
             onPress={() =>
               props.onChange(on ? chosen.filter((x) => x !== value) : [...chosen, value])
             }
-            className={`min-h-[44px] justify-center rounded-full border-2 px-3.5 py-1.5 web:focus-visible:outline web:focus-visible:outline-[3px] web:outline-sun ${
-              on ? 'border-brand bg-brand-soft' : 'border-line bg-white'
+            className={`min-h-[44px] justify-center rounded-full border-2 px-3.5 py-1.5 ${FOCUS} ${
+              on ? 'border-pick bg-pick' : 'border-[#D3DCEA] bg-white'
             }`}
           >
             <Text
-              className={`text-[15px] ${on ? 'font-bold text-ink' : full ? 'font-medium text-muted' : 'font-medium text-ink'}`}
+              className={`font-semibold text-[15px] ${on ? 'text-white' : full ? 'text-muted' : 'text-ink'}`}
             >
-              {on && '✓ '}
               {label}
             </Text>
           </Pressable>
@@ -45,11 +45,11 @@ export function Tags<T extends string>(props: {
 
 function Words({ words }: { words: string[] }) {
   return (
-    <View className="flex-row flex-wrap gap-1.5">
+    <View className="flex-row flex-wrap gap-2">
       {words.map((word) => (
-        <View key={word} className="rounded-full bg-brand-soft px-3 py-1">
-          <Text className="font-medium text-[15px] text-ink">{word}</Text>
-        </View>
+        <Badge key={word} tone="mint">
+          {word}
+        </Badge>
       ))}
     </View>
   )

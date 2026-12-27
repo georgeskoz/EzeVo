@@ -4,8 +4,11 @@ import { isDemo } from './connect'
 
 export const isWeb = Platform.OS === 'web'
 
-/** The live website says it is a test, until the launch. The apps and the preview do not. */
-export const isBeta = isWeb && !isDemo
+/** The website, with its menu at the top. The preview can also show the phone apps in a browser. */
+export const isSite = isWeb && process.env.EXPO_PUBLIC_APP_LOOK !== '1'
+
+/** The website says it is a test, until the launch. The apps do not. */
+export const isBeta = isSite
 
 /** The city site people are on, as at toronto.ezevo.ca. Nothing in the apps or at the main address. */
 export const citySite = isWeb ? citySiteAt(window.location.hostname) : undefined

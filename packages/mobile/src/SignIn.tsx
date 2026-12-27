@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { api, isDemo } from './connect'
 import { errorText } from './data'
+import { Tile } from './Icon'
 import { useLanguage, useSharedStrings } from './language'
 import { ProviderSignIn } from './ProviderSignIn'
 import { Body, Button, Card, ErrorText, Field, Heading } from './ui'
@@ -89,7 +90,12 @@ export function SignIn() {
   const { send, verify } = signIn
   return (
     <Card>
-      <Heading>{t.signIn}</Heading>
+      <View className="flex-row items-center gap-3">
+        <Tile name="user" />
+        <View className="flex-1">
+          <Heading>{t.signIn}</Heading>
+        </View>
+      </View>
       {send.isSuccess ? (
         <>
           <Body muted>{signIn.sentText}</Body>
@@ -97,7 +103,7 @@ export function SignIn() {
           <ErrorText>{verify.error && errorText(verify.error, t)}</ErrorText>
           <View className="gap-2">
             <Button label={t.confirm} busy={verify.isPending} onPress={() => verify.mutate()} />
-            <Button kind="plain" label={t.otherEmail} onPress={signIn.startOver} />
+            <Button kind="quiet" label={t.otherEmail} onPress={signIn.startOver} />
           </View>
         </>
       ) : (
