@@ -1,8 +1,8 @@
 // Sets up the hosted Supabase project, through Supabase's Management API. Run by the Deploy action.
-//   node scripts/online.mjs check   refuses a project that belongs to another app
+//   node scripts/online.mjs check   refuses a project that belongs to another app, and says what is installed
 //   node scripts/online.mjs setup   links the database and its functions, and the sign-in emails
 import { randomBytes } from 'node:crypto'
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, readdirSync } from 'node:fs'
 
 const env = (name) => (process.env[name] ?? '').trim()
 // Where people may be sent back to after a page at Stripe, Google or Apple.
@@ -41,6 +41,14 @@ async function check() {
     throw new Error('This project already holds another app. Nothing was changed.')
   }
   console.log(found.ours ? 'This is the EzeVo database.' : 'This project is empty and ready.')
+  if (!found.ours) return
+  const [{ version }] = await query('select max(version) as version from supabase_migrations.schema_migrations')
+  const newest = readdirSync(new URL('../supabase/migrations/', import.meta.url)).sort().at(-1)
+  console.log(
+    newest.startsWith(version)
+      ? `It has every migration, up to ${newest}.`
+      : `Not installed yet: it stops at ${version}, and the newest here is ${newest}.`,
+  )
 }
 
 async function setup() {

@@ -215,6 +215,7 @@ test('Express: whoever wants these jobs is asked at once, and the first to accep
   await cleaner.getByRole('button', { name: 'Accept job' }).click()
   await expect(cleaner.getByRole('heading', { name: '1204 - 1 Example Street' })).toBeVisible()
   await cleaner.getByRole('button', { name: 'I am on my way' }).click()
+  await expect(cleaner.getByRole('button', { name: 'I have arrived' })).toBeVisible()
   await comeBack(page)
   await expect(page.getByRole('heading', { name: 'Your cleaner is on the way' })).toBeVisible()
 })
