@@ -5,6 +5,7 @@ export default defineConfig({
   workers: 1,
   timeout: 45_000,
   use: {
+    actionTimeout: 10_000,
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
     timezoneId: 'America/Toronto',
     locale: 'en-CA',

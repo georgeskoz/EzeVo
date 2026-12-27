@@ -30,6 +30,10 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
   const { express } = draft
   const ready = express || !!draft.visitDate
   const extra = useExtra()
+  const more = (...time: Parameters<typeof extra>) => {
+    const amount = extra(...time)
+    return amount && `+${amount}`
+  }
   const time = timeOf(draft)
   const evening = <AfterHoursNote start={time.window_start} minutes={useQuote().minutes} />
 
@@ -70,13 +74,13 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
                 {
                   value: 0,
                   label: t.asap,
-                  detail: extra({ express, asap: true, windowStart: 9 }),
+                  detail: more({ express, asap: true, windowStart: 9 }),
                   wide: true,
                 },
                 ...laterToday(WINDOWS).map((value) => ({
                   value,
                   label: formatWindow(value, lang),
-                  detail: extra({ express, asap: false, windowStart: value }),
+                  detail: more({ express, asap: false, windowStart: value }),
                 })),
               ]}
             />
@@ -100,7 +104,7 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
               options={WINDOWS.map((value) => ({
                 value,
                 label: formatWindow(value, lang),
-                detail: extra({ express, asap: false, windowStart: value }),
+                detail: more({ express, asap: false, windowStart: value }),
               }))}
             />
             {evening}

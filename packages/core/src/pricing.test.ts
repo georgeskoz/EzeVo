@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { demoCatalogue } from './demo'
-import { quoteClean, withPromotion } from './pricing'
+import { quoteAt, quoteClean, withPromotion } from './pricing'
 import type { QuoteInput } from './types'
 
 const input: QuoteInput = {
@@ -51,5 +51,23 @@ test('a promotion lowers this visit and its tax, as in 09_promotions.test.sql', 
     taxes: [{ code: 'hst', cents: 2028 }],
     total: 17628,
     repeat_total: 18730,
+  })
+})
+
+test('Express adds a fee, and the evening costs time and a half instead of it', () => {
+  // Three hours of work for $195
+  const planned = quoteClean(demoCatalogue, { ...input, extras: [] })
+  const extra = (start: number, express: boolean) =>
+    quoteAt(demoCatalogue, 'toronto', planned, start, express).lines.slice(1)
+  expect(extra(11, false)).toEqual([])
+  expect(extra(11, true)).toEqual([{ code: 'express', cents: 2500 }])
+  expect(extra(17, false)).toEqual([{ code: 'after_hours', cents: 9750 }])
+  expect(extra(19, true)).toEqual([{ code: 'after_hours', cents: 9750 }])
+  expect(extra(2, true)).toEqual([{ code: 'after_hours', cents: 9750 }])
+  // From 3 PM to 6 PM, one hour of the three is after 5 PM
+  expect(extra(15, false)).toEqual([{ code: 'after_hours', cents: 3250 }])
+  expect(quoteAt(demoCatalogue, 'toronto', planned, 17, false)).toMatchObject({
+    subtotal: 29250,
+    total: 33053,
   })
 })

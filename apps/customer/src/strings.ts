@@ -131,8 +131,8 @@ const en = {
     `Work after ${from} and before ${to} costs ${rate}. This is already in your price.`,
   afterHoursPart: 'Only the part of the visit after hours costs more.',
   requestExpress: 'Request Express now',
-  expressCancelRule: (fee: string, share: string) =>
-    `Cancel free until a cleaner accepts. After that it costs ${fee}, and ${share} of it goes to the cleaner.`,
+  expressCancelRule: (fee: string) =>
+    `Cancel free until a cleaner accepts. After that it costs ${fee}, and most of it goes to the cleaner.`,
   expressNobody: 'We tell you, and you pay nothing.',
   cardHelpExpress:
     'Nothing is charged now. The price is held once a cleaner accepts, and taken when the visit is finished.',
@@ -463,8 +463,8 @@ const fr: Strings = {
     `Le travail après ${from} et avant ${to} se paie ${rate}. C’est déjà dans votre prix.`,
   afterHoursPart: 'Seule la partie de la visite en dehors des heures normales coûte plus cher.',
   requestExpress: 'Demander Express maintenant',
-  expressCancelRule: (fee, share) =>
-    `Annulation gratuite jusqu’à ce que quelqu’un accepte. Ensuite, elle coûte ${fee}, dont ${share} vont à la personne qui fait le ménage.`,
+  expressCancelRule: (fee) =>
+    `Annulation gratuite jusqu’à ce que quelqu’un accepte. Ensuite, elle coûte ${fee}, dont la plus grande partie va à la personne qui fait le ménage.`,
   expressNobody: 'Nous vous le disons, et vous ne payez rien.',
   cardHelpExpress:
     'Rien n’est débité maintenant. Le prix est réservé dès que quelqu’un accepte, et débité à la fin de la visite.',

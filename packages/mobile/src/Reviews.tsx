@@ -98,7 +98,7 @@ export function Reviews(props: {
                 aria-checked={n === rating}
                 aria-label={t.stars(n)}
                 onPress={() => setRating(n)}
-                className={`h-[54px] w-[54px] items-center justify-center rounded-2xl ${FOCUS}`}
+                className={`h-[54px] max-w-[54px] flex-1 items-center justify-center rounded-2xl ${FOCUS}`}
               >
                 <Star on={n <= rating} size={44} />
               </Pressable>

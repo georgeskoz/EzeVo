@@ -4,7 +4,6 @@ import {
   isOpen,
   quoteClean,
   serviceStatus,
-  settingValue,
 } from '@marketplace/core'
 import {
   CUSTOMER_SITE,
@@ -16,11 +15,13 @@ import {
   Tile,
   Title,
   type IconName,
+  api,
   isSite,
   nameOf,
   useCatalogue,
   useRoomy,
 } from '@marketplace/mobile'
+import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useCities, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
@@ -47,8 +48,13 @@ function Example() {
   const city =
     cities.find((c) => isOpen(serviceStatus(catalogue, 'home_cleaning', c.id))) ?? cities[0]
   const area = catalogue.areas.find((a) => a.city_id === city?.id)
-  if (!city || !area) return null
-  const { subtotal, minutes } = quoteClean(catalogue, {
+  const pay = useQuery({
+    queryKey: ['example-pay', city?.id],
+    queryFn: () => api.getExamplePay(city?.id ?? ''),
+    enabled: !!city,
+  }).data
+  if (!city || !area || pay === undefined) return null
+  const { minutes } = quoteClean(catalogue, {
     cityId: city.id,
     bedrooms: 2,
     bathrooms: includedBathrooms(2),
@@ -56,14 +62,7 @@ function Example() {
     extras: [],
     frequency: 'once',
   })
-  const share = settingValue(catalogue.settings, 'commission', city.id)
-  return (
-    <ExampleOffer
-      area={nameOf(area, lang)}
-      minutes={minutes}
-      pay={subtotal - Math.round((subtotal * share) / 10_000)}
-    />
-  )
+  return <ExampleOffer area={nameOf(area, lang)} minutes={minutes} pay={pay} />
 }
 
 /** The website's page for cleaners. The app has its own, in AppWelcome.tsx. */

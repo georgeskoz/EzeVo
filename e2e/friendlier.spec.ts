@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { CLEANER, CUSTOMER, comeBack, fillTime, signIn, signUpCleaner, sql, unique } from './helpers'
+import { CLEANER, CUSTOMER, comeBack, fillPlace, fillTime, signIn, signUpCleaner, sql, unique } from './helpers'
 
 test.use({ viewport: { width: 390, height: 844 } })
 
@@ -37,20 +37,22 @@ test('book again with the same cleaner, move it, and take a day off', async ({ p
   // The same again, from the home page
   await page.goto(CUSTOMER)
   await page.getByRole('button', { name: 'Book again' }).click()
-  await expect(page.getByLabel('Street address')).toHaveValue('1 Example Street')
   await expect(page.getByRole('radio', { name: /Ask Dana first/ })).toBeChecked()
   await page.getByRole('button', { name: 'Next month' }).click()
   await page.getByRole('radio', { name: /\b16$/ }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByLabel('Street address')).toHaveValue('1 Example Street')
   await page.getByRole('button', { name: 'Review booking' }).click()
   await page.getByRole('button', { name: 'Request this clean' }).click()
   await expect(page.getByText('Step 1 of 5', { exact: false })).toBeVisible()
   expect(sql(`select preferred_until > now() from bookings where id = ${LATEST}`)).toBe('t')
 
   await cleaner.goto(CLEANER)
-  await cleaner.getByRole('button', { name: /\$146\.25.* 16,/ }).click()
-  await expect(cleaner.getByText('About $48.75 an hour')).toBeVisible()
+  await expect(cleaner.getByText(/ 16, 11:00/)).toBeVisible()
+  await cleaner.getByRole('button', { name: 'See the details' }).click()
+  await expect(cleaner.getByText('About $48.75 an hour').last()).toBeVisible()
   await cleaner.getByRole('button', { name: 'Accept job' }).click()
-  await expect(cleaner.getByText('1204 - 1 Example Street, M6K 3P6')).toBeVisible()
+  await expect(cleaner.getByRole('heading', { name: '1204 - 1 Example Street' })).toBeVisible()
 
   // Into a calendar
   await comeBack(page)
@@ -74,7 +76,7 @@ test('book again with the same cleaner, move it, and take a day off', async ({ p
   await expect(page.getByText('Step 1 of 5', { exact: false })).toBeVisible()
   expect(sql(`select extract(day from visit_date) || status from bookings where id = ${LATEST}`)).toBe('17requested')
   await cleaner.goto(CLEANER)
-  await expect(cleaner.getByRole('button', { name: /\$146\.25.* 17,/ })).toBeVisible()
+  await expect(cleaner.getByText(/ 17, 11:00/)).toBeVisible()
 
   // That day off: the offer goes
   await cleaner.getByRole('link', { name: 'Calendar' }).click()
@@ -150,4 +152,69 @@ test('what matters most, running late, and a compliment', async ({ page, browser
   await page.getByRole('button', { name: 'Send my review' }).click()
   await expect(page.getByRole('heading', { name: 'Your review' })).toBeVisible()
   expect(sql(`select compliments from reviews where booking_id = ${LATEST}`)).toBe('{on_time}')
+})
+
+test('Express: whoever wants these jobs is asked at once, and the first to accept comes', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000)
+  const email = unique('finn')
+  const cleaner = await (
+    await browser.newContext({ viewport: { width: 390, height: 844 } })
+  ).newPage()
+  await signUpCleaner(cleaner, email)
+  // No hours at all: Express follows its own switch.
+  sql(`update cleaners set status = 'approved', display_name = 'Finn', phone = '+14165550188',
+         languages = '{en}', has_supplies = true, areas = '{toronto_west}'
+       where email = '${email}';
+       insert into cleaner_documents (cleaner_id, kind, path, status, expires_on)
+       select user_id, 'insurance', user_id || '/insurance', 'approved', current_date + 300
+       from cleaners where email = '${email}'`)
+
+  await page.goto(CUSTOMER)
+  await page.getByRole('button', { name: 'Express, today' }).click()
+  await page.getByRole('button', { name: 'Choose a time' }).click()
+  await expect(page.getByRole('radio', { name: /^Express/ })).toBeChecked()
+  await expect(page.getByText('How often')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await fillPlace(page)
+  await page.getByRole('button', { name: 'Review booking' }).click()
+  await expect(page.getByText('Cancel free until a cleaner accepts.', { exact: false })).toBeVisible()
+  await signIn(page, unique('hurry'), 'Confirm')
+  await page.getByRole('button', { name: 'Request Express now' }).click()
+  await expect(page.getByRole('heading', { name: 'Finding someone right now' })).toBeVisible()
+  expect(sql(`select express and asap and cancellation_fee_cents is null from bookings where id = ${LATEST}`)).toBe('t')
+
+  // Not for those who have not asked for it
+  await cleaner.goto(CLEANER)
+  await expect(cleaner.getByText('No offers right now', { exact: false })).toBeVisible()
+  await cleaner.getByRole('button', { name: 'Get Express jobs' }).click()
+  for (const name of [/jobs for today/, /evening and night/]) {
+    await cleaner.getByRole('switch', { name }).click()
+    await expect(cleaner.getByRole('switch', { name })).toBeChecked()
+    await expect
+      .poll(() =>
+        sql(`select ${name.source.includes('today') ? 'takes_express' : 'takes_after_hours'}
+             from cleaners where email = '${email}'`),
+      )
+      .toBe('t')
+  }
+  await cleaner.getByRole('link', { name: 'Jobs' }).click()
+  await expect(cleaner.getByText('First to accept gets it')).toBeVisible()
+  await cleaner.getByRole('button', { name: 'See the details' }).click()
+
+  // Someone else is faster, then it comes back
+  sql(`update bookings set status = 'accepted',
+         cleaner_id = (select user_id from cleaners where status = 'approved' and email <> '${email}' limit 1)
+       where id = ${LATEST}`)
+  await cleaner.getByRole('button', { name: 'Accept job' }).click()
+  await expect(cleaner.getByRole('heading', { name: 'Someone else was faster' })).toBeVisible()
+  sql(`update bookings set status = 'requested', cleaner_id = null where id = ${LATEST}`)
+  await cleaner.goto(CLEANER)
+  await cleaner.getByRole('button', { name: 'Accept job' }).click()
+  await expect(cleaner.getByRole('heading', { name: '1204 - 1 Example Street' })).toBeVisible()
+  await cleaner.getByRole('button', { name: 'I am on my way' }).click()
+  await comeBack(page)
+  await expect(page.getByRole('heading', { name: 'Your cleaner is on the way' })).toBeVisible()
 })

@@ -17,7 +17,7 @@ export function WorkDetails({ work }: { work: Offer | Job }) {
   const extras = work.extras.map((e) => t.extras[e]).join(', ')
   return (
     <Card>
-      {work.express && (
+      {'id' in work && work.express && (
         <Badge tone="express" icon="bolt">
           Express
         </Badge>

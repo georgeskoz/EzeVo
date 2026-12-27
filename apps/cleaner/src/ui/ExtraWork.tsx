@@ -13,7 +13,7 @@ import {
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
 import { View } from 'react-native'
-import { refreshCleaner, useStrings } from '../data'
+import { refreshCleaner, refreshWork, useStrings } from '../data'
 
 /** What the higher rate is and when it starts, in the city of this area. */
 export function useAfterHours(areaId?: string) {
@@ -35,7 +35,7 @@ export function ExtraWork({ cleaner }: { cleaner: Cleaner }) {
   const save = useMutation({
     mutationFn: (on: { express: boolean; evening: boolean }) =>
       api.setExtraWork(on.express, on.evening),
-    onSettled: refreshCleaner,
+    onSettled: () => Promise.all([refreshCleaner(), refreshWork()]),
   })
   // What was just tapped shows at once.
   const { express, evening } = save.isPending

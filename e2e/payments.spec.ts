@@ -52,7 +52,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
   await comeBack(cleaner)
   await cleaner.getByRole('button', { name: 'Accept job' }).click()
-  await expect(cleaner.getByText('1204 - 1 Example Street, M6K 3P6')).toBeVisible()
+  await expect(cleaner.getByRole('heading', { name: '1204 - 1 Example Street' })).toBeVisible()
   await comeBack(page)
   await expect(page.getByText('Your card is held 24 hours before the visit.')).toBeVisible()
 
@@ -172,7 +172,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
 
   // The customer deletes the account: the card goes at Stripe too, and the payment stays
   await page.goto(CUSTOMER)
-  await page.getByRole('link', { name: 'My bookings' }).click()
+  await page.getByRole('link', { name: 'Me', exact: true }).click()
   await page.getByRole('button', { name: 'Delete my account' }).click()
   await page.getByRole('button', { name: 'Yes, delete it' }).click()
   await expect(page.getByLabel('Email')).toBeVisible()

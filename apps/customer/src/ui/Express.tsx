@@ -11,7 +11,7 @@ import { Pressable, Text, View } from 'react-native'
 import { quoteDraft } from '../data'
 import { useDraft, usePreferences, useStrings } from '../store'
 
-/** What another hour adds to the daytime price of this clean, before tax, as "+$25". */
+/** What another hour adds to the daytime price of this clean, before tax. */
 export function useExtra() {
   const { lang } = useStrings()
   const catalogue = useCatalogue()

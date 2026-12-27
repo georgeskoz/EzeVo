@@ -114,3 +114,20 @@ test('a late cleaner is announced with the minutes, in both languages', () => {
   expect(late('en')).toContain('About 20 minutes later than planned.')
   expect(late('fr')).toContain('Environ 20 minutes de plus que prévu.')
 })
+
+test('an Express request says how fast, and when cancelling costs', () => {
+  const requested = (language: 'en' | 'fr') =>
+    toText(
+      write(
+        message({
+          kind: 'requested',
+          language,
+          booking: { ...booking, express: true, asap: true, late_cancel_fee_cents: 2500 },
+        }),
+      ),
+    )
+  expect(requested('en')).toContain('January 15, as soon as possible')
+  expect(requested('en')).toMatch(/Cancel free until a cleaner accepts. After that it costs \$25/)
+  expect(requested('fr')).toContain('dès que possible')
+  expect(requested('fr')).toContain('Annulation gratuite jusqu’à ce que quelqu’un accepte.')
+})

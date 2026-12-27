@@ -185,9 +185,7 @@ select ok(get_offers() @> '[{"window_start":21}]', 'the evening visit is among t
 select set_extra_work(false, false);
 select is(pg_temp.asked((select id from b where name = 'evening')), '4', 'switched off, the offer goes');
 select set_extra_work(false, true);
-reset role;
-select private.check_requests();
-select is(pg_temp.asked((select id from b where name = 'evening')), '3 4', 'switched on, it is back');
+select is(pg_temp.asked((select id from b where name = 'evening')), '3 4', 'switched on, it is back at once');
 select pg_temp.act_as(9);
 select throws_ok($$ select set_extra_work(true, true) $$, '42501', null, 'only cleaners have them');
 
@@ -205,6 +203,13 @@ update bookings set status = 'accepted', starts_at = now() - interval '9 hours'
 select pg_temp.act_as(3);
 select throws_ok($$ select advance_job((select id from b where name = 'evening'), 'on_the_way') $$,
   'P0001', 'not_today', 'but not the next day');
+
+-- ------------------------------------------------------------------- the example
+
+reset role;
+set local role anon;
+select is(example_pay('toronto'), 14625, 'anyone sees what a two-bedroom clean pays');
+select is((select count(*)::integer from settings where key = 'commission'), 0, 'and not our share');
 
 select * from finish();
 rollback;

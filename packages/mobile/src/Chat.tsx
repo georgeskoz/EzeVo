@@ -122,7 +122,7 @@ export function ChatPage(props: {
                     key={body}
                     role="button"
                     onPress={() => setDraft((d) => ({ ...d, body }))}
-                    className={`min-h-[44px] justify-center rounded-full border-2 border-[#D3DCEA] bg-white px-3.5 py-1.5 active:bg-ground ${FOCUS}`}
+                    className={`min-h-[44px] max-w-full justify-center rounded-[22px] border-2 border-[#D3DCEA] bg-white px-3.5 py-1.5 active:bg-ground ${FOCUS}`}
                   >
                     <Text className="font-semibold text-sm text-ink">{body}</Text>
                   </Pressable>

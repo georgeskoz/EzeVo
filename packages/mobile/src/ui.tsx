@@ -212,11 +212,11 @@ export function Screen(props: {
         >
           {props.title && !hero && (
             <View className={`gap-4 ${props.startAtEnd ? 'mb-auto' : ''}`}>
-              <View className="flex-row items-center gap-3">
+              <View className="flex-row items-center gap-3 web:max-[359px]:gap-2">
                 {props.onBack && <RoundButton icon="left" label={t.back} onPress={props.onBack} />}
                 {props.before}
                 <View className="flex-1">
-                  <Text role="heading" aria-level={1} className={`font-title tracking-[-0.5px] text-ink ${title}`}>
+                  <Text role="heading" aria-level={1} className={`font-title tracking-[-0.5px] text-ink ${title} web:max-[359px]:text-xl web:max-[359px]:leading-6`}>
                     {props.title}
                   </Text>
                   {props.subtitle && <Text className="font-body text-sm text-muted">{props.subtitle}</Text>}
@@ -283,7 +283,7 @@ export function Title(props: { children: ReactNode; size?: 'huge' | 'large' | 's
   const roomy = useRoomy()
   const size = {
     huge: roomy ? 'text-[72px] leading-[72px]' : 'text-[40px] leading-[43px]',
-    large: roomy ? 'text-[52px] leading-[54px]' : 'text-[32px] leading-[35px]',
+    large: roomy ? 'text-[52px] leading-[54px]' : 'text-[32px] leading-[35px] web:max-[359px]:text-[26px] web:max-[359px]:leading-[30px]',
     small: roomy ? 'text-[34px] leading-[38px]' : 'text-[28px] leading-[32px]',
   }[props.size ?? 'large']
   return (

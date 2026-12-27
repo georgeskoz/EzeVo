@@ -1,7 +1,6 @@
 import {
   ApiError,
   formatMoney,
-  formatPercent,
   normalizePhone,
   normalizePostalCode,
   settingValue,
@@ -206,10 +205,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
         <Body strong>{t.plansChange}</Body>
         <Body muted>
           {express
-            ? t.expressCancelRule(
-                formatMoney(setting('express_fee'), lang),
-                formatPercent(100 - setting('commission') / 100, lang),
-              )
+            ? t.expressCancelRule(formatMoney(setting('express_fee'), lang))
             : t.cancelRule(
                 setting('free_cancel_hours'),
                 formatMoney(setting('late_cancel_fee'), lang),

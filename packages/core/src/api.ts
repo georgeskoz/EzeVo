@@ -225,6 +225,8 @@ export interface Api {
   saveCleanerAvailability(availability: CleanerAvailability): Promise<void>
   addCleanerDocument(kind: DocumentKind, file: Photo, consent: boolean): Promise<void>
   submitApplication(): Promise<void>
+  /** What a standard clean of two bedrooms pays in this city today. */
+  getExamplePay(cityId: string): Promise<number>
   /** Express and after-hours jobs come only to those who want them. */
   setExtraWork(express: boolean, afterHours: boolean): Promise<void>
   getOffers(): Promise<Offer[]>

@@ -864,6 +864,18 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         five_stars: shownReviews(state, user?.id ?? '').filter((r) => r.rating === 5).length,
       }
     },
+    getExamplePay: async (cityId) => {
+      const { catalogue } = readState()
+      const { subtotal } = quoteClean(catalogue, {
+        cityId,
+        bedrooms: 2,
+        bathrooms: 1,
+        cleanType: 'standard',
+        extras: [],
+        frequency: 'once',
+      })
+      return payFor(subtotal, settingValue(catalogue.settings, 'commission', cityId))
+    },
     setExtraWork: async (express, afterHours) =>
       changeState((state) => {
         Object.assign(cleaner(state), { takes_express: express, takes_after_hours: afterHours })

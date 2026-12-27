@@ -268,6 +268,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     setDayOff: (day, off) => call('set_day_off', { p_day: day, p_off: off }),
     reportLate: (id, minutes) => call('report_late', { p_booking: id, p_minutes: minutes }),
     getMyMilestones: () => run(client.rpc('get_my_milestones')),
+    getExamplePay: (cityId) => run(client.rpc('example_pay', { p_city: cityId })),
     setExtraWork: (express, afterHours) =>
       call('set_extra_work', { p_express: express, p_after_hours: afterHours }),
     getOffers: () => run(client.rpc('get_offers')),

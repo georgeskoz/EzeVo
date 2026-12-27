@@ -650,7 +650,7 @@ const fr: Strings = {
   addressLater:
     'Vous voyez l’adresse exacte après avoir accepté. Refuser n’a aucun effet sur votre compte.',
   answerBy: (time) => `Répondez avant ${time}`,
-  accept: 'Accepter ce ménage',
+  accept: 'Accepter',
   decline: 'Pas celui-ci',
 
   job: 'Votre ménage',

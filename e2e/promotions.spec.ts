@@ -49,7 +49,7 @@ test('a promotion is made, shared, used, sent and stopped', async ({ page, brows
   await expect(page.getByText(`${code} takes $39 off, before tax.`)).toBeVisible()
   await expect(page.getByText('$176.28').first()).toBeVisible()
   await signIn(page, customer, 'Confirm')
-  const byEmail = page.getByRole('checkbox', { name: 'Send me offers by email' })
+  const byEmail = page.getByRole('switch', { name: 'Send me offers by email' })
   await expect(byEmail).not.toBeChecked()
   await expect(page.getByText('PO Box 1, Toronto ON M5V 1A1', { exact: false })).toBeVisible()
   await byEmail.click()

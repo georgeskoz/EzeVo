@@ -22,10 +22,10 @@ export function useOtherServices(): Category[] {
 export function ServiceTile({ service }: { service: Category }) {
   const { lang, t } = useStrings()
   return (
-    <View className="flex-1 gap-2.5 rounded-[22px] bg-white p-4">
+    <View className="flex-1 gap-2.5 rounded-[22px] bg-white p-4 web:max-[359px]:p-3">
       <Tile name={ICONS[service.id] ?? 'sparkle'} bg={K.sunSoft} color={K.ink} />
       <View>
-        <Text className="font-bold text-base leading-5 text-ink">{nameOf(service, lang)}</Text>
+        <Text className="font-bold text-base leading-5 text-ink web:max-[359px]:text-[15px]">{nameOf(service, lang)}</Text>
         <Text className="font-body text-sm text-muted">{t.soon}</Text>
       </View>
     </View>

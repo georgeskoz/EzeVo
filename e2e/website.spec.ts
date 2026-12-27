@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { ADMIN, CLEANER, CUSTOMER, emailedCode, fillTime, signIn, sql, unique } from './helpers'
+import { ADMIN, CLEANER, CUSTOMER, emailedCode, fillPlace, signIn, sql, unique } from './helpers'
 
 const SIZES = [
   { width: 320, height: 640 },
@@ -14,6 +14,8 @@ const fits = (page: Page) =>
     page
       .evaluate(() =>
         [...document.querySelectorAll('main, #root *')]
+          // Drawings are cut off at the edge of their box.
+          .filter((el) => !el.closest('svg'))
           .filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 0)
           .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1)
           .map((el) => el.outerHTML.slice(0, 120)),
@@ -24,13 +26,24 @@ const fits = (page: Page) =>
 for (const viewport of SIZES) {
   test(`pages fit a screen ${viewport.width} wide, in French`, async ({ browser }) => {
     const page = await (await browser.newContext({ viewport, locale: 'fr-CA' })).newPage()
-    for (const path of ['', '/book', '/book/time', '/bookings', '/offers', '/offers/test']) {
+    for (const path of [
+      '',
+      '/city',
+      '/book',
+      '/book/time',
+      '/book/place',
+      '/bookings',
+      '/me',
+      '/help',
+      '/offers',
+      '/offers/test',
+    ]) {
       await page.goto(CUSTOMER + path)
       await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true })).toBeVisible()
       await fits(page)
     }
     await page.goto(CLEANER)
-    await expect(page.getByRole('button', { name: 'Commencer', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Commencer', exact: true }).first()).toBeVisible()
     await fits(page)
     await page.goto(`${CLEANER}/sign-in`)
     await expect(page.getByLabel('Courriel')).toBeVisible()
@@ -41,17 +54,22 @@ for (const viewport of SIZES) {
 test('every page has an address, and the browser can go back and reload', async ({ page }) => {
   await page.goto(CUSTOMER)
   await page.getByRole('radio', { name: '3', exact: true }).click()
-  await expect(page.getByText('$265 before tax, about 4 hours')).toBeVisible()
+  await expect(page.getByText('About 4 hours').first()).toBeVisible()
+  await expect(page.getByText('$265', { exact: true }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Book a clean' }).click()
   await expect(page).toHaveURL(`${CUSTOMER}/book`)
   await expect(page).toHaveTitle('Your clean | EzeVo')
   await page.getByRole('button', { name: 'Choose a time' }).click()
-  await expect(page.getByText('Step 2 of 3')).toBeVisible()
+  await expect(page.getByText('Step 2 of 4')).toBeVisible()
+  await page.getByRole('button', { name: 'Next month' }).click()
+  await page.getByRole('radio', { name: /\b15$/ }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page).toHaveURL(`${CUSTOMER}/book/place`)
   await page.getByRole('button', { name: 'Review booking' }).click()
   await expect(
-    page.getByText('Please fill in or correct: Street address, Postal code, Date, Your name, Phone number.'),
+    page.getByText('Please fill in or correct: Street address, Postal code, Your name, Phone number.'),
   ).toBeVisible()
-  await fillTime(page)
+  await fillPlace(page)
   await page.reload()
   await expect(page.getByLabel('Street address')).toHaveValue('1 Example Street')
   await page.getByRole('radio', { name: 'Lockbox' }).click()
@@ -65,7 +83,7 @@ test('every page has an address, and the browser can go back and reload', async 
   // The code is not kept, so it is asked again.
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain('4821')
   await page.reload()
-  await expect(page).toHaveURL(`${CUSTOMER}/book/time`)
+  await expect(page).toHaveURL(`${CUSTOMER}/book/place`)
   await page.getByLabel('Lockbox code').fill('4821')
   await page.getByRole('button', { name: 'Review booking' }).click()
   await page.goBack()
@@ -103,9 +121,10 @@ test('the live website says it is a test, on every page', async ({ browser }) =>
 
 test('a city site offers its own cities first', async ({ page }) => {
   await page.goto(CUSTOMER.replace('localhost', 'ottawa.localhost'))
-  const cities = page.getByRole('radiogroup', { name: 'Your city' }).getByRole('radio')
-  await expect(cities).toHaveText([/^Ottawa/, /^Gatineau/])
-  await expect(cities.first()).toBeChecked()
+  const city = page.getByRole('combobox', { name: 'City' })
+  await expect(city).toHaveValue('ottawa')
+  await page.getByRole('combobox', { name: 'Province' }).selectOption('QC')
+  await expect(city).toHaveValue('gatineau')
   await expect(page.getByRole('link', { name: 'Montreal' })).toHaveAttribute(
     'href',
     'https://montreal.ezevo.ca/',
@@ -116,7 +135,7 @@ test('a city site offers its own cities first', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Home cleaning in Toronto' })).toBeVisible()
 
   // An address elsewhere still works, at that city's prices.
-  await page.goto(`${CUSTOMER.replace('localhost', 'montreal.localhost')}/book/time`)
+  await page.goto(`${CUSTOMER.replace('localhost', 'montreal.localhost')}/book/place`)
   await page.getByLabel('Postal code').fill('M6K 3P6')
   await expect(page.getByText('Prices are now for Toronto', { exact: false })).toBeVisible()
 })

@@ -3,6 +3,7 @@ import {
   addDays,
   citySiteAt,
   cityForPostalCode,
+  formatArrival,
   formatDate,
   formatMoney,
   formatWindow,
@@ -40,6 +41,10 @@ test('money and times read naturally in both languages', () => {
   expect(formatWindow(9, 'en')).toBe('9:00 to 11:00\u00a0AM')
   expect(formatWindow(11, 'en')).toBe('11:00\u00a0AM to 1:00\u00a0PM')
   expect(formatWindow(13, 'fr')).toBe('13\u00a0h à 15\u00a0h')
+  expect(formatWindow(23, 'en')).toBe('11:00\u00a0PM to 1:00\u00a0AM')
+  expect(formatWindow(23, 'fr')).toBe('23\u00a0h à 1\u00a0h')
+  expect(formatArrival({ window_start: 14, asap: true }, 'en')).toBe('as soon as possible')
+  expect(formatArrival({ window_start: 17, asap: false }, 'fr')).toBe('17\u00a0h à 19\u00a0h')
 })
 
 test('dates follow Toronto, not UTC', () => {

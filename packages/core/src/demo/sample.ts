@@ -1,4 +1,4 @@
-import { addDays, today } from '../dates'
+import { addDays, currentHour, today } from '../dates'
 import { quoteClean, settingValue } from '../pricing'
 import type { Booking, Catalogue } from '../types'
 import type { DemoBooking, DemoState } from './state'
@@ -18,6 +18,8 @@ interface Sample {
   window: Booking['window_start']
   /** Still on offer. */
   open?: boolean
+  /** Today, as soon as possible. */
+  express?: boolean
 }
 
 const visit = (
@@ -29,7 +31,7 @@ const visit = (
   window: Booking['window_start'] = 11,
 ): Sample => ({ customer, name, day, bedrooms, cleanType, window })
 
-const VISITS = [
+const VISITS: Sample[] = [
   visit(SAMPLE_CUSTOMER.id, 'Sam Sample', 3, 2),
   visit('demo-lee', 'Lee Sample', 4, 1, 'standard', 9),
   visit('demo-lee', 'Lee Sample', -7, 1, 'standard', 9),
@@ -41,6 +43,7 @@ const VISITS = [
   visit('demo-lee', 'Lee Sample', -35, 1, 'standard', 9),
   visit(SAMPLE_CUSTOMER.id, 'Sam Sample', -39, 2, 'deep'),
   { ...visit('demo-noor', 'Noor Sample', 5, 2), open: true },
+  { ...visit('demo-lee', 'Lee Sample', 0, 1), open: true, express: true },
 ]
 
 /** Made-up visits, so that the preview opens on more than empty pages: Ana's, and one on offer. */
@@ -54,9 +57,11 @@ export function sampleVisits(
     const id = `demo-visit-${i}`
     const date = addDays(today(), v.day)
     const done = v.day < 0
+    const window = v.express ? currentHour() : v.window
     const kind = { clean_type: v.cleanType, extras: [] }
     const quote = quoteClean(catalogue, {
-      start: v.window,
+      start: window,
+      express: v.express,
       cityId: 'toronto',
       bedrooms: v.bedrooms,
       bathrooms: 1,
@@ -87,10 +92,10 @@ export function sampleVisits(
       access_code: '',
       notes: '',
       visit_date: date,
-      window_start: v.window,
-      express: false,
-      asap: false,
-      starts_at: at(date, v.window),
+      window_start: window,
+      express: !!v.express,
+      asap: !!v.express,
+      starts_at: at(date, window),
       frequency: 'once',
       photo_paths: [],
       created_at: at(addDays(date, -12), 12),

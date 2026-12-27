@@ -789,6 +789,7 @@ create function public.set_extra_work(p_express boolean, p_after_hours boolean) 
 language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := (select auth.uid());
+  waiting public.bookings;
 begin
   perform private.require_cleaner('draft', 'submitted', 'approved', 'paused');
   update public.cleaners set takes_express = p_express, takes_after_hours = p_after_hours
@@ -801,10 +802,36 @@ begin
       or (not p_after_hours and case when b.express
         then private.is_after_hours(b.city_id, b.window_start)
         else b.window_start not in (9, 11, 13, 15) end));
+  -- And what is waiting for someone right now shows at once.
+  if p_express or p_after_hours then
+    for waiting in
+      select * from public.bookings
+      where status = 'requested' and offers_until > now()
+        and (express or window_start not in (9, 11, 13, 15))
+      for update skip locked
+    loop
+      perform private.send_offers(waiting);
+    end loop;
+  end if;
 end;
 $$;
 
+-- For the website's page for cleaners: what a two-bedroom clean pays today. The commission itself
+-- is not readable there.
+create function public.example_pay(p_city text) returns integer
+language sql stable security definer set search_path = '' as $$
+  select private.pay_for(
+    (public.quote_clean(p_city, 2, 1, 'standard', '{}', 'once') ->> 'subtotal')::integer, value)
+  from public.settings
+  where category_id = 'home_cleaning' and key = 'commission' and (city_id = p_city or city_id is null)
+  order by city_id nulls last
+  limit 1;
+$$;
+
 -- ------------------------------------------------------------------------ access
+
+revoke execute on function public.example_pay(text) from public;
+grant execute on function public.example_pay(text) to anon, authenticated;
 
 revoke execute on function public.quote_clean(text, integer, integer, text, text[], text, integer, boolean)
   from public;

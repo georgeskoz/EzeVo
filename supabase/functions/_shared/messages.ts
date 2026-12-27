@@ -175,14 +175,14 @@ export function write(message: Message): Written {
         'Nous demandons en même temps à toutes les personnes près de chez vous qui acceptent Express. La première qui accepte vient chez vous. Si personne ne peut venir, vous ne payez rien.',
       )
     : data.same_cleaner_first
-    ? say(
-        'We are asking the same cleaner first, for up to 12 hours. If they cannot come, we ask others. If nobody can, you pay nothing.',
-        'Nous demandons d’abord à la même personne, pendant 12 heures au plus. Si elle n’est pas libre, nous demandons à d’autres. Si personne ne peut venir, vous ne payez rien.',
-      )
-    : say(
-        'We received your request. We will tell you within 2 hours if someone accepts. If nobody can come, you pay nothing.',
-        'Nous avons reçu votre demande. Nous vous dirons dans les 2 heures si quelqu’un accepte. Si personne ne peut venir, vous ne payez rien.',
-      )
+      ? say(
+          'We are asking the same cleaner first, for up to 12 hours. If they cannot come, we ask others. If nobody can, you pay nothing.',
+          'Nous demandons d’abord à la même personne, pendant 12 heures au plus. Si elle n’est pas libre, nous demandons à d’autres. Si personne ne peut venir, vous ne payez rien.',
+        )
+      : say(
+          'We received your request. We will tell you within 2 hours if someone accepts. If nobody can come, you pay nothing.',
+          'Nous avons reçu votre demande. Nous vous dirons dans les 2 heures si quelqu’un accepte. Si personne ne peut venir, vous ne payez rien.',
+        )
 
   const email = (title: string, lines: string[], rows: Written['rows'] = []): Written => ({
     title,
