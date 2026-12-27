@@ -13,7 +13,8 @@ export type Routes = {
   Documents: { kinds: DocumentKind[] }
   MyDocuments: undefined
   Availability: undefined
-  Offer: { id: string }
+  /** `taken` once someone else was faster. */
+  Offer: { id: string; taken?: boolean }
   Job: { id: string }
   Problem: { id: string; kind: ProblemKind }
   Chat: { id: string }

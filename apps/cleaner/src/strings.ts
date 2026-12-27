@@ -179,6 +179,21 @@ const en = {
   chooseTime: 'Choose at least one time.',
   chooseLanguage: 'Choose at least one language.',
 
+  extraWork: 'Express and evenings',
+  takeExpress: 'Offer me jobs for today',
+  takeExpressHelp: 'Express jobs pay extra. The first to accept gets the job.',
+  takeAfterHours: 'Offer me evening and night jobs',
+  afterHoursHelp: (from: string, to: string, rate: string) =>
+    `After ${from} and before ${to}. These hours pay ${rate}. With both on, you also get Express jobs at night.`,
+  wantExpress: 'Get Express jobs',
+  expressWaiting: 'An Express job is waiting.',
+  firstGetsIt: 'First to accept gets it',
+  expressRace: 'Cleaners nearby with Express on all see this job. The first to accept gets it.',
+  extraIncluded: 'The extra for Express or for the evening is included.',
+  taken: 'Someone else was faster',
+  takenText: 'This job is taken. We tell you as soon as there is another one.',
+  otherOffers: 'See my other offers',
+
   tabs: { Home: 'Jobs', Calendar: 'Calendar', Earnings: 'Earnings', Me: 'Me' },
   comingUp: 'Coming up',
   seeDetails: 'See the details',
@@ -369,6 +384,8 @@ const en = {
   faq: {
     offersTitle: 'How do I get offers?',
     offers: 'You get offers that match your areas, hours and supplies, on days you are not off. The first to accept gets the job.',
+    expressTitle: 'What are Express and evening jobs?',
+    express: 'Express jobs are for today. Turn both kinds on or off under Me.',
     refuseTitle: 'What happens if I say no?',
     refuse: 'Nothing. Saying no does not affect your account.',
     againTitle: 'Can a customer ask for me again?',
@@ -564,6 +581,23 @@ const fr: Strings = {
   chooseTime: 'Choisissez au moins une plage.',
   chooseLanguage: 'Choisissez au moins une langue.',
 
+  extraWork: 'Express et soirées',
+  takeExpress: 'M’offrir des ménages pour aujourd’hui',
+  takeExpressHelp:
+    'Les ménages Express paient un supplément. La première personne qui accepte l’obtient.',
+  takeAfterHours: 'M’offrir des ménages le soir et la nuit',
+  afterHoursHelp: (from, to, rate) =>
+    `Après ${from} et avant ${to}. Ces heures sont payées ${rate}. Si les deux sont activés, vous recevez aussi des ménages Express la nuit.`,
+  wantExpress: 'Recevoir des ménages Express',
+  expressWaiting: 'Un ménage Express vous attend.',
+  firstGetsIt: 'À qui accepte en premier',
+  expressRace:
+    'Les personnes du secteur qui ont activé Express voient toutes ce ménage. La première qui accepte l’obtient.',
+  extraIncluded: 'Le supplément Express ou de soirée est compris.',
+  taken: 'Quelqu’un a été plus rapide',
+  takenText: 'Ce ménage est pris. Nous vous avisons dès qu’il y en a un autre.',
+  otherOffers: 'Voir mes autres offres',
+
   tabs: { Home: 'Ménages', Calendar: 'Calendrier', Earnings: 'Revenus', Me: 'Moi' },
   comingUp: 'À venir',
   seeDetails: 'Voir les détails',
@@ -756,6 +790,8 @@ const fr: Strings = {
   faq: {
     offersTitle: 'Comment recevoir des offres?',
     offers: 'Vous recevez les offres qui conviennent à vos secteurs, à vos heures et à vos produits, sauf pendant vos congés. La première personne qui accepte obtient le ménage.',
+    expressTitle: 'Que sont les ménages Express et de soirée?',
+    express: 'Les ménages Express sont pour aujourd’hui. Activez ou désactivez les deux sous Moi.',
     refuseTitle: 'Que se passe-t-il si je refuse?',
     refuse: 'Rien. Refuser n’a aucun effet sur votre compte.',
     againTitle: 'Peut-on me redemander?',

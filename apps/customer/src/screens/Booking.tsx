@@ -6,7 +6,7 @@ import {
   TIME_ZONE,
   formatDate,
   formatMoney,
-  formatWindow,
+  formatArrival,
   visitTimes,
 } from '@marketplace/core'
 import {
@@ -26,13 +26,14 @@ import {
   visitHero,
 } from '@marketplace/mobile'
 import { View } from 'react-native'
-import { useBooking } from '../data'
+import { startAgain, useBooking } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useStrings } from '../store'
 import { AnotherTime } from '../ui/AnotherTime'
 import { BeforeVisit } from '../ui/BeforeVisit'
 import { BookAgain } from '../ui/BookAgain'
 import { BookingDetails, PriceCard } from '../ui/BookingDetails'
+import { ExpressInfo } from '../ui/Express'
 import { Finish } from '../ui/Finish'
 import { Focus } from '../ui/Focus'
 import { LiveTasks } from '../ui/LiveTasks'
@@ -48,9 +49,9 @@ const HOUR = 3_600_000
 /** While nobody has accepted, or as long as cancelling is free. The server decides the same way. */
 export const canMove = (b: Booking) =>
   b.status === 'requested' ||
-  (b.status === 'accepted' && Date.now() <= Date.parse(b.starts_at) - b.free_cancel_hours * HOUR)
+  (b.status === 'accepted' && !b.express && Date.now() <= Date.parse(b.starts_at) - b.free_cancel_hours * HOUR)
 
-export const TONES: Record<BookingStatus, Tone> = {
+const TONES: Record<BookingStatus, Tone> = {
   requested: 'ink',
   accepted: 'brand',
   on_the_way: 'sun',
@@ -60,6 +61,9 @@ export const TONES: Record<BookingStatus, Tone> = {
   cancelled: 'quiet',
   no_match: 'quiet',
 }
+
+export const toneOf = (b: Booking) =>
+  b.status === 'requested' && b.express ? 'express' : TONES[b.status]
 
 /** What the coloured top says, under the name of the step. */
 function State({ booking }: { booking: Booking }) {
@@ -90,7 +94,13 @@ function State({ booking }: { booking: Booking }) {
         </Body>
       )}
       {status === 'requested' && (
-        <Body>{askingSame ? t.askingSame(askingSame) : t.requestedText}</Body>
+        <Body>
+          {booking.express
+            ? t.expressRequested
+            : askingSame
+              ? t.askingSame(askingSame)
+              : t.requestedText}
+        </Body>
       )}
       {(status === 'accepted' || status === 'on_the_way') && !!booking.late_minutes && (
         <Badge tone="white" icon="clock">
@@ -100,7 +110,7 @@ function State({ booking }: { booking: Booking }) {
       {status === 'accepted' && (
         <View className="rounded-[22px] bg-ink/30 px-4 py-3.5">
           <Body strong>{capital(formatDate(booking.visit_date, lang))}</Body>
-          <Body>{formatWindow(booking.window_start, lang)}</Body>
+          <Body>{capital(formatArrival(booking, lang))}</Body>
         </View>
       )}
       {status === 'no_match' && <Body>{t.noMatchText}</Body>}
@@ -134,13 +144,13 @@ function Page({ booking, navigation }: { booking: Booking } & Pick<ScreenProps<'
           title: t.calendarTitle(APP_NAME),
           ...visitTimes(booking.starts_at, booking.quote.minutes),
           place: `${[booking.unit, booking.street].filter(Boolean).join(' - ')}, ${city ? nameOf(city, lang) : ''}`,
-          details: `${t.reference(booking.reference)}\n${t.arrivalWindow}: ${formatWindow(booking.window_start, lang)}`,
+          details: `${t.reference(booking.reference)}\n${t.arrivalWindow}: ${formatArrival(booking, lang)}`,
         },
         t,
       ),
     canMove(booking) && {
-      icon: 'clock' as const,
-      title: t.moveVisit,
+      icon: 'calendar' as const,
+      title: booking.express ? t.planInstead : t.moveVisit,
       onPress: () => navigation.navigate('Move', { id }),
     },
     canCancel && {
@@ -156,9 +166,9 @@ function Page({ booking, navigation }: { booking: Booking } & Pick<ScreenProps<'
       wide
       onBack={navigation.goBack}
       hero={visitHero({
-        tone: TONES[status],
+        tone: toneOf(booking),
         status,
-        title: t.statuses[status],
+        title: status === 'requested' && booking.express ? t.findingNow : t.statuses[status],
         reference: t.reference(booking.reference),
         children: <State booking={booking} />,
       })}
@@ -166,9 +176,18 @@ function Page({ booking, navigation }: { booking: Booking } & Pick<ScreenProps<'
       <Columns
         main={
           <>
+            {status === 'requested' && booking.express && <ExpressInfo />}
             {status === 'requested' && details}
             {status === 'in_progress' && <LiveTasks booking={booking} />}
-            {status === 'no_match' && <AnotherTime booking={booking} />}
+            {status === 'no_match' && (
+              <AnotherTime
+                booking={booking}
+                onExpress={() => {
+                  startAgain(booking, true)
+                  navigation.navigate('Time')
+                }}
+              />
+            )}
             {status === 'arrived' && <NewPrice booking={booking} />}
             {status === 'finished' && (
               <>

@@ -4,9 +4,9 @@ import {
   formatDate,
   formatHours,
   formatMoney,
-  formatWindow,
+  formatArrival,
 } from '@marketplace/core'
-import { Body, Card, Fact, Heading, PriceRow, Rule, capital, usePlaceName } from '@marketplace/mobile'
+import { Badge, Body, Card, Fact, Heading, PriceRow, Rule, capital, usePlaceName } from '@marketplace/mobile'
 import { useStrings } from '../store'
 import { PriceLines } from './PriceSoFar'
 
@@ -17,6 +17,8 @@ export type Details = Pick<
   | 'bathrooms'
   | 'visit_date'
   | 'window_start'
+  | 'express'
+  | 'asap'
   | 'street'
   | 'unit'
   | 'city_id'
@@ -28,9 +30,14 @@ export function BookingDetails({ booking, minutes }: { booking: Details; minutes
   const address = [booking.unit?.trim(), booking.street.trim()].filter(Boolean).join(' - ')
   return (
     <Card>
+      {booking.express && (
+        <Badge tone="express" icon="bolt">
+          {t.express}
+        </Badge>
+      )}
       <Heading>{t.summary(booking.clean_type, booking.bedrooms, booking.bathrooms)}</Heading>
       <Fact icon="calendar" label={capital(formatDate(booking.visit_date, lang))}>
-        {formatWindow(booking.window_start, lang)}
+        {capital(formatArrival(booking, lang))}
       </Fact>
       <Fact icon="pin" label={placeName(booking.city_id)}>
         {address}

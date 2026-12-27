@@ -1,4 +1,4 @@
-import { type Job, addDays, formatDate, formatMoney, formatWindow, today } from '@marketplace/core'
+import { type Job, addDays, formatArrival, formatDate, formatMoney, today } from '@marketplace/core'
 import {
   Body,
   Button,
@@ -64,7 +64,7 @@ function JobDay({ job, onPress }: { job: Job; onPress: () => void }) {
     <Day
       look="job"
       date={job.visit_date}
-      detail={`${formatWindow(job.window_start, lang)}, ${area}`}
+      detail={`${capital(formatArrival(job, lang))}, ${area}`}
       note={formatMoney(job.pay_cents, lang, true)}
       onPress={onPress}
     />

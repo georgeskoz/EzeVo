@@ -59,6 +59,7 @@ const ICONS = {
     </>
   ),
   spray: <Path d="M9 10h6l1 3v6.5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 19.5V13zM10 10V7h4v3M10 7V4.5h5.5L17 7h-3M19.5 4v.1M19.5 7.5v.1" />,
+  bolt: <Path d="M13.5 3L5 13.5h6L10 21l9-11h-6z" />,
   sparkle: <Path d="M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z" />,
   check: <Path d="M5 12.5l4.7 4.7L19.5 7" />,
   plus: <Path d="M12 5v14M5 12h14" />,

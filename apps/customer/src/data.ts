@@ -4,24 +4,52 @@ import {
   type Lang,
   type Quote,
   type User,
+  currentHour,
   formatPercent,
   isOpen,
   quoteClean,
   serviceStatus,
+  today,
 } from '@marketplace/core'
 import { LIVE, api, nameOf, useCatalogue, useUser } from '@marketplace/mobile'
 import { useQuery } from '@tanstack/react-query'
 import { draftFrom, type Draft, useDraft, usePreferences } from './store'
 
-export const quoteDraft = (catalogue: Catalogue, draft: Draft, cityId: string) =>
-  quoteClean(catalogue, {
+/** When the visit is, from the form. As soon as possible is priced at the hour it is asked. */
+export function timeOf(draft: Draft) {
+  if (!draft.express) {
+    return {
+      visit_date: draft.visitDate ?? '',
+      window_start: draft.windowStart,
+      frequency: draft.frequency,
+      express: false,
+      asap: false,
+    }
+  }
+  const hour = currentHour()
+  const asap = draft.asap || draft.windowStart <= hour
+  return {
+    visit_date: today(),
+    window_start: asap ? hour : draft.windowStart,
+    frequency: 'once' as const,
+    express: true,
+    asap,
+  }
+}
+
+export function quoteDraft(catalogue: Catalogue, draft: Draft, cityId: string) {
+  const time = timeOf(draft)
+  return quoteClean(catalogue, {
     cityId,
     bedrooms: draft.bedrooms,
     bathrooms: draft.bathrooms,
     cleanType: draft.cleanType,
     extras: draft.extras,
-    frequency: draft.frequency,
+    frequency: time.frequency,
+    start: time.window_start,
+    express: time.express,
   })
+}
 
 export function useQuote() {
   const catalogue = useCatalogue()
@@ -113,9 +141,9 @@ export const priceAgain = (catalogue: Catalogue, booking: Booking) =>
     : null
 
 /** Fills in the form from an earlier visit. Only the day, and any code to get in, are left. */
-export function startAgain(booking: Booking) {
+export function startAgain(booking: Booking, express = false) {
   const { startOver, update } = useDraft.getState()
   usePreferences.getState().setCity(booking.city_id)
   startOver()
-  update({ ...draftFrom(booking), cleanerId: booking.cleaner_id })
+  update({ ...draftFrom(booking), cleanerId: booking.cleaner_id, express })
 }

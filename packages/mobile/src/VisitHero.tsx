@@ -35,7 +35,7 @@ export function visitHero(props: {
 function Inside({ tone, status, title, children }: Parameters<typeof visitHero>[0]) {
   const step = VISIT_STEP[status]
   const roomy = useRoomy()
-  const roof = tone === 'brand' || tone === 'ink' ? K.sun : status === 'cancelled' ? '#8593A8' : K.brand
+  const roof = tone === 'brand' || tone === 'ink' ? K.sun : tone === 'express' ? K.ink : status === 'cancelled' ? '#8593A8' : K.brand
   return (
     <>
       <View className="flex-row items-end gap-3">

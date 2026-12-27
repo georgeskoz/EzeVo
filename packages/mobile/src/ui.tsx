@@ -45,6 +45,7 @@ const TONES = {
   sunSoft: 'bg-sun-soft',
   mint: 'bg-mint',
   quiet: 'bg-quiet',
+  express: 'bg-express',
   brand: 'bg-brand',
   ink: 'bg-ink',
 }
@@ -382,6 +383,7 @@ const BUTTONS = {
   primary: { box: 'bg-main active:bg-main-dark', text: 'text-onmain', color: () => (isPro() ? K.ink : K.white) },
   dark: { box: 'bg-ink active:opacity-90', text: 'text-white', color: () => K.white },
   sun: { box: 'bg-sun active:opacity-90', text: 'text-ink', color: () => K.ink },
+  express: { box: 'bg-express active:opacity-90', text: 'text-ink', color: () => K.ink },
   plain: { box: 'bg-sky active:bg-sky-deep', text: 'text-onsky', color: () => (isPro() ? K.ink : K.deep) },
   white: { box: 'bg-white active:bg-ground', text: 'text-ink', color: () => K.ink },
   /** On a dark background. */
@@ -438,6 +440,8 @@ export interface Option<T> {
   detail?: string
   /** Shown, but cannot be chosen yet. */
   soon?: boolean
+  /** A line of its own. */
+  wide?: boolean
 }
 
 /** The round mark of the one that is chosen. */
@@ -491,7 +495,7 @@ export function Choices<T extends string | number>(props: {
             </>
           )
           return (
-            <View key={option.value} className={list ? '' : `${width} p-1`}>
+            <View key={option.value} className={list ? '' : `${option.wide ? 'w-full' : width} p-1`}>
               <Pressable
                 role="radio"
                 aria-checked={on}

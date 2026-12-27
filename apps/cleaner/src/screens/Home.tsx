@@ -270,7 +270,14 @@ function Work({ cleaner, navigation }: Props) {
               <Avatar name={name} size={roomy ? 88 : 58} />
               <View className="flex-1">
                 <Title>{t.hello(name)}</Title>
-                {approved && first && <Body>{t.nextIs(t.inDays(Math.max(0, daysUntil(first.visit_date))))}</Body>}
+                {offers.data?.some((o) => o.express) ? (
+                  <Body>{t.expressWaiting}</Body>
+                ) : (
+                  approved &&
+                  first && (
+                    <Body>{t.nextIs(t.inDays(Math.max(0, daysUntil(first.visit_date))))}</Body>
+                  )
+                )}
               </View>
             </View>
             {!approved && (
@@ -301,12 +308,22 @@ function Work({ cleaner, navigation }: Props) {
               <View className="gap-3">
                 <Heading large>{t.newOffers}</Heading>
                 {offers.data?.length === 0 && <Body muted>{t.noOffers}</Body>}
+                {!cleaner.takes_express && (
+                  <Button
+                    small
+                    kind="express"
+                    icon="bolt"
+                    label={t.wantExpress}
+                    onPress={() => navigation.navigate('Me')}
+                  />
+                )}
                 {offers.data?.map((o) => (
                   <OfferCard
                     key={o.booking_id}
                     offer={o}
                     onOpen={() => navigation.navigate('Offer', { id: o.booking_id })}
                     onAccepted={() => openJob(o.booking_id)}
+                    onGone={() => navigation.navigate('Offer', { id: o.booking_id, taken: true })}
                   />
                 ))}
                 {!!offers.data?.length && (

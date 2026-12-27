@@ -114,6 +114,9 @@ const en = {
   summary: (type: CleanType, bedrooms: number, bathrooms: number) =>
     `${en.types[type]} clean, ${bedrooms === 1 ? 'studio or 1 bedroom' : `${bedrooms} bedrooms`}, ${bathrooms} ${bathrooms === 1 ? 'bathroom' : 'bathrooms'}`,
   arriving: (date: string, window: string) => `${date}, arriving ${window}`,
+  /** What after-hours work costs, from a setting: 15000 is one and a half times the price. */
+  afterHoursRate: (bps: number) =>
+    bps === 15_000 ? 'time and a half' : `${(bps / 10_000).toLocaleString('en-CA')} times the price`,
   about: (time: string) => `About ${time}`,
 
   testPayments: 'Test payments. No real card is charged.',
@@ -306,7 +309,9 @@ const fr: SharedStrings = {
     const size = ['3½ ou moins', '4½', '5½', '4 chambres'][bedrooms - 1]
     return `${kind[type]}, ${size}, ${bathrooms} ${bathrooms === 1 ? 'salle' : 'salles'} de bain`
   },
-  arriving: (date, window) => `${date}, arrivée de ${window}`,
+  arriving: (date, window) =>
+    `${date}, arrivée ${window.startsWith('dès') ? '' : 'de '}${window}`,
+  afterHoursRate: (bps) => (bps === 15_000 ? 'temps et demi' : `${(bps / 10_000).toLocaleString('fr-CA')} fois le prix`),
   about: (time) => `Environ ${time}`,
 
   testPayments: 'Paiements d’essai. Aucune vraie carte n’est débitée.',

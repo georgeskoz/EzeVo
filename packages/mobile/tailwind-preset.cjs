@@ -14,6 +14,8 @@ module.exports = {
         mint: '#D9F2E5',
         leaf: '#125C40',
         coral: '#FFE5DE',
+        /** Express: a visit today. */
+        express: '#FF9A70',
         quiet: '#DDE4EF',
       },
       // React Native has no synthetic weights, so every weight is its own family.

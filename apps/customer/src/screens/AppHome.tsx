@@ -22,7 +22,7 @@ import { useCallback } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { nextAndLast, useBookingsQuery } from '../data'
 import type { ScreenProps } from '../navigation'
-import { usePreferences, useStrings } from '../store'
+import { useDraft, usePreferences, useStrings } from '../store'
 import { BookAgain } from '../ui/BookAgain'
 import { NextVisit } from '../ui/NextVisit'
 import { ServiceTile, useOtherServices } from '../ui/Services'
@@ -42,6 +42,11 @@ export function AppHome({ navigation }: ScreenProps<'Home'>) {
   const cityName = city ? nameOf(city, lang) : ''
   const cleaning = serviceStatus(catalogue, 'home_cleaning', cityId)
   const others = useOtherServices()
+  const begin = useDraft((s) => s.begin)
+  const book = (express: boolean) => {
+    begin(express)
+    navigation.navigate('Clean')
+  }
 
   return (
     <Screen
@@ -69,7 +74,13 @@ export function AppHome({ navigation }: ScreenProps<'Home'>) {
               <>
                 <Title size="huge">{t.heroTitle}</Title>
                 <Body>{t.heroText(settingValue(catalogue.settings, 'free_cancel_hours', cityId))}</Body>
-                <Button kind="sun" label={t.book} onPress={() => navigation.navigate('Clean')} />
+                <Button kind="sun" label={t.book} onPress={() => book(false)} />
+                <Button
+                  kind="express"
+                  icon="bolt"
+                  label={t.expressHome}
+                  onPress={() => book(true)}
+                />
               </>
             ) : (
               <Title>{cleaning === 'paused' ? t.cleaningPaused(cityName) : t.cleaningSoon(cityName)}</Title>
@@ -80,15 +91,22 @@ export function AppHome({ navigation }: ScreenProps<'Home'>) {
       tabs={<Tabs />}
     >
       {next && isOpen(cleaning) && (
-        <Pressable
-          role="button"
-          onPress={() => navigation.navigate('Clean')}
-          className={`flex-row items-center gap-3.5 rounded-[26px] bg-sun p-[18px] ${FOCUS}`}
-        >
-          <Tile name="plus" size={48} bg={K.white} color={K.ink} />
-          <Text className="flex-1 font-bold text-lg text-ink">{t.book}</Text>
-          <Icon name="right" size={20} weight={2.6} />
-        </Pressable>
+        <View className="gap-2.5">
+          {[false, true].map((express) => (
+            <Pressable
+              key={String(express)}
+              role="button"
+              onPress={() => book(express)}
+              className={`flex-row items-center gap-3.5 rounded-[26px] p-[18px] ${express ? 'bg-express' : 'bg-sun'} ${FOCUS}`}
+            >
+              <Tile name={express ? 'bolt' : 'plus'} size={48} bg={K.white} color={K.ink} />
+              <Text className="flex-1 font-bold text-lg text-ink">
+                {express ? t.expressHome : t.book}
+              </Text>
+              <Icon name="right" size={20} weight={2.6} />
+            </Pressable>
+          ))}
+        </View>
       )}
       {!next && last && <BookAgain booking={last} onStart={() => navigation.navigate('Time')} />}
       {others.length > 0 && (

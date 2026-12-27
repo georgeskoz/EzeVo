@@ -1,4 +1,4 @@
-import { type Booking, daysUntil, formatDate, formatWindow } from '@marketplace/core'
+import { type Booking, daysUntil, formatArrival, formatDate } from '@marketplace/core'
 import { Avatar, Body, Button, Title, capital } from '@marketplace/mobile'
 import { Text, View } from 'react-native'
 import { useCleaner } from '../data'
@@ -15,7 +15,7 @@ export function NextVisit({ booking, onOpen }: { booking: Booking; onOpen: () =>
         <Title>{t.inDays(Math.max(0, daysUntil(booking.visit_date)))}</Title>
         <Body>
           {capital(
-            t.arriving(formatDate(booking.visit_date, lang), formatWindow(booking.window_start, lang)),
+            t.arriving(formatDate(booking.visit_date, lang), formatArrival(booking, lang)),
           )}
         </Body>
       </View>

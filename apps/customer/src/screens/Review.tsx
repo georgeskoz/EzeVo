@@ -1,6 +1,7 @@
 import {
   ApiError,
   formatMoney,
+  formatPercent,
   normalizePhone,
   normalizePostalCode,
   settingValue,
@@ -26,7 +27,7 @@ import {
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { quoteDraft, useMailingAddress, useMyCleaners, useOfferChoices, usePromotion, useQuote } from '../data'
+import { quoteDraft, timeOf, useMailingAddress, useMyCleaners, useOfferChoices, usePromotion, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
 import { unfinished, useDraft, usePreferences, useStrings } from '../store'
 import { BookingDetails, PriceCard } from '../ui/BookingDetails'
@@ -46,8 +47,11 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const quote =
     discount === undefined ? fullPrice : withPromotion(catalogue, cityId, fullPrice, discount)
   const address = useMailingAddress()
+  const cleaners = useMyCleaners(user)
   // Someone else may have signed in since, or the cleaner may have stopped working with us.
-  const askFirst = useMyCleaners(user)?.find((c) => c.id === draft.cleanerId)?.id ?? null
+  const askFirst = (!draft.express &&
+    cleaners?.find((c) => c.id === draft.cleanerId)?.id) ||
+    null
   const choices = useOfferChoices(user)
   const [offers, setOffers] = useState({ email: false, sms: false })
   const [priceNote, setPriceNote] = useState<string | null>(null)
@@ -58,6 +62,8 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
     const page = unfinished(useDraft.getState().draft)
     if (page) navigation.replace(page)
   }, [navigation])
+  const time = timeOf(draft)
+  const { express } = time
   const setting = (key: string) => settingValue(catalogue.settings, key, cityId)
 
   const request = useMutation({
@@ -89,9 +95,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           access_code: draft.accessCode.trim(),
           notes: draft.notes.trim(),
           photo_paths: photos,
-          visit_date: draft.visitDate ?? '',
-          window_start: draft.windowStart,
-          frequency: draft.frequency,
+          ...timeOf(draft),
           promo_code: discount === undefined ? null : draft.promoCode,
           cleaner_id: askFirst,
         },
@@ -137,7 +141,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
     },
   })
 
-  if (!draft.visitDate) return null
+  if (!time.visit_date) return null
   const priceChanged = request.error instanceof ApiError && request.error.code === 'price_changed'
 
   return (
@@ -161,7 +165,9 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
                 {priceNote ?? (request.error && !priceChanged && errorText(request.error, t))}
               </ErrorText>
               <Button
-                label={t.request}
+                kind={express ? 'express' : 'primary'}
+                icon={express ? 'bolt' : undefined}
+                label={express ? t.requestExpress : t.request}
                 busy={request.isPending}
                 disabled={(needsCard && !card.data) || (!!draft.promoCode && promotion.isFetching)}
                 onPress={() => request.mutate()}
@@ -183,8 +189,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           clean_type: draft.cleanType,
           bedrooms: draft.bedrooms,
           bathrooms: draft.bathrooms,
-          visit_date: draft.visitDate,
-          window_start: draft.windowStart,
+          ...time,
           street: draft.street,
           unit: draft.unit,
           city_id: cityId,
@@ -195,20 +200,27 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           <Body>{t.noUnit}</Body>
         </Note>
       )}
-      <PriceCard quote={quote} booking={{ city_id: cityId, frequency: draft.frequency }} />
+      <PriceCard quote={quote} booking={{ city_id: cityId, frequency: time.frequency }} />
       <PromoCode promotion={promotion} />
       <Card>
         <Body strong>{t.plansChange}</Body>
         <Body muted>
-          {t.cancelRule(
-            setting('free_cancel_hours'),
-            formatMoney(setting('late_cancel_fee'), lang),
-            formatMoney(setting('late_cancel_cleaner_share'), lang),
-          )}
+          {express
+            ? t.expressCancelRule(
+                formatMoney(setting('express_fee'), lang),
+                formatPercent(100 - setting('commission') / 100, lang),
+              )
+            : t.cancelRule(
+                setting('free_cancel_hours'),
+                formatMoney(setting('late_cancel_fee'), lang),
+                formatMoney(setting('late_cancel_cleaner_share'), lang),
+              )}
         </Body>
         <Rule />
         <Body strong>{t.nobodyAccepts}</Body>
-        <Body muted>{askFirst ? t.sameCleanerRule : t.nobodyRule}</Body>
+        <Body muted>
+          {express ? t.expressNobody : askFirst ? t.sameCleanerRule : t.nobodyRule}
+        </Body>
       </Card>
       {user && address && choices.data === null && (
         <Card>
@@ -217,7 +229,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
         </Card>
       )}
       {user && needsCard && (
-        <PaymentCard user={user} help={t.cardHelp(setting('free_cancel_hours'))} />
+        <PaymentCard user={user} help={express ? t.cardHelpExpress : t.cardHelp(setting('free_cancel_hours'))} />
       )}
     </Screen>
   )

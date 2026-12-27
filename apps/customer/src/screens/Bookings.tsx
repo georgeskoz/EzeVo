@@ -1,4 +1,4 @@
-import { type Booking, type BookingStatus, formatDate, formatWindow } from '@marketplace/core'
+import { type Booking, type BookingStatus, formatArrival, formatDate } from '@marketplace/core'
 import {
   Body,
   Button,
@@ -21,9 +21,9 @@ import {
 import { Pressable, Text, View } from 'react-native'
 import { isOver, useBookingsQuery } from '../data'
 import type { ScreenProps } from '../navigation'
-import { useStrings } from '../store'
+import { useDraft, useStrings } from '../store'
 import { Tabs } from '../ui/Tabs'
-import { TONES } from './Booking'
+import { toneOf } from './Booking'
 
 const COLORS: Partial<Record<BookingStatus, string>> = {
   finished: 'text-leaf',
@@ -33,7 +33,7 @@ const COLORS: Partial<Record<BookingStatus, string>> = {
 
 function Row({ booking: b, onPress }: { booking: Booking; onPress: () => void }) {
   const { lang, t } = useStrings()
-  const tone = b.status === 'finished' ? 'skyDeep' : TONES[b.status]
+  const tone = b.status === 'finished' ? 'skyDeep' : toneOf(b)
   const dark = tone === 'ink' || tone === 'brand'
   return (
     <Pressable
@@ -52,7 +52,7 @@ function Row({ booking: b, onPress }: { booking: Booking; onPress: () => void })
           {capital(formatDate(b.visit_date, lang))}
         </Text>
         <Text className="font-body text-sm leading-[19px] text-muted">
-          {formatWindow(b.window_start, lang)}
+          {capital(formatArrival(b, lang))}
           {'\n'}
           {t.summary(b.clean_type, b.bedrooms, b.bathrooms)}
         </Text>
@@ -66,6 +66,7 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
   const { t } = useStrings()
   const user = useUser()
   const bookings = useBookingsQuery(user)
+  const begin = useDraft((s) => s.begin)
 
   if (user === undefined || (user && !bookings.data)) {
     return <Loading failed={bookings.isError} onRetry={bookings.refetch} />
@@ -77,7 +78,10 @@ export function BookingsScreen({ navigation }: ScreenProps<'Bookings'>) {
     <Row key={b.id} booking={b} onPress={() => navigation.navigate('Booking', { id: b.id })} />
   )
   const book = (
-    <Button icon="plus" label={t.book} onPress={() => navigation.navigate('Clean')} />
+    <Button icon="plus" label={t.book} onPress={() => {
+        begin(false)
+        navigation.navigate('Clean')
+      }} />
   )
   return (
     <Screen

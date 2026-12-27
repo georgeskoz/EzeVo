@@ -6,9 +6,8 @@ import type {
   Frequency,
   HomeType,
   Photo,
-  WindowStart,
 } from '@marketplace/core'
-import { includedBathrooms, normalizePhone, normalizePostalCode } from '@marketplace/core'
+import { DAY_WINDOWS, EVENING_WINDOWS, includedBathrooms, normalizePhone, normalizePostalCode } from '@marketplace/core'
 import { citySite, isDemo, isWeb, shared, useLanguage } from '@marketplace/mobile'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { randomUUID } from 'expo-crypto'
@@ -55,8 +54,12 @@ export interface Draft {
   unit: string
   postalCode: string
   homeType: HomeType
+  /** Today, for a fee. The day and how often are then not asked. */
+  express: boolean
+  /** Express with no window: whoever accepts comes right away. */
+  asap: boolean
   visitDate: string | null
-  windowStart: WindowStart
+  windowStart: number
   frequency: Frequency
   accessMethod: AccessMethod
   accessCode: string
@@ -82,6 +85,8 @@ const emptyDraft = (): Draft => ({
   unit: '',
   postalCode: '',
   homeType: 'condo',
+  express: false,
+  asap: true,
   visitDate: null,
   windowStart: 9,
   frequency: 'once',
@@ -114,13 +119,16 @@ export const homeFrom = (b: Booking): Partial<Draft> => ({
   phone: b.contact_phone.replace(/^\+1/, ''),
 })
 
+export const WINDOWS = [...DAY_WINDOWS, ...EVENING_WINDOWS]
+
 export const draftFrom = (b: Booking): Partial<Draft> => ({
   ...homeFrom(b),
   bedrooms: b.bedrooms,
   bathrooms: b.bathrooms,
   cleanType: b.clean_type,
   extras: b.extras,
-  windowStart: b.window_start,
+  express: false,
+  windowStart: b.asap ? 9 : b.window_start,
   frequency: 'once',
 })
 
@@ -129,6 +137,8 @@ interface DraftStore {
   update(values: Partial<Draft>): void
   setBedrooms(bedrooms: number): void
   setCleanType(cleanType: CleanType): void
+  /** The first step of a new request, keeping what is already filled in. */
+  begin(express: boolean): void
   startOver(): void
 }
 
@@ -146,6 +156,7 @@ export const useDraft = create<DraftStore>((set) => ({
         frequency: cleanType === 'move' ? 'once' : s.draft.frequency,
       },
     })),
+  begin: (express) => set((s) => ({ draft: { ...s.draft, express, asap: true } })),
   startOver: () => set({ draft: emptyDraft() }),
 }))
 
@@ -176,7 +187,7 @@ if (isWeb && !isDemo) {
 /** The first page with something still missing, as after a reload. Nothing when all is there. */
 export function unfinished(draft: Draft): 'Time' | 'Place' | 'Photos' | null {
   const { accessMethod } = draft
-  if (!draft.visitDate) return 'Time'
+  if (!draft.visitDate && !draft.express) return 'Time'
   if (
     draft.street.trim().length < 3 ||
     !normalizePostalCode(draft.postalCode) ||

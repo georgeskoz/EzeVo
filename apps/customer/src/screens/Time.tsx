@@ -1,4 +1,4 @@
-import { FREQUENCIES, WINDOWS, formatWindow, settingValue } from '@marketplace/core'
+import { FREQUENCIES, formatWindow, settingValue } from '@marketplace/core'
 import {
   Body,
   Button,
@@ -12,9 +12,10 @@ import {
 } from '@marketplace/mobile'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { useMyCleaners } from '../data'
+import { timeOf, useMyCleaners, useQuote } from '../data'
 import type { ScreenProps } from '../navigation'
-import { useDraft, usePreferences, useStrings } from '../store'
+import { WINDOWS, useDraft, usePreferences, useStrings } from '../store'
+import { AfterHoursNote, ExpressInfo, WhenTiles, laterToday, useExtra } from '../ui/Express'
 import { PriceSoFar } from '../ui/PriceSoFar'
 
 export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
@@ -26,7 +27,11 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
   const asked = cleaners.find((c) => c.id === draft.cleanerId)
   const roomy = useRoomy()
   const [tried, setTried] = useState(false)
-  const missing = tried && !draft.visitDate && t.dateRequired
+  const { express } = draft
+  const ready = express || !!draft.visitDate
+  const extra = useExtra()
+  const time = timeOf(draft)
+  const evening = <AfterHoursNote start={time.window_start} minutes={useQuote().minutes} />
 
   return (
     <Screen
@@ -38,27 +43,71 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
       footer={
         <>
           <PriceSoFar />
-          <ErrorText>{missing}</ErrorText>
+          <ErrorText>{tried && !ready && t.dateRequired}</ErrorText>
           <Button
-            kind={roomy ? 'sun' : 'primary'}
+            kind={express ? 'express' : roomy ? 'sun' : 'primary'}
             label={t.next}
             onPress={() => {
               setTried(true)
-              if (draft.visitDate) navigation.navigate('Place')
+              if (ready) navigation.navigate('Place')
             }}
           />
         </>
       }
     >
-      <Calendar label={t.date} value={draft.visitDate} onChange={(visitDate) => update({ visitDate })} />
-      <Choices
-        label={t.arrivalWindow}
-        columns={2}
-        value={draft.windowStart}
-        onChange={(windowStart) => update({ windowStart })}
-        options={WINDOWS.map((value) => ({ value, label: formatWindow(value, lang) }))}
-      />
-      {cleaners.length > 0 && (
+      <WhenTiles />
+      {express ? (
+        <>
+          <View className="gap-2.5">
+            <Choices
+              label={t.whenToday}
+              columns={2}
+              value={time.asap ? 0 : time.window_start}
+              onChange={(value) =>
+                update(value ? { asap: false, windowStart: value } : { asap: true })
+              }
+              options={[
+                {
+                  value: 0,
+                  label: t.asap,
+                  detail: extra({ express, asap: true, windowStart: 9 }),
+                  wide: true,
+                },
+                ...laterToday(WINDOWS).map((value) => ({
+                  value,
+                  label: formatWindow(value, lang),
+                  detail: extra({ express, asap: false, windowStart: value }),
+                })),
+              ]}
+            />
+            {evening}
+          </View>
+          <ExpressInfo />
+        </>
+      ) : (
+        <>
+          <Calendar
+            label={t.date}
+            value={draft.visitDate}
+            onChange={(visitDate) => update({ visitDate })}
+          />
+          <View className="gap-2.5">
+            <Choices
+              label={t.arrivalWindow}
+              columns={2}
+              value={draft.windowStart}
+              onChange={(windowStart) => update({ windowStart })}
+              options={WINDOWS.map((value) => ({
+                value,
+                label: formatWindow(value, lang),
+                detail: extra({ express, asap: false, windowStart: value }),
+              }))}
+            />
+            {evening}
+          </View>
+        </>
+      )}
+      {!express && cleaners.length > 0 && (
         <View className="gap-2.5">
           <Choices
             label={t.whoComes}
@@ -81,7 +130,7 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
           )}
         </View>
       )}
-      {draft.cleanType !== 'move' && (
+      {!express && draft.cleanType !== 'move' && (
         <Choices
           label={t.howOften}
           columns={2}

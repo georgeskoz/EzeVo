@@ -5,7 +5,7 @@ import {
   type Task,
   formatDate,
   formatMoney,
-  formatWindow,
+  formatArrival,
   today,
   visitTimes,
 } from '@marketplace/core'
@@ -185,7 +185,7 @@ function State({ job }: { job: Job }) {
     case 'accepted':
       return (
         <Body strong>
-          {capital(formatDate(job.visit_date, lang))}, {formatWindow(job.window_start, lang)}
+          {capital(formatDate(job.visit_date, lang))}, {formatArrival(job, lang)}
         </Body>
       )
     case 'arrived':
@@ -266,7 +266,7 @@ function Page({ job, navigation }: { job: Job } & Pick<ScreenProps<'Job'>, 'navi
           title: t.calendarTitle(area),
           ...visitTimes(job.starts_at, job.minutes),
           place: `${addressOf(job)}, ${job.postal_code}`,
-          details: `${job.reference}\n${formatWindow(job.window_start, lang)}`,
+          details: `${job.reference}\n${formatArrival(job, lang)}`,
         },
         t,
       ),

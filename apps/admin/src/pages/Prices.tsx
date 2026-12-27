@@ -5,6 +5,7 @@ import { History } from '../History'
 import { api, errorText } from '../api'
 import { lang, nameOf, t } from '../lang'
 import {
+  EXPRESS,
   EXTRAS,
   FEES,
   HOMES,
@@ -114,7 +115,7 @@ export function Prices(props: {
                         {row.unit === '$' && lang === 'en' && <span className="text-muted">$</span>}
                         <input
                           className={`input w-24 ${problem ? '!border-danger' : changed ? '!border-brand bg-brand-soft font-semibold' : ''}`}
-                          inputMode={row.unit === 'hours' ? 'numeric' : 'decimal'}
+                          inputMode={row.unit === 'hours' || row.unit === 'clock' ? 'numeric' : 'decimal'}
                           aria-label={`${t(...row.label)}, ${city ? nameOf(city) : t('all cities', 'toutes les villes')}`}
                           aria-invalid={!!problem}
                           aria-describedby={problem ? `${id}-problem` : undefined}
@@ -124,7 +125,7 @@ export function Prices(props: {
                         />
                         {(row.unit !== '$' || lang === 'fr') && (
                           <span className="text-muted">
-                            {row.unit === 'hours' ? t('hours', 'heures') : row.unit}
+                            {row.unit === 'hours' ? t('hours', 'heures') : row.unit === 'clock' ? ':00' : row.unit}
                           </span>
                         )}
                       </span>
@@ -187,6 +188,15 @@ export function Prices(props: {
       </header>
       {table(t('Standard clean', 'Ménage régulier'), HOMES, catalogue.cities, t('Home', 'Logement'))}
       {table(t('Fees and cancellation', 'Frais et annulation'), FEES, catalogue.cities, t('Setting', 'Réglage'))}
+      <div className="flex flex-col gap-3">
+        {table(t('Express and after hours', 'Express, soir et nuit'), EXPRESS, catalogue.cities, t('Setting', 'Réglage'))}
+        <p className="text-muted">
+          {t(
+            'A visit pays the Express fee or the after-hours rate, never both: the higher of the two. 150% is time and a half, on the hours of the visit that fall after hours. Hours are on a 24-hour clock, so 17 is 5 PM.',
+            'Une visite paie les frais Express ou le tarif du soir, jamais les deux : le plus élevé s’applique. 150 % est temps et demi, pour les heures de la visite qui tombent le soir ou la nuit.',
+          )}
+        </p>
+      </div>
       <div className="grid gap-7 lg:grid-cols-2">
         {table(t('Extras', 'Options'), EXTRAS, [null], t('Extra', 'Option'))}
         <div className="flex flex-col gap-7">

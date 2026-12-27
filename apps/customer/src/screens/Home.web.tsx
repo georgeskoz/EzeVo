@@ -1,6 +1,7 @@
 import {
   CLEAN_TYPES,
   type CleanType,
+  formatHour,
   formatHours,
   formatMoney,
   formatPercent,
@@ -36,11 +37,12 @@ import {
   useUser,
 } from '@marketplace/mobile'
 import type { ReactNode } from 'react'
-import { nextAndLast, useBookingsQuery, useQuote } from '../data'
+import { nextAndLast, quoteDraft, useBookingsQuery } from '../data'
 import type { ScreenProps } from '../navigation'
 import { siteStrings } from '../site-strings'
 import { useDraft, usePreferences, useStrings } from '../store'
 import { BookAgain } from '../ui/BookAgain'
+import { ExpressInfo } from '../ui/Express'
 import { NextVisit } from '../ui/NextVisit'
 import { PlaceSelects } from '../ui/PlaceSelects'
 import { ServiceTile, useOtherServices } from '../ui/Services'
@@ -69,10 +71,10 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
   const { lang, t } = useStrings()
   const s = siteStrings[lang]
   const cityId = usePreferences((p) => p.cityId)
-  const { draft, setBedrooms } = useDraft()
+  const { draft, setBedrooms, begin } = useDraft()
   const catalogue = useCatalogue()
   const placeName = usePlaceName()
-  const quote = useQuote()
+  const quote = quoteDraft(catalogue, { ...draft, express: false, windowStart: 9 }, cityId)
   const roomy = useRoomy()
   const others = useOtherServices()
   const { next, last } = nextAndLast(useBookingsQuery(useUser()).data)
@@ -90,6 +92,11 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
       extras: [],
       frequency: 'once',
     }).subtotal
+
+  const book = (express: boolean) => {
+    begin(express)
+    navigation.navigate('Clean')
+  }
 
   return (
     <main className="h-full overflow-y-auto bg-ground text-ink">
@@ -151,7 +158,13 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
                   )}
                 </div>
                 {draft.promoCode !== '' && <Body strong>{t.codeAdded(draft.promoCode)}</Body>}
-                <Button kind="sun" label={t.book} onPress={() => navigation.navigate('Clean')} />
+                <Button kind="sun" label={t.book} onPress={() => book(false)} />
+                <Button
+                  kind="express"
+                  icon="bolt"
+                  label={t.expressHome}
+                  onPress={() => book(true)}
+                />
                 {isBeta && (
                   <Note icon="alert" tone="sunSoft">
                     <Body small strong>
@@ -170,6 +183,30 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
         <div className="mx-auto box-border w-full max-w-[1208px] px-5 pt-8 md:px-6">
           <BookAgain booking={last} onStart={() => navigation.navigate('Time')} />
         </div>
+      )}
+
+      {isOpen(cleaning) && (
+        <Section>
+          <div className="flex flex-wrap items-center gap-7 rounded-[40px] bg-express p-6 md:p-11 lg:gap-14">
+            <div className="flex min-w-0 flex-[1.2_1_300px] flex-col gap-4">
+              <Badge tone="ink" icon="bolt">
+                {t.express}
+              </Badge>
+              <h2 className={TITLE}>{s.expressTitle}</h2>
+              <p className={TEXT}>{s.expressText(formatMoney(setting('express_fee'), lang))}</p>
+              <p className={TEXT}>
+                {s.eveningText(
+                  formatHour(setting('after_hours_start'), lang),
+                  t.afterHoursRate(setting('after_hours_rate')),
+                )}
+              </p>
+              <Button kind="dark" icon="bolt" label={s.expressButton} onPress={() => book(true)} />
+            </div>
+            <div className="min-w-0 flex-[1_1_300px]">
+              <ExpressInfo />
+            </div>
+          </div>
+        </Section>
       )}
 
       <Section>

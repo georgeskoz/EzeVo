@@ -23,7 +23,7 @@ export function PaymentState({ booking }: { booking: Booking }) {
   let text: string | null = null
   if (paid) text = t.paymentPaid(money(paid.captured_cents))
   else if (latest?.status === 'held' && live) text = t.paymentHeld(money(latest.amount_cents))
-  else if (live && !latest) text = t.paymentLater(booking.free_cancel_hours)
+  else if (live && !latest && !booking.express) text = t.paymentLater(booking.free_cancel_hours)
   else if (live || booking.status === 'finished' || owes) text = t.paymentSoon
   if (!text) return null
   return (

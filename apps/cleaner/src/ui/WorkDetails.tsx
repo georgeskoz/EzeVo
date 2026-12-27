@@ -5,9 +5,9 @@ import {
   formatHours,
   formatMoney,
   formatPercent,
-  formatWindow,
+  formatArrival,
 } from '@marketplace/core'
-import { Body, Card, Fact, Heading, PriceRow, Rule, capital } from '@marketplace/mobile'
+import { Badge, Body, Card, Fact, Heading, PriceRow, Rule, capital } from '@marketplace/mobile'
 import { useArea, useStrings } from '../data'
 
 /** What the job is, before and after accepting. */
@@ -17,9 +17,14 @@ export function WorkDetails({ work }: { work: Offer | Job }) {
   const extras = work.extras.map((e) => t.extras[e]).join(', ')
   return (
     <Card>
+      {work.express && (
+        <Badge tone="express" icon="bolt">
+          Express
+        </Badge>
+      )}
       <Heading>{t.summary(work.clean_type, work.bedrooms, work.bathrooms)}</Heading>
       <Fact icon="calendar" label={capital(formatDate(work.visit_date, lang))}>
-        {formatWindow(work.window_start, lang)}
+        {capital(formatArrival(work, lang))}
       </Fact>
       <Fact icon="clock" label={t.timeNeeded}>
         {t.about(formatHours(work.minutes, lang))}
@@ -63,6 +68,7 @@ export function PayDetails({ work }: { work: Offer | Job }) {
       />
       <Rule />
       <PriceRow strong label={t.jobSummary.receive} amount={money(work.pay_cents)} />
+      {work.express && <Body small>{t.extraIncluded}</Body>}
       <Body muted small>
         {t.jobSummary.receiveNote}
       </Body>

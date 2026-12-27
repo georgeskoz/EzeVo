@@ -1,4 +1,4 @@
-import { type CleanerAvailability, type Lang, WINDOWS, formatWindow } from '@marketplace/core'
+import { type CleanerAvailability, DAY_WINDOWS, type Lang, formatWindow } from '@marketplace/core'
 import {
   Body,
   Button,
@@ -94,7 +94,7 @@ export function HoursChoice(props: { slots: number[]; onChange: (slots: number[]
             <Chips
               columns={2}
               label={t.days[day] ?? ''}
-              items={WINDOWS.map((hour) => {
+              items={DAY_WINDOWS.map((hour) => {
                 const slot = day * 100 + hour
                 return {
                   id: slot,
@@ -143,7 +143,7 @@ export function HoursChoice(props: { slots: number[]; onChange: (slots: number[]
         <Chips
           columns={2}
           label={t.whichTimes}
-          items={WINDOWS.map((hour) => ({
+          items={DAY_WINDOWS.map((hour) => ({
             id: hour,
             label: formatWindow(hour, lang),
             on: hours.includes(hour),

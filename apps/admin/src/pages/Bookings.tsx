@@ -4,9 +4,9 @@ import {
   type BookingStatus,
   type CancelReason,
   type Catalogue,
+  formatArrival,
   formatDate,
   formatMoney,
-  formatWindow,
   type Problem,
   can,
 } from '@marketplace/core'
@@ -243,7 +243,7 @@ export function Bookings({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
                   {t('Nobody accepted', 'Personne n’a accepté')} {b.reference}
                 </h3>
                 <p className="text-sm text-muted">
-                  {formatDate(b.visit_date, lang)}, {formatWindow(b.window_start, lang)},{' '}
+                  {formatDate(b.visit_date, lang)}, {formatArrival(b, lang)},{' '}
                   {b.postal_code}.{' '}
                   {t(
                     'The customer has been offered other times: ',
@@ -274,11 +274,14 @@ export function Bookings({ catalogue, admin }: { catalogue: Catalogue; admin: Ad
             <tbody>
               {bookings.data.map((b) => (
                 <tr key={b.id} className="align-top">
-                  <th scope="row">{b.reference}</th>
+                  <th scope="row">
+                    {b.reference}
+                    {b.express && <span className="block text-sm font-normal text-muted">Express</span>}
+                  </th>
                   <td>
                     {formatDate(b.visit_date, lang, { month: 'short', day: 'numeric' })}
                     <span className="block text-sm text-muted">
-                      {formatWindow(b.window_start, lang)}
+                      {formatArrival(b, lang)}
                     </span>
                   </td>
                   <td>

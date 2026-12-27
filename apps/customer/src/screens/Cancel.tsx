@@ -1,4 +1,4 @@
-import { type Booking, formatDate, formatMoney, formatWindow } from '@marketplace/core'
+import { type Booking, formatArrival, formatDate, formatMoney } from '@marketplace/core'
 import {
   Body,
   Button,
@@ -71,7 +71,7 @@ function Cancel(props: { booking: Booking; onBack: () => void; onMove: () => voi
         )}
         <Body muted center>
           {capital(
-            `${formatDate(booking.visit_date, lang)}, ${formatWindow(booking.window_start, lang)}`,
+            `${formatDate(booking.visit_date, lang)}, ${formatArrival(booking, lang)}`,
           )}
         </Body>
       </View>

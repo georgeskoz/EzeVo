@@ -1,4 +1,4 @@
-import { type Booking, formatDate, formatWindow } from '@marketplace/core'
+import { type Booking, formatArrival, formatDate } from '@marketplace/core'
 import { Body, Note, Screen, api, capital } from '@marketplace/mobile'
 import type { ScreenProps } from '../navigation'
 import { useStrings } from '../store'
@@ -10,7 +10,7 @@ function Move({ booking, onBack }: { booking: Booking; onBack: () => void }) {
   const { fields, button } = usePickTime({
     booking,
     action: t.moveConfirm,
-    run: (date, window) => api.moveBooking(booking.id, date, window),
+    run: (...time) => api.moveBooking(booking.id, ...time),
     onDone: onBack,
   })
   return (
@@ -18,10 +18,10 @@ function Move({ booking, onBack }: { booking: Booking; onBack: () => void }) {
       <Note icon="calendar">
         <Body strong>
           {capital(
-            `${formatDate(booking.visit_date, lang)}, ${formatWindow(booking.window_start, lang)}`,
+            `${formatDate(booking.visit_date, lang)}, ${formatArrival(booking, lang)}`,
           )}
         </Body>
-        <Body>{t.moveUntil(booking.free_cancel_hours)}</Body>
+        <Body>{booking.express ? t.moveExpress : t.moveUntil(booking.free_cancel_hours)}</Body>
       </Note>
       {fields}
       {booking.status === 'accepted' && (

@@ -14,6 +14,7 @@ export const K = {
   danger: '#B42318',
   field: '#7C8BA1',
   star: '#E09B00',
+  express: '#FF9A70',
   white: '#FFFFFF',
 }
 

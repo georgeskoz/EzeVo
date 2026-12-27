@@ -5,8 +5,8 @@ import {
   formatDate,
   formatHours,
   formatMoney,
-  formatWindow,
-  today,
+  formatArrival,
+  isVisitDay,
 } from '@marketplace/core'
 import {
   Badge,
@@ -43,24 +43,25 @@ function Line({ icon, children }: { icon: IconName; children: ReactNode }) {
 }
 
 /** An offer to answer on the spot. */
-export function OfferCard(props: { offer: Offer; onOpen: () => void; onAccepted: () => void }) {
+export function OfferCard(props: { offer: Offer; onOpen: () => void; onAccepted: () => void; onGone: () => void }) {
   const { lang, t } = useStrings()
   const { offer } = props
   const area = useArea(offer.area_id, lang)
   const clock = useClock()
-  const answer = useAnswer(offer.booking_id, (accepted) => accepted && props.onAccepted())
+  const answer = useAnswer(offer.booking_id, (accepted) => accepted && props.onAccepted(), props.onGone)
+  const { express } = offer
   return (
-    <Surface tone="ink" className="gap-3.5 rounded-[30px] p-5">
+    <Surface tone={express ? 'express' : 'ink'} className="gap-3.5 rounded-[30px] p-5">
       <View className="flex-row flex-wrap items-center justify-between gap-2.5">
-        <Badge tone="sun" icon="sparkle">
-          {t.newOne}
+        <Badge tone={express ? 'ink' : 'sun'} icon={express ? 'bolt' : 'sparkle'}>
+          {express ? 'Express' : t.newOne}
         </Badge>
         <Body small strong>
-          {t.answerBy(clock(offer.offers_until))}
+          {express ? t.firstGetsIt : t.answerBy(clock(offer.offers_until))}
         </Body>
       </View>
       <View>
-        <Text className="font-title text-[42px] leading-[47px] tracking-[-0.7px] text-sun">
+        <Text className={`font-title text-[42px] leading-[47px] tracking-[-0.7px] ${express ? 'text-ink' : 'text-sun'}`}>
           {formatMoney(offer.pay_cents, lang, true)}
         </Text>
         <Body small>{t.perHour(perHour(offer, lang))}</Body>
@@ -68,21 +69,21 @@ export function OfferCard(props: { offer: Offer; onOpen: () => void; onAccepted:
       <View className="gap-2">
         <Line icon="pin">{area}</Line>
         <Line icon="calendar">
-          {capital(formatDate(offer.visit_date, lang))}, {formatWindow(offer.window_start, lang)}
+          {capital(formatDate(offer.visit_date, lang))}, {formatArrival(offer, lang)}
         </Line>
         <Line icon="home">{t.summary(offer.clean_type, offer.bedrooms, offer.bathrooms)}</Line>
       </View>
       <ErrorText>{answer.error && errorText(answer.error, t)}</ErrorText>
       <Pair>
         <Button
-          kind="sun"
+          kind={express ? 'dark' : 'sun'}
           label={t.accept}
           busy={answer.isPending && answer.variables}
           disabled={answer.isPending}
           onPress={() => answer.mutate(true)}
         />
         <Button
-          kind="clear"
+          kind={express ? 'white' : 'clear'}
           label={t.decline}
           busy={answer.isPending && !answer.variables}
           disabled={answer.isPending}
@@ -94,7 +95,7 @@ export function OfferCard(props: { offer: Offer; onOpen: () => void; onAccepted:
         onPress={props.onOpen}
         className={`min-h-[44px] items-center justify-center rounded-xl ${FOCUS}`}
       >
-        <Text className="font-bold text-[15px] text-white underline">{t.seeDetails}</Text>
+        <Text className={`font-bold text-[15px] underline ${express ? 'text-ink' : 'text-white'}`}>{t.seeDetails}</Text>
       </Pressable>
     </Surface>
   )
@@ -106,7 +107,7 @@ export function NextJob(props: { jobs: Job[]; onOpen: (id: string) => void; tone
   const [job] = props.jobs
   const area = useArea(job?.area_id ?? '', lang)
   if (!job) return null
-  const now = props.jobs.filter((j) => j.visit_date === today())
+  const now = props.jobs.filter((j) => isVisitDay(j))
   const pay = now.reduce((sum, j) => sum + j.pay_cents, 0)
   return (
     <Card tone={props.tone}>
@@ -123,7 +124,7 @@ export function NextJob(props: { jobs: Job[]; onOpen: (id: string) => void; tone
         )}
       </View>
       <Line icon="calendar">
-        {capital(formatDate(job.visit_date, lang))}, {formatWindow(job.window_start, lang)}
+        {capital(formatDate(job.visit_date, lang))}, {formatArrival(job, lang)}
       </Line>
       <Line icon="pin">
         {addressOf(job)}, {area}
@@ -164,7 +165,7 @@ export function JobCard({ job, onOpen }: { job: Job; onOpen?: () => void }) {
           <Text className="font-bold text-sm text-muted">{t.statuses[job.status]}</Text>
         )}
         <Text className="font-bold text-base leading-5 text-ink">{area}</Text>
-        <Text className="font-body text-sm text-muted">{formatWindow(job.window_start, lang)}</Text>
+        <Text className="font-body text-sm text-muted">{capital(formatArrival(job, lang))}</Text>
         <Text className="font-body text-sm text-muted">
           {t.summary(job.clean_type, job.bedrooms, job.bathrooms)}
         </Text>

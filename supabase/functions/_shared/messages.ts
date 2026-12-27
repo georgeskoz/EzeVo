@@ -34,6 +34,10 @@ export interface MessageBooking {
   reference: string
   visit_date: string
   window_start: number
+  /** Today, for a fee. */
+  express?: boolean
+  /** Express with no window: as soon as possible. */
+  asap?: boolean
   clean_type: 'standard' | 'deep' | 'move'
   bedrooms: number
   bathrooms: number
@@ -85,9 +89,9 @@ const day = (date: string, lang: Lang) =>
     timeZone: 'UTC',
   }).format(new Date(`${date}T12:00:00Z`))
 function hours(start: number, lang: Lang) {
-  const end = start + 2
+  const end = (start + 2) % 24
   if (lang === 'fr') return `de ${start} h à ${end} h`
-  const hour = (h: number) => `${h > 12 ? h - 12 : h}:00 ${h < 12 ? 'AM' : 'PM'}`
+  const hour = (h: number) => `${h % 12 || 12}:00 ${h < 12 ? 'AM' : 'PM'}`
   return `${hour(start)} to ${hour(end)}`
 }
 
@@ -100,6 +104,8 @@ const LINES: Record<string, Pair> = {
   extra_fridge: ['Inside fridge', 'Intérieur du frigo'],
   extra_cabinets: ['Inside cabinets', 'Intérieur des armoires'],
   extra_windows: ['Interior windows', 'Fenêtres (intérieur)'],
+  express: ['Express fee', 'Frais Express'],
+  after_hours: ['After hours', 'Soir et nuit'],
   adjustment: ['Added at your home, approved by you', 'Ajout sur place, approuvé par vous'],
   repeat_discount: ['Repeat visit discount', 'Rabais de visite régulière'],
   promotion: ['Promotion', 'Promotion'],
@@ -117,7 +123,10 @@ export function write(message: Message): Written {
   const say = (en: string, fr: string) => (lang === 'fr' ? fr : en)
   const pick = (pair: Pair | undefined) => (pair ? pair[lang === 'fr' ? 1 : 0] : '')
   const cash = (cents: number | null | undefined) => money(cents ?? 0, lang)
-  const when = b ? `${day(b.visit_date, lang)}, ${hours(b.window_start, lang)}` : ''
+  const arrival = b?.asap
+    ? say('as soon as possible', 'dès que possible')
+    : hours(b?.window_start ?? 0, lang)
+  const when = b ? `${day(b.visit_date, lang)}, ${arrival}` : ''
   const name = b?.cleaner_name ?? say('Your cleaner', 'La personne qui fait votre ménage')
   const note = data.note ? [`“${data.note}”`] : []
 
@@ -144,10 +153,15 @@ export function write(message: Message): Written {
     }),
     { label: 'Total', value: cash(b?.quote?.total), bold: true },
   ]
-  const cancelRule = say(
+  const plannedRule = say(
     `Cancel free until ${b?.free_cancel_hours} hours before, or within 5 minutes of booking. After that it costs ${cash(b?.late_cancel_fee_cents)}.`,
     `Annulation gratuite jusqu’à ${b?.free_cancel_hours} heures avant, ou dans les 5 minutes suivant la réservation. Ensuite, elle coûte ${cash(b?.late_cancel_fee_cents)}.`,
   )
+  const expressRule = say(
+    `Cancel free until a cleaner accepts. After that it costs ${cash(b?.late_cancel_fee_cents)}.`,
+    `Annulation gratuite jusqu’à ce que quelqu’un accepte. Ensuite, elle coûte ${cash(b?.late_cancel_fee_cents)}.`,
+  )
+  const cancelRule = b?.express ? expressRule : plannedRule
   const fee = b?.cancellation_fee_cents
     ? say(
         `The late-cancellation fee is ${cash(b.cancellation_fee_cents)}.`,
@@ -155,7 +169,12 @@ export function write(message: Message): Written {
       )
     : say('You pay nothing.', 'Vous ne payez rien.')
 
-  const searching = data.same_cleaner_first
+  const searching = b?.express
+    ? say(
+        'We are asking all cleaners near you who take Express jobs, at once. The first to accept comes to you. If nobody can come, you pay nothing.',
+        'Nous demandons en même temps à toutes les personnes près de chez vous qui acceptent Express. La première qui accepte vient chez vous. Si personne ne peut venir, vous ne payez rien.',
+      )
+    : data.same_cleaner_first
     ? say(
         'We are asking the same cleaner first, for up to 12 hours. If they cannot come, we ask others. If nobody can, you pay nothing.',
         'Nous demandons d’abord à la même personne, pendant 12 heures au plus. Si elle n’est pas libre, nous demandons à d’autres. Si personne ne peut venir, vous ne payez rien.',
@@ -239,8 +258,8 @@ export function write(message: Message): Written {
     case 'customer:no_match':
       return email(say('Nobody could take this time', 'Personne n’était libre à ce moment'), [
         say(
-          'You pay nothing. Open the app to try another time at the same price.',
-          'Vous ne payez rien. Ouvrez l’application pour essayer un autre moment au même prix.',
+          'You pay nothing. Open the app to try another time.',
+          'Vous ne payez rien. Ouvrez l’application pour essayer un autre moment.',
         ),
       ], visit())
     case 'customer:cleaner_cancelled':
@@ -450,8 +469,10 @@ export function write(message: Message): Written {
     }
     case 'cleaner:new_offer':
       return quick(
-        say(`New job offer: ${cash(b?.pay_cents)}`, `Nouvelle offre : ${cash(b?.pay_cents)}`),
-        `${say(b?.area_en ?? '', b?.area_fr ?? '')}, ${when}.`,
+        b?.express
+          ? say(`Express job: ${cash(b.pay_cents)}`, `Ménage Express : ${cash(b.pay_cents)}`)
+          : say(`New job offer: ${cash(b?.pay_cents)}`, `Nouvelle offre : ${cash(b?.pay_cents)}`),
+        `${say(b?.area_en ?? '', b?.area_fr ?? '')}, ${when}.${b?.express ? say(' The first to accept gets it.', ' La première personne qui accepte l’obtient.') : ''}`,
       )
     case 'cleaner:job_reminder':
       return quick(say('You have a job tomorrow', 'Vous avez un ménage demain'), `${when}.`)

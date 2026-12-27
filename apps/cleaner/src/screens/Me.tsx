@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query'
 import { View } from 'react-native'
 import { refreshCleaner, useCleaner, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
+import { ExtraWork } from '../ui/ExtraWork'
 import { toReplace } from '../ui/Papers'
 import { Tabs } from '../ui/Tabs'
 
@@ -65,6 +66,9 @@ export function MeScreen({ navigation }: ScreenProps<'Me'>) {
           { icon: 'help', title: t.help, onPress: () => navigation.navigate('Help') },
         ]}
       />
+      {(cleaner.status === 'approved' || cleaner.status === 'paused') && (
+        <ExtraWork cleaner={cleaner} />
+      )}
       <Account email={user.email} app="cleaner" />
     </Screen>
   )

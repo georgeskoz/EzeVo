@@ -1,4 +1,5 @@
 import {
+  ApiError,
   type Cleaner,
   type CleanerDocument,
   type DocumentKind,
@@ -135,14 +136,17 @@ export const refreshWork = () =>
   ])
 
 /** Says yes or no to an offer. */
-export const useAnswer = (id: string, onAnswered: (accepted: boolean) => void) =>
+export const useAnswer = (id: string, onAnswered: (accepted: boolean) => void, onGone?: () => void) =>
   useMutation({
     mutationFn: (accept: boolean) => api.answerOffer(id, accept),
     onSuccess: async (_, accept) => {
       onAnswered(accept)
       await refreshWork()
     },
-    onError: () => refreshWork(),
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'offer_gone') onGone?.()
+      return refreshWork()
+    },
   })
 
 export const latest = (cleaner: Cleaner, kind: DocumentKind): CleanerDocument | undefined =>

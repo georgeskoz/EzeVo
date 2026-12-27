@@ -7,10 +7,17 @@ const en = {
   withTax: (total: string, taxes: string, place: string) => `${total} with ${taxes} in ${place}`,
   testNote: 'This is a test. No cleaner will come and nothing is charged.',
 
+  expressTitle: 'Need a clean today?',
+  expressText: (fee: string) =>
+    `Choose Express, at any time of day, and someone comes as soon as possible for ${fee} more.`,
+  eveningText: (from: string, rate: string) =>
+    `After ${from} the price is ${rate}, and the Express fee is not added.`,
+  expressButton: 'Book Express',
+
   howTitle: 'How it works',
   steps: [
     { title: 'See your price', text: 'Tell us the size of your home and the kind of clean. The price is there before you give your name.' },
-    { title: 'Choose a day', text: 'Pick a date and a two-hour arrival window, once or as a repeat visit.' },
+    { title: 'Choose a day', text: 'Pick a date and a two-hour arrival window, day or evening, once or as a repeat visit.' },
     { title: 'A cleaner accepts', text: 'We tell you who is coming. If nobody accepts, we tell you within 2 hours and you pay nothing.' },
     { title: 'Follow the visit', text: 'See when your cleaner is on the way, write to each other, and tell us if something was missed.' },
   ],
@@ -39,10 +46,16 @@ const fr: SiteStrings = {
   withTax: (total, taxes, place) => `${total} avec ${taxes}, ${place}`,
   testNote: 'Ceci est un essai. Personne ne viendra et rien n’est facturé.',
 
+  expressTitle: 'Besoin d’un ménage aujourd’hui?',
+  expressText: (fee) =>
+    `Choisissez Express, à toute heure, et quelqu’un vient dès que possible pour ${fee} de plus.`,
+  eveningText: (from, rate) => `Après ${from}, le travail se paie ${rate} et les frais Express ne s’ajoutent pas.`,
+  expressButton: 'Réserver Express',
+
   howTitle: 'Comment ça marche',
   steps: [
     { title: 'Voyez votre prix', text: 'Indiquez la taille du logement et le type de ménage. Le prix s’affiche avant même de donner votre nom.' },
-    { title: 'Choisissez un jour', text: 'Prenez une date et une plage d’arrivée de deux heures, une seule fois ou régulièrement.' },
+    { title: 'Choisissez un jour', text: 'Prenez une date et une plage d’arrivée de deux heures, de jour ou de soir, une seule fois ou régulièrement.' },
     { title: 'Quelqu’un accepte', text: 'Nous vous disons qui viendra. Si personne n’accepte, vous le savez dans les 2 heures et ne payez rien.' },
     { title: 'Suivez la visite', text: 'Voyez quand la personne est en route, écrivez-vous, et dites-nous si quelque chose a été oublié.' },
   ],
