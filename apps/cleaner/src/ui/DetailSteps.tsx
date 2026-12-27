@@ -1,5 +1,20 @@
 import { type Cleaner, type DetailsSoFar, addDays, normalizePhone, today, typeDate } from '@marketplace/core'
-import { Button, ErrorText, Field, Heading, PleaseCheck, api, errorText } from '@marketplace/mobile'
+import {
+  Button,
+  Card,
+  Choices,
+  CountryChoice,
+  ErrorText,
+  Field,
+  Heading,
+  PleaseCheck,
+  Tile,
+  api,
+  errorText,
+  provinceName,
+  provincesOf,
+  useCatalogue,
+} from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { View } from 'react-native'
@@ -30,6 +45,12 @@ const saveDetails = (c: Cleaner, changes: Partial<DetailsSoFar>) =>
     reference_contacts: c.reference_contacts,
     ...changes,
   })
+
+/** The address is kept as one line, such as "2 Example Street, Toronto, ON". */
+function readAddress(line: string) {
+  const [, street = line, city = '', province = ''] = line.match(/^(.+), ([^,]+), ([A-Z]{2})$/) ?? []
+  return { street, city, province }
+}
 
 /** Checks the answers, saves them, and goes on. */
 export function SavingStep(
@@ -126,7 +147,12 @@ export function ContactStep(props: StepProps) {
   const { t } = useStrings()
   const { cleaner } = props
   const [phone, setPhone] = useState(showPhone(cleaner.phone))
-  const [address, setAddress] = useState(cleaner.home_address ?? '')
+  const provinces = provincesOf(useCatalogue())
+  const [address, setAddress] = useState(() => {
+    const read = readAddress(cleaner.home_address ?? '')
+    return { ...read, province: read.province || (provinces[0] ?? 'ON') }
+  })
+  const setPart = (part: Partial<typeof address>) => setAddress({ ...address, ...part })
   const [birth, setBirth] = useState(cleaner.birth_date ?? '')
   return (
     <SavingStep
@@ -134,7 +160,8 @@ export function ContactStep(props: StepProps) {
       title={t.ask.contact}
       errors={{
         [t.phone]: !normalizePhone(phone) && t.phoneInvalid,
-        [t.homeAddress]: address.trim().length < 5 && t.required,
+        [t.homeAddress]: address.street.trim().length < 5 && t.required,
+        [t.city]: address.city.trim().length < 2 && t.required,
         [t.birthDate]: !isDate(birth)
           ? t.birthDateInvalid
           : birth > addDays(today(), -6574) && t.errors.too_young,
@@ -142,7 +169,7 @@ export function ContactStep(props: StepProps) {
       save={() =>
         saveDetails(cleaner, {
           phone: normalizePhone(phone),
-          home_address: address,
+          home_address: `${address.street.trim()}, ${address.city.replaceAll(',', ' ').trim()}, ${address.province}`,
           birth_date: birth,
         })
       }
@@ -160,11 +187,26 @@ export function ContactStep(props: StepProps) {
           />
           <Field
             label={t.homeAddress}
-            value={address}
-            onChangeText={setAddress}
-            maxLength={250}
+            value={address.street}
+            onChangeText={(street) => setPart({ street })}
+            maxLength={160}
             autoComplete="street-address"
             error={error(t.homeAddress)}
+          />
+          <CountryChoice />
+          <Choices
+            label={t.province}
+            columns={2}
+            value={address.province}
+            onChange={(province) => setPart({ province })}
+            options={provinces.map((value) => ({ value, label: provinceName(value, t) }))}
+          />
+          <Field
+            label={t.city}
+            value={address.city}
+            onChangeText={(city) => setPart({ city })}
+            maxLength={60}
+            error={error(t.city)}
           />
           <Field
             label={t.birthDate}
@@ -214,8 +256,11 @@ export function ReferencesStep(props: StepProps) {
     >
       {(error) =>
         people.map((p, i) => (
-          <View key={i} className="gap-3">
-            <Heading>{t.person(i + 1)}</Heading>
+          <Card key={i}>
+            <View className="flex-row items-center gap-3">
+              <Tile name="user" size={40} />
+              <Heading>{t.person(i + 1)}</Heading>
+            </View>
             <Field
               label={t.referenceName(i + 1)}
               value={p.name}
@@ -230,7 +275,7 @@ export function ReferencesStep(props: StepProps) {
               keyboardType="phone-pad"
               error={error(t.referencePhone(i + 1))}
             />
-          </View>
+          </Card>
         ))
       }
     </SavingStep>

@@ -2,6 +2,8 @@ import type { DocumentKind } from '@marketplace/core'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { StepId } from './steps'
 
+export type ProblemKind = 'late' | 'price' | 'no-entry' | 'leave' | 'give-back'
+
 export type Routes = {
   Home: undefined
   /** `returning` is for someone who already has an account: no sign-up progress. */
@@ -13,8 +15,10 @@ export type Routes = {
   Availability: undefined
   Offer: { id: string }
   Job: { id: string }
+  Problem: { id: string; kind: ProblemKind }
   Chat: { id: string }
   Calendar: undefined
+  DaysOff: undefined
   Earnings: undefined
   Reviews: undefined
   Me: undefined

@@ -4,6 +4,8 @@ import {
   Card,
   ErrorText,
   Heading,
+  K,
+  Tile,
   api,
   errorText,
   openStripePage,
@@ -11,6 +13,7 @@ import {
   useCatalogue,
 } from '@marketplace/mobile'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { View } from 'react-native'
 import { useStrings } from '../data'
 
 /** Bank details at Stripe. Until they are in, a cleaner gets no offers that need paying. */
@@ -36,15 +39,23 @@ export function Payouts({ onlyWhenMissing }: { onlyWhenMissing?: boolean }) {
   if (!status || (onlyWhenMissing && status === 'ready')) return null
   return (
     <Card>
-      <Heading>{t.getPaid}</Heading>
+      <View className="flex-row items-center gap-3">
+        <Tile name="bank" {...(status !== 'ready' && { bg: K.sun, color: K.ink })} />
+        <View className="flex-1">
+          <Heading>{t.getPaid}</Heading>
+        </View>
+      </View>
       <Body>{{ none: t.getPaidNone, started: t.getPaidStarted, ready: t.getPaidReady, held: t.getPaidHeld }[status]}</Body>
       <ErrorText>{open.error && errorText(open.error, t)}</ErrorText>
       <Button
+        small
         kind={status === 'ready' || status === 'held' ? 'plain' : 'primary'}
         label={{ none: t.addBank, started: t.finishBank, ready: t.openPayouts, held: t.openPayouts }[status]}
         onPress={() => open.mutate()}
       />
-      <Body muted>{t.testPayments}</Body>
+      <Body muted small>
+        {t.testPayments}
+      </Body>
     </Card>
   )
 }

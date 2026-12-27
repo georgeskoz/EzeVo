@@ -1,10 +1,17 @@
 import { type Cleaner, DOCUMENT_KINDS, type DocumentKind, addDays, formatDate, today } from '@marketplace/core'
-import { Banner, Body, Button } from '@marketplace/mobile'
+import { Body, Button, Card, Heading, type IconName, List } from '@marketplace/mobile'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { isInPlace, latest, useStrings } from '../data'
 import type { Routes } from '../navigation'
-import { Rows } from './Rows'
+
+export const PAPER_ICONS: Record<DocumentKind, IconName> = {
+  id: 'card',
+  selfie: 'camera',
+  profile_photo: 'heart',
+  record_check: 'shield',
+  insurance: 'file',
+}
 
 const isRefused = (cleaner: Cleaner, kind: DocumentKind) =>
   latest(cleaner, kind)?.status === 'rejected'
@@ -30,11 +37,16 @@ export function Papers({ cleaner }: { cleaner: Cleaner }) {
     return document.status === 'approved' ? t.approved : t.inReview
   }
   return (
-    <Rows
+    <List
       items={DOCUMENT_KINDS.map((kind) => ({
+        icon: PAPER_ICONS[kind],
         title: t.documents[kind],
         note: note(kind),
-        strong: toReplace(cleaner).includes(kind),
+        look: toReplace(cleaner).includes(kind)
+          ? 'todo'
+          : latest(cleaner, kind)?.status === 'approved'
+            ? 'done'
+            : undefined,
         onPress: () => open(kind),
       }))}
     />
@@ -56,20 +68,22 @@ export function PapersToReplace({ cleaner }: { cleaner: Cleaner }) {
   return (
     <>
       {toReplace(cleaner).map((kind) => (
-        <Banner key={kind} title={t.documents[kind]}>
+        <Card key={kind} tone="sun">
+          <Heading large>{t.documents[kind]}</Heading>
           <Body>
             {isRefused(cleaner, kind)
               ? `${t.toFix}. ${t.reason(latest(cleaner, kind)?.note ?? '')}`
               : t.outOfDate}
           </Body>
           <Button kind="dark" label={t.addNewOne} onPress={() => open(kind)} />
-        </Banner>
+        </Card>
       ))}
       {endsSoon && (
-        <Banner title={t.documents.insurance}>
+        <Card tone="sun">
+          <Heading large>{t.documents.insurance}</Heading>
           <Body>{t.insuranceEnds(formatDate(insuranceEnd, lang))}</Body>
           <Button kind="dark" label={t.addNewOne} onPress={() => open('insurance')} />
-        </Banner>
+        </Card>
       )}
     </>
   )

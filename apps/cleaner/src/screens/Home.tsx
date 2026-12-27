@@ -1,136 +1,80 @@
-import {
-  type Cleaner,
-  type Job,
-  type Offer,
-  formatDate,
-  formatMoney,
-  formatWindow,
-} from '@marketplace/core'
+import { type Cleaner, type CleanerStatus, daysUntil } from '@marketplace/core'
 import {
   Account,
-  Banner,
+  Avatar,
+  Badge,
   Body,
   Button,
   Card,
+  Columns,
   ErrorText,
-  FOCUS,
   Heading,
-  LanguageSwitch,
+  HomeBar,
+  House,
+  type IconName,
+  List,
+  type ListItem,
   Loading,
   Logo,
+  Progress,
   Screen,
   ShortList,
+  TaskMark,
+  Title,
   api,
   errorText,
-  isWeb,
   usePhoneNotifications,
+  useRoomy,
   useTappedNotification,
   useUser,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
-import { type ComponentProps, useCallback } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { useCallback } from 'react'
+import { View } from 'react-native'
 import {
   LIVE_JOB,
   refreshCleaner,
-  useAnswer,
-  useArea,
   useCleanerQuery,
-  useJobsQuery,
+  useIncome,
   useOffersQuery,
   useStrings,
 } from '../data'
 import type { ScreenProps } from '../navigation'
 import { STEPS, type StepId, isDone, missingSteps } from '../steps'
-import { PapersToReplace } from '../ui/Papers'
+import { PAPER_ICONS, PapersToReplace } from '../ui/Papers'
 import { Payouts } from '../ui/Payouts'
-import { NextJob } from '../ui/Plan'
-import { Rows } from '../ui/Rows'
 import { Tabs } from '../ui/Tabs'
+import { WeekGoal } from '../ui/Weeks'
+import { JobCard, NextJob, OfferCard } from '../ui/WorkCards'
+import { Welcome } from './Welcome'
 
 type Navigation = ScreenProps<'Home'>['navigation']
-type ScreenProperties = ComponentProps<typeof Screen>
-
-function HowItWorks() {
-  const { t } = useStrings()
-  return (
-    <View className="gap-2.5">
-      <Heading>{t.howItWorks}</Heading>
-      {t.howSteps.map((text, i) => (
-        <View key={text} className="flex-row gap-3">
-          <View className="h-7 w-7 items-center justify-center rounded-full bg-brand-soft">
-            <Text className="font-bold text-[15px] text-brand">{i + 1}</Text>
-          </View>
-          <View className="flex-1">
-            <Body>{text}</Body>
-          </View>
-        </View>
-      ))}
-    </View>
-  )
+interface Props {
+  cleaner: Cleaner
+  email: string
+  navigation: Navigation
 }
 
-function Frame({
-  children,
-  ...screen
-}: Pick<ScreenProperties, 'children' | 'wide' | 'footer' | 'tabs'>) {
-  return (
-    <Screen {...screen}>
-      {/* The website has these in its menu. */}
-      {!isWeb && (
-        <View className="flex-row items-center justify-between">
-          <Logo pro />
-          <LanguageSwitch />
-        </View>
-      )}
-      {children}
-    </Screen>
-  )
-}
+/** The colour of the top of this page, which the website's menu shares. */
+export const homeTone = (status?: CleanerStatus) =>
+  status === 'rejected' || status === 'paused' ? 'quiet' : 'ink'
 
-/** The page before signing in: what this is, and what to have ready. */
-function Welcome({ navigation }: { navigation: Navigation }) {
-  const { t } = useStrings()
-  return (
-    <Frame
-      footer={
-        <>
-          <Button label={t.start} onPress={() => navigation.navigate('SignIn')} />
-          <Button
-            kind="plain"
-            label={t.haveAccount}
-            onPress={() => navigation.navigate('SignIn', { returning: true })}
-          />
-        </>
-      }
-    >
-      <Banner title={t.title}>
-        <Body>{t.intro}</Body>
-      </Banner>
-      <View className="gap-3">
-        <Heading>{t.haveReady}</Heading>
-        {t.haveReadyList.map((text) => (
-          <View key={text} className="flex-row gap-3">
-            <View className="h-6 w-6 items-center justify-center rounded-full bg-brand-soft">
-              <View className="-mt-0.5 h-3 w-1.5 rotate-45 border-b-2 border-r-2 border-brand" />
-            </View>
-            <View className="flex-1">
-              <Body>{text}</Body>
-            </View>
-          </View>
-        ))}
-        <Body muted>{t.haveReadyHelp}</Body>
-      </View>
-      {isWeb && <HowItWorks />}
-      <Button kind="plain" label={t.help} onPress={() => navigation.navigate('Help')} />
-    </Frame>
-  )
+const TOP = <HomeBar logo={<Logo />} />
+
+const ICONS: Record<StepId, IconName> = {
+  ...PAPER_ICONS,
+  name: 'user',
+  contact: 'phone',
+  references: 'chat',
+  areas: 'pin',
+  hours: 'clock',
+  kit: 'spray',
+  hst: 'tag',
 }
 
 /** The application so far, with one button for whatever comes next. */
-function Application(props: { cleaner: Cleaner; email: string; navigation: Navigation }) {
+function Application({ cleaner, email, navigation }: Props) {
   const { t } = useStrings()
-  const { cleaner, email, navigation } = props
   const send = useMutation({ mutationFn: () => api.submitApplication(), onSuccess: refreshCleaner })
   const missing = missingSteps(cleaner)
   const [next] = missing
@@ -138,7 +82,29 @@ function Application(props: { cleaner: Cleaner; email: string; navigation: Navig
   const isRefused = (id: StepId) =>
     cleaner.documents.find((d) => d.kind === id)?.status === 'rejected'
   return (
-    <Frame
+    <Screen
+      hero={{
+        tone: 'ink',
+        top: TOP,
+        children: (
+          <>
+            <View className="flex-row items-end gap-3">
+              <View className="flex-1 gap-1.5 pb-1">
+                <Title>{done === 0 ? t.getReady : next ? t.almost : t.readyToSend}</Title>
+                <Body strong>{t.stepsDone(done, STEPS.length)}</Body>
+              </View>
+              <House
+                lit={next ? Math.floor((done / STEPS.length) * 5) : 5}
+                width={110}
+                off="#7486A5"
+                sparks="#FFD24A"
+              />
+            </View>
+            <Progress label={t.stepsDone(done, STEPS.length)} value={done} max={STEPS.length} />
+            <Body muted>{next ? t.comeBackLater : t.tapToChange}</Body>
+          </>
+        ),
+      }}
       footer={
         <>
           <ErrorText>{send.error && errorText(send.error, t)}</ErrorText>
@@ -153,42 +119,44 @@ function Application(props: { cleaner: Cleaner; email: string; navigation: Navig
         </>
       }
     >
-      <Banner title={done === 0 ? t.getReady : next ? t.almost : t.readyToSend}>
-        <Body>{t.stepsDone(done, STEPS.length)}</Body>
-        <Body>{next ? t.comeBackLater : t.tapToChange}</Body>
-      </Banner>
       {cleaner.decision_note && (
-        <Card>
+        <Card tone="sunSoft">
           <Body>{t.sentBack}</Body>
-          <Body>“{cleaner.decision_note}”</Body>
+          <Body strong>“{cleaner.decision_note}”</Body>
         </Card>
       )}
-      <Rows
+      <List
         items={[
-          ...STEPS.map(({ id }) => ({
-            title: t.rows[id],
-            note: isDone(cleaner, id) ? t.done : isRefused(id) ? t.toFix : t.toAdd,
-            strong: !isDone(cleaner, id) && done > 0,
-            onPress: () => navigation.navigate('Step', { step: id, fix: true }),
-          })),
+          ...STEPS.map(
+            ({ id }): ListItem => ({
+              icon: ICONS[id],
+              title: t.rows[id],
+              note: isDone(cleaner, id) ? t.done : isRefused(id) ? t.toFix : t.toAdd,
+              look: isDone(cleaner, id) ? 'done' : done > 0 ? 'todo' : undefined,
+              onPress: () => navigation.navigate('Step', { step: id, fix: true }),
+            }),
+          ),
           {
+            icon: ICONS.hst,
             title: t.rows.hst,
             note: isDone(cleaner, 'hst') ? t.done : t.optional,
+            look: isDone(cleaner, 'hst') ? 'done' : undefined,
             onPress: () => navigation.navigate('Step', { step: 'hst', fix: true }),
           },
         ]}
       />
-      <Body muted>{t.notYet}</Body>
-      <Button kind="plain" label={t.help} onPress={() => navigation.navigate('Help')} />
+      <Body muted small>
+        {t.notYet}
+      </Body>
+      <Button small kind="quiet" icon="help" label={t.help} onPress={() => navigation.navigate('Help')} />
       <Account email={email} app="cleaner" />
-    </Frame>
+    </Screen>
   )
 }
 
 /** After sending: what we do, and how far that is. */
-function Waiting(props: { cleaner: Cleaner; email: string; navigation: Navigation }) {
+function Waiting({ cleaner, email, navigation }: Props) {
   const { t } = useStrings()
-  const { cleaner, email, navigation } = props
   const checked = STEPS.filter((s) => s.part === 2).every(
     ({ id }) => cleaner.documents.find((d) => d.kind === id)?.status === 'approved',
   )
@@ -200,135 +168,83 @@ function Waiting(props: { cleaner: Cleaner; email: string; navigation: Navigatio
     { label: t.waiting.offers, done: false },
   ]
   return (
-    <Frame>
-      <Banner title={t.submitted}>
-        <Body>{t.submittedText}</Body>
-      </Banner>
+    <Screen
+      hero={{
+        tone: 'ink',
+        top: TOP,
+        children: (
+          <>
+            <Title>{t.submitted}</Title>
+            <Body muted>{t.submittedText}</Body>
+          </>
+        ),
+      }}
+    >
       <PapersToReplace cleaner={cleaner} />
-      <View>
-        {line.map(({ label, done }, i) => (
-          <View key={label} className="flex-row gap-3.5">
-            <View className="items-center">
-              <View
-                className={`h-7 w-7 items-center justify-center rounded-full border-2 ${done ? 'border-brand bg-brand' : 'border-field bg-white'}`}
-              >
-                {done && (
-                  <View className="-mt-0.5 h-3 w-1.5 rotate-45 border-b-2 border-r-2 border-white" />
-                )}
-              </View>
-              {i < line.length - 1 && (
-                <View className={`h-6 w-0.5 ${done ? 'bg-brand' : 'bg-line'}`} />
-              )}
+      <Card>
+        {line.map(({ label, done }) => (
+          <View key={label} className="min-h-[34px] flex-row items-center gap-3.5">
+            <TaskMark round on={done} />
+            <View className="flex-1">
+              <Body strong={done}>{label}</Body>
             </View>
-            <Text className="flex-1 font-semibold text-base leading-7 text-ink">
-              {label}
-              {done && <Text className="font-body text-muted">{`  ${t.done}`}</Text>}
-            </Text>
+            {done && <Badge tone="mint">{t.done}</Badge>}
           </View>
         ))}
-      </View>
-      <Rows
+      </Card>
+      <List
         items={[
-          { title: t.myDocuments, onPress: () => navigation.navigate('MyDocuments') },
-          { title: t.availability, onPress: () => navigation.navigate('Availability') },
-          { title: t.help, onPress: () => navigation.navigate('Help') },
+          {
+            icon: 'file',
+            title: t.myDocuments,
+            onPress: () => navigation.navigate('MyDocuments'),
+          },
+          {
+            icon: 'pin',
+            title: t.availability,
+            onPress: () => navigation.navigate('Availability'),
+          },
+          { icon: 'help', title: t.help, onPress: () => navigation.navigate('Help') },
         ]}
       />
       <Account email={email} app="cleaner" />
-    </Frame>
+    </Screen>
   )
 }
 
-/** The place, the pay, the size and the time of a job or an offer. */
-function Summary({ work, light }: { work: Offer | Job; light?: boolean }) {
-  const { lang, t } = useStrings()
-  const area = useArea(work.area_id, lang)
-  const color = light ? 'text-white' : 'text-ink'
-  return (
-    <>
-      <View className="flex-row justify-between gap-3">
-        <Text className={`flex-1 font-title text-lg ${color}`}>{area}</Text>
-        <Text className={`font-title text-lg ${light ? 'text-sun' : 'text-ink'}`}>
-          {formatMoney(work.pay_cents, lang, true)}
-        </Text>
-      </View>
-      <Text className={`font-body text-base ${color}`}>
-        {t.summary(work.clean_type, work.bedrooms, work.bathrooms)}
-      </Text>
-      <Text className={`font-body text-base ${light ? 'text-white' : 'text-muted'}`}>
-        {formatDate(work.visit_date, lang)}, {formatWindow(work.window_start, lang)}
-      </Text>
-    </>
-  )
-}
-
-function OfferCard({ offer, navigation }: { offer: Offer; navigation: Navigation }) {
-  const { t } = useStrings()
-  const id = offer.booking_id
-  const answer = useAnswer(id, (accepted) => accepted && navigation.navigate('Job', { id }))
-  return (
-    <View className="gap-3 rounded-[20px] bg-ink p-5">
-      <Pressable
-        role="button"
-        onPress={() => navigation.navigate('Offer', { id })}
-        className={`gap-1 rounded-lg ${FOCUS}`}
-      >
-        <Summary work={offer} light />
-        <Text className="pt-1 font-semibold text-[15px] text-sun underline">{t.seeDetails}</Text>
-      </Pressable>
-      {answer.error && (
-        <Text role="alert" className="font-medium text-[15px] text-white">
-          {errorText(answer.error, t)}
-        </Text>
-      )}
-      <View className="flex-row gap-3">
-        <View className="flex-1">
-          <Button
-            kind="sun"
-            label={t.accept}
-            busy={answer.isPending && answer.variables}
-            disabled={answer.isPending}
-            onPress={() => answer.mutate(true)}
-          />
-        </View>
-        <View className="flex-1">
-          <Button
-            kind="plain"
-            label={t.decline}
-            busy={answer.isPending && !answer.variables}
-            disabled={answer.isPending}
-            onPress={() => answer.mutate(false)}
-          />
-        </View>
-      </View>
-    </View>
-  )
-}
-
-function JobCard({ job, navigation }: { job: Job; navigation: Navigation }) {
+function Rejected({ cleaner, email, navigation }: Props) {
   const { t } = useStrings()
   return (
-    <Pressable
-      role="button"
-      onPress={() => navigation.navigate('Job', { id: job.id })}
-      className={`gap-1 rounded-2xl border border-line bg-white p-[18px] active:bg-ground ${FOCUS}`}
-    >
-      {job.status !== 'accepted' && (
-        <Text className="font-semibold text-[15px] text-brand">{t.statuses[job.status]}</Text>
+    <Screen hero={{ tone: 'quiet', top: TOP, children: <Title>{t.rejected}</Title> }}>
+      {cleaner.decision_note && (
+        <Card>
+          <Body muted small>
+            {t.noteToYou}
+          </Body>
+          <Body strong>{cleaner.decision_note}</Body>
+        </Card>
       )}
-      <Summary work={job} />
-    </Pressable>
+      <List
+        items={[{ icon: 'help', title: t.help, onPress: () => navigation.navigate('Help') }]}
+      />
+      <Account email={email} app="cleaner" />
+    </Screen>
   )
 }
 
 /** The jobs page of an approved cleaner: offers to answer, then what is coming. */
-function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigation }) {
+function Work({ cleaner, navigation }: Props) {
   const { t } = useStrings()
-  const offers = useOffersQuery(cleaner.status === 'approved')
-  const jobs = useJobsQuery()
+  const roomy = useRoomy()
+  const approved = cleaner.status === 'approved'
+  const offers = useOffersQuery(approved)
+  const { jobs, list } = useIncome()
   const problem = offers.error ?? jobs.error
   const coming = jobs.data?.filter((j) => LIVE_JOB.includes(j.status)) ?? []
   const earlier = jobs.data?.filter((j) => !LIVE_JOB.includes(j.status)).reverse() ?? []
+  const [first] = coming
+  const name = cleaner.display_name ?? ''
+  const openJob = (id: string) => navigation.navigate('Job', { id })
   usePhoneNotifications('cleaner', true)
   useTappedNotification(
     useCallback(
@@ -339,59 +255,106 @@ function Work({ cleaner, navigation }: { cleaner: Cleaner; navigation: Navigatio
       [navigation],
     ),
   )
+  const next = <NextJob tone={roomy ? 'white' : 'sun'} jobs={coming} onOpen={openJob} />
+
   return (
-    <Frame tabs={<Tabs />}>
-      <Text role="heading" aria-level={1} className="font-display text-[27px] text-ink">
-        {t.hello(cleaner.display_name ?? '')}
-      </Text>
-      {cleaner.status === 'paused' && (
-        <Banner title={t.paused} quiet>
-          <Body>{t.pausedText}</Body>
-          {cleaner.decision_note && <Body>“{cleaner.decision_note}”</Body>}
-        </Banner>
+    <Screen
+      wide
+      tabs={<Tabs />}
+      hero={{
+        tone: homeTone(cleaner.status),
+        top: TOP,
+        children: (
+          <>
+            <View className="flex-row items-center gap-3.5">
+              <Avatar name={name} size={roomy ? 88 : 58} />
+              <View className="flex-1">
+                <Title>{t.hello(name)}</Title>
+                {approved && first && <Body>{t.nextIs(t.inDays(Math.max(0, daysUntil(first.visit_date))))}</Body>}
+              </View>
+            </View>
+            {!approved && (
+              <View className="gap-1">
+                <Heading>{t.paused}</Heading>
+                <Body>{t.pausedText}</Body>
+              </View>
+            )}
+          </>
+        ),
+      }}
+    >
+      {!approved && cleaner.decision_note && (
+        <Card>
+          <Body muted small>
+            {t.noteToYou}
+          </Body>
+          <Body strong>“{cleaner.decision_note}”</Body>
+        </Card>
       )}
       <PapersToReplace cleaner={cleaner} />
-      {cleaner.status === 'approved' && <Payouts onlyWhenMissing />}
-      <ErrorText>{problem && errorText(problem, t)}</ErrorText>
-      {cleaner.status === 'approved' && (
-        <View className="gap-3">
-          <Heading>{t.newOffers}</Heading>
-          {offers.data?.length === 0 && <Body muted>{t.noOffers}</Body>}
-          {offers.data?.map((o) => (
-            <OfferCard key={o.booking_id} offer={o} navigation={navigation} />
-          ))}
-          {!!offers.data?.length && <Body muted>{t.noHarm}</Body>}
-        </View>
-      )}
-      <NextJob jobs={coming} onOpen={(id) => navigation.navigate('Job', { id })} />
-      {jobs.data && coming.length === 0 && (
-        <View className="gap-3">
-          <Heading>{t.comingUp}</Heading>
-          <Body muted>{t.noJobs}</Body>
-        </View>
-      )}
-      {coming.length > 1 && (
-        <View className="gap-3">
-          <Heading>{t.comingUp}</Heading>
-          {coming.slice(1).map((j) => (
-            <JobCard key={j.id} job={j} navigation={navigation} />
-          ))}
-        </View>
-      )}
-      {earlier.length > 0 && (
-        <View className="gap-3">
-          <Heading>{t.earlierJobs}</Heading>
-          <ShortList items={earlier} first={1}>
-            {(j) => <JobCard key={j.id} job={j} navigation={navigation} />}
-          </ShortList>
-        </View>
-      )}
-    </Frame>
+      <Columns
+        main={
+          <>
+            {approved && <Payouts onlyWhenMissing />}
+            <ErrorText>{problem && errorText(problem, t)}</ErrorText>
+            {approved && (
+              <View className="gap-3">
+                <Heading large>{t.newOffers}</Heading>
+                {offers.data?.length === 0 && <Body muted>{t.noOffers}</Body>}
+                {offers.data?.map((o) => (
+                  <OfferCard
+                    key={o.booking_id}
+                    offer={o}
+                    onOpen={() => navigation.navigate('Offer', { id: o.booking_id })}
+                    onAccepted={() => openJob(o.booking_id)}
+                  />
+                ))}
+                {!!offers.data?.length && (
+                  <Body muted small center>
+                    {t.noHarm}
+                  </Body>
+                )}
+              </View>
+            )}
+            {!roomy && next}
+            {jobs.data && coming.length === 0 && (
+              <View className="gap-2.5">
+                <Heading>{t.comingUp}</Heading>
+                <Body muted>{t.noJobs}</Body>
+              </View>
+            )}
+            {coming.length > 1 && (
+              <View className="gap-2.5">
+                <Heading>{t.comingUp}</Heading>
+                {coming.slice(1).map((j) => (
+                  <JobCard key={j.id} job={j} onOpen={() => openJob(j.id)} />
+                ))}
+              </View>
+            )}
+            {earlier.length > 0 && (
+              <View className="gap-2.5">
+                <Heading>{t.earlierJobs}</Heading>
+                <ShortList items={earlier} first={1}>
+                  {(j) => <JobCard key={j.id} job={j} onOpen={() => openJob(j.id)} />}
+                </ShortList>
+              </View>
+            )}
+          </>
+        }
+        side={
+          roomy && (
+            <>
+              {next}
+              <WeekGoal income={list} />
+            </>
+          )
+        }
+      />
+    </Screen>
   )
 }
 
 export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
-  const { t } = useStrings()
   const user = useUser()
   const cleaner = useCleanerQuery(user)
 
@@ -407,15 +370,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     case 'submitted':
       return <Waiting {...props} />
     case 'rejected':
-      return (
-        <Frame>
-          <Banner title={t.rejected} quiet>
-            <Body>{cleaner.data.decision_note}</Body>
-          </Banner>
-          <Button kind="plain" label={t.help} onPress={() => navigation.navigate('Help')} />
-          <Account email={user.email} app="cleaner" />
-        </Frame>
-      )
+      return <Rejected {...props} />
     default:
       return <Work {...props} />
   }

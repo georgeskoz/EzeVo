@@ -1,7 +1,9 @@
 import type { DocumentKind, Photo } from '@marketplace/core'
 import {
+  Badge,
   Body,
   Button,
+  Card,
   Check,
   ErrorText,
   api,
@@ -13,55 +15,13 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { randomUUID } from 'expo-crypto'
 import { useState } from 'react'
-import { Image, Text, View } from 'react-native'
+import { Image, View } from 'react-native'
 import { isInPlace, latest, refreshCleaner, useStrings } from '../data'
 import type { StepId } from '../steps'
 import type { StepProps } from './DetailSteps'
+import { Example } from './Examples'
 import { pickPdf } from './pick-pdf'
 import { StepFrame } from './StepFrame'
-
-const LINE = 'h-2 rounded-full bg-field'
-
-/** What the photo should look like. */
-function Example({ kind, done }: { kind: DocumentKind; done: boolean }) {
-  const frame = `border-2 border-sun ${done ? '' : 'border-dashed'}`
-  const person = (
-    <>
-      <View className="h-12 w-12 rounded-full bg-line" />
-      <View className="mt-1.5 h-10 w-20 rounded-t-full bg-line" />
-    </>
-  )
-  if (kind === 'id') {
-    return (
-      <View className={`h-[140px] w-[224px] flex-row items-center gap-4 rounded-2xl px-4 ${frame}`}>
-        <View className="h-[76px] w-[60px] items-center justify-end overflow-hidden rounded-lg bg-muted">
-          <View className="h-6 w-6 rounded-full bg-line" />
-          <View className="mt-1 h-5 w-11 rounded-t-full bg-line" />
-        </View>
-        <View className="flex-1 gap-3">
-          <View className={LINE} />
-          <View className={`w-3/4 ${LINE}`} />
-          <View className={`w-5/6 ${LINE}`} />
-        </View>
-      </View>
-    )
-  }
-  if (kind === 'selfie' || kind === 'profile_photo') {
-    return (
-      <View className={`h-[164px] w-[136px] items-center justify-end overflow-hidden rounded-full pb-4 ${frame}`}>
-        {person}
-      </View>
-    )
-  }
-  return (
-    <View className={`h-[156px] w-[118px] justify-center gap-3.5 rounded-xl px-5 ${frame}`}>
-      <View className={`w-2/3 ${LINE}`} />
-      <View className={LINE} />
-      <View className={LINE} />
-      <View className={`w-1/2 ${LINE}`} />
-    </View>
-  )
-}
 
 /** One document: take it, look at it, send it. The camera comes first on a phone. */
 export function PhotoStep(
@@ -119,7 +79,7 @@ export function PhotoStep(
           if (!missingConsent) send.mutate(file)
         }}
       />
-      <Button kind="plain" label={t.chooseAgain} disabled={busy} onPress={() => setFile(undefined)} />
+      <Button kind="quiet" label={t.chooseAgain} disabled={busy} onPress={() => setFile(undefined)} />
     </>
   ) : (
     <>
@@ -127,11 +87,12 @@ export function PhotoStep(
       <Button
         kind={inPlace ? 'plain' : 'primary'}
         label={inPlace ? t.replacePhoto : hasCamera ? t.takePhoto : t.choosePhoto}
+        icon="camera"
         busy={pick.isPending}
         onPress={() => pick.mutate(capture)}
       />
       {isPaper && !inPlace && (
-        <Button kind="plain" label={t.notYetHave} onPress={() => props.onDone([])} />
+        <Button kind="quiet" label={t.notYetHave} onPress={() => props.onDone([])} />
       )}
     </>
   )
@@ -157,7 +118,7 @@ export function PhotoStep(
         <ErrorText>{`${t.toFix}. ${t.reason(stored.note ?? '')}`}</ErrorText>
       )}
       <View
-        className={`items-center justify-center gap-4 overflow-hidden rounded-[20px] bg-ink p-4 ${file && needsConsent ? '' : 'min-h-[250px]'}`}
+        className={`items-center justify-center gap-[18px] overflow-hidden rounded-[30px] bg-sky-deep p-5 ${file && needsConsent ? '' : 'min-h-[290px]'}`}
       >
         {file && !isPdf ? (
           <Image
@@ -168,32 +129,52 @@ export function PhotoStep(
             className={`w-full ${needsConsent ? 'h-[130px]' : 'h-[240px]'}`}
           />
         ) : (
-          <Example kind={kind} done={!!file || inPlace} />
+          <Example kind={kind} />
         )}
-        <Text className="text-center font-body text-[15px] text-white">
-          {file ? (isPdf ? t.pdfReady : t.lookAtPhoto) : inPlace ? `✓ ${t.received}` : t.photoTip[kind]}
-        </Text>
+        <View className="max-w-full">
+          <Badge tone={!file && inPlace ? 'mint' : 'white'} icon={file || !inPlace ? 'sparkle' : 'check'}>
+            {file ? (isPdf ? t.pdfReady : t.lookAtPhoto) : inPlace ? t.received : t.photoTip[kind]}
+          </Badge>
+        </View>
       </View>
-      {!file && (
-        <View className="flex-row gap-3">
+      {!file && (hasCamera || isPaper) && (
+        <View className="flex-row gap-2.5">
           {hasCamera && (
             <View className="flex-1">
-              <Button kind="plain" label={t.fromPhotos} onPress={() => pick.mutate(fromPhotos)} />
+              <Button
+                small
+                kind="white"
+                icon="plus"
+                label={t.fromPhotos}
+                onPress={() => pick.mutate(fromPhotos)}
+              />
             </View>
           )}
           {isPaper && (
             <View className="flex-1">
-              <Button kind="plain" label={t.chooseFile} onPress={() => pick.mutate(pickPdf)} />
+              <Button
+                small
+                kind="white"
+                icon="file"
+                label={t.chooseFile}
+                onPress={() => pick.mutate(pickPdf)}
+              />
             </View>
           )}
         </View>
       )}
       {kind === 'selfie' && (!!file || !inPlace) && (
-        <Check label={t.alsoProfile} checked={asProfile} onChange={setAsProfile} />
+        <Card>
+          <Check label={t.alsoProfile} checked={asProfile} onChange={setAsProfile} />
+        </Card>
       )}
       {needsConsent && (
         <>
-          {file && <Check label={t.consent} checked={agreed} onChange={setAgreed} />}
+          {file && (
+            <Card>
+              <Check label={t.consent} checked={agreed} onChange={setAgreed} />
+            </Card>
+          )}
           <Body muted>{t.recordNote}</Body>
         </>
       )}

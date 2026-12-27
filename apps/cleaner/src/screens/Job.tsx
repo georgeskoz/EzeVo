@@ -1,106 +1,102 @@
 import {
+  type BookingStatus,
   type Job,
   type Photo,
   type Task,
+  formatDate,
   formatMoney,
   formatWindow,
   today,
   visitTimes,
 } from '@marketplace/core'
 import {
-  AddToCalendar,
-  Banner,
+  Badge,
   Body,
   Button,
   Card,
   ChatButton,
   Check,
   ErrorText,
-  Field,
+  Fact,
+  Figure,
   Heading,
-  Loading,
+  type IconName,
+  K,
+  List,
+  type ListItem,
+  Note,
   PhotoPicker,
+  Progress,
   Reviews,
+  Rule,
   Screen,
+  Star,
   StoredPhoto,
+  Tile,
+  type Tone,
+  addToCalendar,
   api,
+  capital,
   errorText,
   isDemo,
   queryClient,
+  visitHero,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { Linking, View } from 'react-native'
-import { mapOf, refreshWork, useArea, useJobPayments, useJobsQuery, useStrings } from '../data'
-import type { ScreenProps } from '../navigation'
-import { RunningLate } from '../ui/RunningLate'
+import { LIVE_JOB, addressOf, mapOf, refreshWork, useArea, useJobPayments, useStrings } from '../data'
+import type { ProblemKind, ScreenProps } from '../navigation'
 import { SharePosition } from '../ui/SharePosition'
-import { WorkDetails } from '../ui/WorkDetails'
+import { WithJob } from '../ui/WithJob'
+import { PayDetails, WorkDetails } from '../ui/WorkDetails'
 
-/** Runs one step of the job at a time, then shows the latest state. */
-const useStep = () =>
-  useMutation({
-    mutationFn: (step: () => Promise<void>) => step(),
-    onSettled: refreshWork,
-  })
-type Step = ReturnType<typeof useStep>
-
-/** A rarely used action that explains itself before it happens. */
-function Aside(props: {
-  label: string
-  text: string
-  confirm: string
-  onConfirm: () => void
-  busy: boolean
-  children?: ReactNode
-}) {
-  const { t } = useStrings()
-  const [open, setOpen] = useState(false)
-  if (!open) return <Button kind="plain" label={props.label} onPress={() => setOpen(true)} />
-  return (
-    <Card>
-      <Heading>{props.label}</Heading>
-      <Body>{props.text}</Body>
-      {props.children}
-      <Button kind="danger" label={props.confirm} busy={props.busy} onPress={props.onConfirm} />
-      <Button kind="plain" label={t.goBack} onPress={() => setOpen(false)} />
-    </Card>
-  )
-}
-
+/** Where to go, whom to call, and how to get in. */
 function Access({ job }: { job: Job }) {
   const { t } = useStrings()
-  const address = [job.unit, job.street].filter(Boolean).join(' - ')
   const usesCode = job.access_method === 'lockbox' || job.access_method === 'door_code'
   return (
     <Card>
-      <View>
-        <Heading>{t.address}</Heading>
-        <Body>
-          {address}, {job.postal_code}
-        </Body>
+      <View className="flex-row items-center gap-3">
+        <Tile name="pin" bg={K.sun} color={K.ink} />
+        <View className="flex-1">
+          <Heading>{addressOf(job)}</Heading>
+          <Body muted>{job.postal_code}</Body>
+        </View>
       </View>
-      <Button kind="plain" label={t.openMap} onPress={() => Linking.openURL(mapOf(job))} />
+      <Button
+        small
+        kind="dark"
+        icon="directions"
+        label={t.directions}
+        onPress={() => Linking.openURL(mapOf(job))}
+      />
       {job.contact_phone && (
         <Button
+          small
           kind="plain"
+          icon="phone"
           label={t.callCustomer(job.contact_name)}
           onPress={() => Linking.openURL(`tel:${job.contact_phone}`)}
         />
       )}
-      <View>
-        <Heading>{t.gettingIn}</Heading>
-        <Body>{t.accessMethods[job.access_method]}</Body>
-        {usesCode && <Body>{job.access_code ? t.accessCode(job.access_code) : t.codeLater}</Body>}
-      </View>
+      <Rule />
+      {usesCode ? (
+        <Fact icon="key" label={`${t.gettingIn}: ${t.accessMethods[job.access_method]}`}>
+          {job.access_code ? t.accessCode(job.access_code) : t.codeLater}
+        </Fact>
+      ) : (
+        <Fact icon="key" label={t.gettingIn}>
+          {t.accessMethods[job.access_method]}
+        </Fact>
+      )}
       {job.notes && (
-        <View>
-          <Heading>{t.notes}</Heading>
-          <Body>{job.notes}</Body>
-        </View>
+        <Fact icon="file" label={t.notes}>
+          {job.notes}
+        </Fact>
       )}
       {job.photo_paths.length > 0 && (
-        <View className="gap-2">
+        <View className="gap-2.5">
           <Heading>{t.photosOfHome}</Heading>
           <View className="flex-row flex-wrap gap-2.5">
             {job.photo_paths.map((path, i) => (
@@ -109,7 +105,7 @@ function Access({ job }: { job: Job }) {
                 bucket="booking-photos"
                 path={path}
                 label={t.photo(i + 1)}
-                className="h-24 w-24 rounded-xl"
+                className="h-24 w-24 rounded-[22px]"
               />
             ))}
           </View>
@@ -119,79 +115,20 @@ function Access({ job }: { job: Job }) {
   )
 }
 
-function Calendar({ job }: { job: Job }) {
+/** Where a new price stands, once the cleaner has sent one. */
+function NewPrice({ job }: { job: Job }) {
   const { lang, t } = useStrings()
-  const area = useArea(job.area_id, lang)
+  if (!job.price_request) return null
+  const extra = formatMoney(job.price_request.extra_cents, lang)
+  const text = {
+    pending: t.priceWaiting(extra),
+    approved: t.priceApproved(extra),
+    declined: t.priceDeclined,
+  }[job.price_request.status]
   return (
-    <AddToCalendar
-      event={{
-        id: job.id,
-        title: t.calendarTitle(area),
-        ...visitTimes(job.starts_at, job.minutes),
-        place: `${[job.unit, job.street].filter(Boolean).join(' - ')}, ${job.postal_code}`,
-        details: `${job.reference}\n${formatWindow(job.window_start, lang)}`,
-      }}
-    />
-  )
-}
-
-function NewPrice({ job, step }: { job: Job; step: Step }) {
-  const { lang, t } = useStrings()
-  const [open, setOpen] = useState(false)
-  const [amount, setAmount] = useState('')
-  const [reason, setReason] = useState('')
-  const [tried, setTried] = useState(false)
-  if (job.price_request) {
-    const extra = formatMoney(job.price_request.extra_cents, lang)
-    return (
-      <Card>
-        <Body>
-          {
-            {
-              pending: t.priceWaiting(extra),
-              approved: t.priceApproved(extra),
-              declined: t.priceDeclined,
-            }[job.price_request.status]
-          }
-        </Body>
-      </Card>
-    )
-  }
-  if (!open) return <Button kind="plain" label={t.homeDifferent} onPress={() => setOpen(true)} />
-  const cents = Math.round(Number(amount.replace(',', '.').replace('$', '')) * 100)
-  const badAmount = !(cents > 0)
-  const badReason = reason.trim().length < 3
-  return (
-    <Card>
-      <Heading>{t.homeDifferent}</Heading>
-      <Field
-        label={t.extraAmount}
-        value={amount}
-        onChangeText={setAmount}
-        keyboardType="decimal-pad"
-        maxLength={8}
-        error={tried && badAmount && t.amountInvalid}
-      />
-      <Field
-        label={t.whatDiffers}
-        value={reason}
-        onChangeText={setReason}
-        multiline
-        maxLength={500}
-        error={tried && badReason && t.required}
-      />
-      <Button
-        label={t.sendPrice}
-        busy={step.isPending}
-        onPress={() => {
-          setTried(true)
-          if (!badAmount && !badReason) {
-            step.mutate(() => api.requestPrice(job.id, cents, reason.trim()))
-          }
-        }}
-      />
-      <Button kind="plain" label={t.goBack} onPress={() => setOpen(false)} />
-    </Card>
+    <Note icon="tag" tone="sunSoft">
+      <Body strong>{text}</Body>
+    </Note>
   )
 }
 
@@ -213,49 +150,76 @@ function Tasks({ job }: { job: Job }) {
   return (
     <Card>
       <Heading>{t.whatToDo}</Heading>
+      <Progress
+        label={t.progress(job.tasks_done.length, job.tasks.length)}
+        value={job.tasks_done.length}
+        max={job.tasks.length}
+      />
+      <View>
       {job.tasks.map((task) => (
         <Check
           key={task}
-          label={job.focus.includes(task) ? `★ ${t.tasks[task]}` : t.tasks[task]}
+          label={t.tasks[task]}
+          star={job.focus.includes(task) && <Star size={20} color={K.ink} />}
           checked={job.tasks_done.includes(task)}
           onChange={(done) => tick.mutate({ task, done })}
         />
       ))}
+      </View>
       <ErrorText>{tick.error && errorText(tick.error, t)}</ErrorText>
     </Card>
   )
 }
 
-export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
+const TONES: Partial<Record<BookingStatus, Tone>> = {
+  on_the_way: 'sun',
+  arrived: 'sun',
+  finished: 'sun',
+  cancelled: 'quiet',
+}
+
+/** What the coloured top says, under the name of the step. */
+function State({ job }: { job: Job }) {
   const { lang, t } = useStrings()
-  const { id } = route.params
-  const jobs = useJobsQuery()
-  const payments = useJobPayments()
-  const job = jobs.data?.find((j) => j.id === id)
-  const step = useStep()
-  const giveBack = useMutation({
-    mutationFn: () => api.cancelJob(id),
-    onSuccess: async () => {
-      navigation.goBack()
-      await refreshWork()
-    },
+  switch (job.status) {
+    case 'accepted':
+      return (
+        <Body strong>
+          {capital(formatDate(job.visit_date, lang))}, {formatWindow(job.window_start, lang)}
+        </Body>
+      )
+    case 'arrived':
+      return <Body>{t.checkHome}</Body>
+    case 'in_progress':
+      return <Body>{t.progress(job.tasks_done.length, job.tasks.length)}</Body>
+    case 'finished':
+      return <Body>{t.finishedText}</Body>
+    case 'cancelled':
+      return job.cancellation_fee_cents ? (
+        <Body>{t.cancelledShare(formatMoney(job.late_cancel_cleaner_share_cents, lang))}</Body>
+      ) : null
+    default:
+      return null
+  }
+}
+
+function Page({ job, navigation }: { job: Job } & Pick<ScreenProps<'Job'>, 'navigation'>) {
+  const { lang, t } = useStrings()
+  const { id, status } = job
+  const payment = useJobPayments()?.[id]
+  const area = useArea(job.area_id, lang)
+  const step = useMutation({
+    mutationFn: (run: () => Promise<void>) => run(),
+    onSettled: refreshWork,
   })
   const [kitchen, setKitchen] = useState<Photo[]>([])
   const [bathroom, setBathroom] = useState<Photo[]>([])
-  const [reason, setReason] = useState('')
-  const [leaving, setLeaving] = useState(false)
 
-  if (!job) {
-    return <Loading failed={!jobs.isFetching && !giveBack.isSuccess} onRetry={jobs.refetch} />
-  }
-  const { status } = job
-  const live = ['accepted', 'on_the_way', 'arrived', 'in_progress'].includes(status)
-  const priceWaits = job.price_request?.status === 'pending'
+  const live = LIVE_JOB.includes(status)
   const allDone = job.tasks.every((task) => job.tasks_done.includes(task))
   const [kitchenPhoto] = kitchen
   const [bathroomPhoto] = bathroom
   const photos = kitchenPhoto && bathroomPhoto ? { kitchen: kitchenPhoto, bathroom: bathroomPhoto } : null
-
   const finishNote =
     allDone && (photos || !job.photo_consent)
       ? t.finishNote
@@ -263,62 +227,111 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
         ? t.finishFirstPhotos
         : t.finishFirst
 
-  const next = {
-    accepted: { label: t.startWay, note: t.startWayNote, run: () => api.advanceJob(id, 'on_the_way') },
-    on_the_way: { label: t.haveArrived, note: null, run: () => api.advanceJob(id, 'arrived') },
+  const next: { label: string; icon: IconName; note?: string; run: () => Promise<void> } | undefined = {
+    accepted: {
+      label: t.startWay,
+      icon: 'directions' as const,
+      note: t.startWayNote,
+      run: () => api.advanceJob(id, 'on_the_way'),
+    },
+    on_the_way: {
+      label: t.haveArrived,
+      icon: 'pin' as const,
+      run: () => api.advanceJob(id, 'arrived'),
+    },
     arrived: {
       label: t.startCleaning,
-      note: t.checkHome,
+      icon: 'sparkle' as const,
       run: () => api.advanceJob(id, 'in_progress'),
     },
-    in_progress: { label: t.finish, note: finishNote, run: () => api.finishJob(id, photos) },
+    in_progress: {
+      label: t.finish,
+      icon: 'check' as const,
+      note: finishNote,
+      run: () => api.finishJob(id, photos),
+    },
   }[status as string]
   const blocked =
-    (status === 'arrived' && priceWaits) ||
+    (status === 'arrived' && job.price_request?.status === 'pending') ||
     (status === 'in_progress' && !(allDone && (photos || !job.photo_consent)))
 
-  const payment = payments?.[id]
   const dueSoon = job.visit_date <= today()
   const canBeLate = status === 'on_the_way' || (status === 'accepted' && (dueSoon || isDemo))
+  const open = (kind: ProblemKind) => () => navigation.navigate('Problem', { id, kind })
+  const actions: (ListItem | false)[] = [
+    status === 'accepted' &&
+      addToCalendar(
+        {
+          id,
+          title: t.calendarTitle(area),
+          ...visitTimes(job.starts_at, job.minutes),
+          place: `${addressOf(job)}, ${job.postal_code}`,
+          details: `${job.reference}\n${formatWindow(job.window_start, lang)}`,
+        },
+        t,
+      ),
+    canBeLate && {
+      icon: 'clock',
+      title: t.late,
+      detail: job.late_minutes ? t.lateTold(job.late_minutes) : undefined,
+      onPress: open('late'),
+    },
+    status === 'arrived' &&
+      !job.price_request && { icon: 'tag', title: t.homeDifferent, onPress: open('price') },
+    status === 'arrived' && { icon: 'key', title: t.cannotEnter, onPress: open('no-entry') },
+    (status === 'arrived' || status === 'in_progress') && {
+      icon: 'alert',
+      title: t.leave,
+      look: 'danger',
+      onPress: open('leave'),
+    },
+    (status === 'accepted' || status === 'on_the_way') && {
+      icon: 'x',
+      title: t.cancelJob,
+      look: 'danger',
+      onPress: open('give-back'),
+    },
+  ]
+  const chat = <ChatButton bookingId={id} onPress={() => navigation.navigate('Chat', { id })} />
+  const cleaning = status === 'in_progress'
+
   return (
     <Screen
-      title={t.job}
       onBack={navigation.goBack}
+      hero={visitHero({
+        tone: TONES[status] ?? 'ink',
+        status,
+        title: t.statuses[status],
+        reference: job.reference,
+        children: <State job={job} />,
+      })}
       footer={
         next && (
           <>
             <ErrorText>{step.error && errorText(step.error, t)}</ErrorText>
             <Button
+              icon={next.icon}
               label={next.label}
               busy={step.isPending}
               disabled={blocked}
               onPress={() => step.mutate(next.run)}
             />
-            {next.note && <Body muted>{next.note}</Body>}
+            {next.note && (
+              <Body muted small center>
+                {next.note}
+              </Body>
+            )}
           </>
         )
       }
     >
-      <Banner title={t.statuses[status]} quiet={status === 'cancelled'}>
-        {status === 'in_progress' && <Body>{t.progress(job.tasks_done.length, job.tasks.length)}</Body>}
-        {status === 'finished' && <Body>{t.finishedText}</Body>}
-        {status === 'cancelled' && !!job.cancellation_fee_cents && (
-          <Body>{t.cancelledShare(formatMoney(job.late_cancel_cleaner_share_cents, lang))}</Body>
-        )}
-        <Body>{job.reference}</Body>
-      </Banner>
       {payment?.waiting && dueSoon && (
-        <Card>
-          <Body>{t.cardWaiting}</Body>
-        </Card>
+        <Note icon="alert" tone="sunSoft">
+          <Body strong>{t.cardWaiting}</Body>
+        </Note>
       )}
-      {!!payment?.tip_cents && (
-        <Card>
-          <Body>{t.tipReceived(formatMoney(payment.tip_cents, lang))}</Body>
-        </Card>
-      )}
-      {status === 'arrived' && <NewPrice job={job} step={step} />}
-      {status === 'in_progress' && (
+      <NewPrice job={job} />
+      {cleaning && (
         <>
           <Tasks job={job} />
           {job.photo_consent && (
@@ -329,72 +342,58 @@ export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
               <PhotoPicker label={t.bathroomPhoto} photos={bathroom} max={1} onChange={setBathroom} />
             </Card>
           )}
+          {chat}
         </>
       )}
-      {canBeLate && <RunningLate job={job} />}
       {status === 'on_the_way' && <SharePosition bookingId={id} />}
       {status === 'finished' && (
-        <Reviews bookingId={id} ask={t.rateCustomer} theirs={t.customerReview} />
+        <>
+          <Card>
+            <View className="flex-row items-center gap-3">
+              <Tile name="bank" bg={K.sun} color={K.ink} />
+              <View className="flex-1">
+                <Body muted small>
+                  {t.jobSummary.receive}
+                </Body>
+                <Figure size={38}>{formatMoney(job.pay_cents, lang, true)}</Figure>
+              </View>
+            </View>
+            {!!payment?.tip_cents && (
+              <Badge tone="mint" icon="heart">
+                {t.tipReceived(formatMoney(payment.tip_cents, lang))}
+              </Badge>
+            )}
+            <Body muted small>
+              {payment ? t.getPaidReady : t.noPayYet}
+            </Body>
+          </Card>
+          <Reviews bookingId={id} ask={t.rateCustomer} theirs={t.customerReview} />
+        </>
       )}
-      <ChatButton bookingId={id} onPress={() => navigation.navigate('Chat', { id })} />
-      {live && job.focus.length > 0 && (
-        <Card>
+      {live && <Access job={job} />}
+      {!cleaning && chat}
+      {live && !cleaning && job.focus.length > 0 && (
+        <Card tone="sunSoft">
           <Heading>{t.mattersMost}</Heading>
           {job.focus.map((task) => (
-            <Body key={task}>★ {t.tasks[task]}</Body>
+            <View key={task} className="flex-row items-center gap-2.5">
+              <Star size={20} color={K.ink} />
+              <Body>{t.tasks[task]}</Body>
+            </View>
           ))}
         </Card>
       )}
-      {live && <Access job={job} />}
       <WorkDetails work={job} />
-      {status === 'accepted' && <Calendar job={job} />}
-      {!live && !payment && <Body muted>{t.noPayYet}</Body>}
-      {(status === 'accepted' || status === 'on_the_way') && (
-        <Aside
-          label={t.cancelJob}
-          text={t.cancelText}
-          confirm={t.cancelConfirm}
-          busy={giveBack.isPending}
-          onConfirm={() => giveBack.mutate()}
-        >
-          <ErrorText>{giveBack.error && errorText(giveBack.error, t)}</ErrorText>
-        </Aside>
-      )}
-      {status === 'arrived' && (
-        <Aside
-          label={t.cannotEnter}
-          text={t.cannotEnterText}
-          confirm={t.cannotEnterConfirm}
-          busy={step.isPending}
-          onConfirm={() => step.mutate(() => api.reportNoAccess(id))}
-        />
-      )}
-      {(status === 'arrived' || status === 'in_progress') && (
-        <Aside
-          label={t.leave}
-          text={t.leaveText}
-          confirm={t.leaveConfirm}
-          busy={step.isPending}
-          onConfirm={() => {
-            setLeaving(true)
-            if (reason.trim().length >= 3) step.mutate(() => api.leaveJob(id, reason.trim()))
-          }}
-        >
-          <Button
-            kind="plain"
-            label={t.emergency}
-            onPress={() => Linking.openURL('tel:911')}
-          />
-          <Field
-            label={t.leaveReason}
-            value={reason}
-            onChangeText={setReason}
-            multiline
-            maxLength={2000}
-            error={leaving && reason.trim().length < 3 && t.required}
-          />
-        </Aside>
-      )}
+      <PayDetails work={job} />
+      {live && <List items={actions} />}
     </Screen>
+  )
+}
+
+export function JobScreen({ navigation, route }: ScreenProps<'Job'>) {
+  return (
+    <WithJob id={route.params.id}>
+      {(job) => <Page job={job} navigation={navigation} />}
+    </WithJob>
   )
 }

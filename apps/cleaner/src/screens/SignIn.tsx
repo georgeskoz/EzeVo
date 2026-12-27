@@ -48,7 +48,7 @@ export function SignInScreen({ navigation, route }: ScreenProps<'SignIn'>) {
           <>
             <ErrorText>{verify.error && errorText(verify.error, t)}</ErrorText>
             <Button label={t.confirm} busy={verify.isPending} onPress={() => verify.mutate()} />
-            <Button kind="plain" label={t.otherEmail} onPress={signIn.startOver} />
+            <Button kind="quiet" label={t.otherEmail} onPress={signIn.startOver} />
           </>
         }
       >

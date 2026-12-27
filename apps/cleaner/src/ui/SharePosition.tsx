@@ -1,4 +1,4 @@
-import { Body, Card, Check, ErrorText, api, isDemo } from '@marketplace/mobile'
+import { Card, ErrorText, Toggle, api, isDemo } from '@marketplace/mobile'
 import * as Location from 'expo-location'
 import { useEffect, useState } from 'react'
 import { useStrings } from '../data'
@@ -42,15 +42,15 @@ export function SharePosition({ bookingId }: { bookingId: string }) {
 
   return (
     <Card>
-      <Check
+      <Toggle
         label={t.sharePosition}
+        help={t.sharePositionHelp}
         checked={on}
         onChange={(next) => {
           setRefused(false)
           setOn(next)
         }}
       />
-      <Body muted>{t.sharePositionHelp}</Body>
       <ErrorText>{refused && t.positionRefused}</ErrorText>
     </Card>
   )

@@ -1,19 +1,23 @@
-import { TIME_ZONE, formatMoney } from '@marketplace/core'
+import { formatMoney } from '@marketplace/core'
 import {
-  Banner,
+  Badge,
   Body,
   Button,
   ErrorText,
+  Icon,
+  K,
   Loading,
   Screen,
   errorText,
 } from '@marketplace/mobile'
-import { useAnswer, useOffersQuery, useStrings } from '../data'
+import { Text, View } from 'react-native'
+import { perHour, useAnswer, useClock, useOffersQuery, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
-import { WorkDetails } from '../ui/WorkDetails'
+import { PayDetails, WorkDetails } from '../ui/WorkDetails'
 
 export function OfferScreen({ navigation, route }: ScreenProps<'Offer'>) {
   const { lang, t } = useStrings()
+  const clock = useClock()
   const { id } = route.params
   const offers = useOffersQuery(true)
   const offer = offers.data?.find((o) => o.booking_id === id)
@@ -31,15 +35,35 @@ export function OfferScreen({ navigation, route }: ScreenProps<'Offer'>) {
       </Screen>
     )
   }
-  const closes = new Intl.DateTimeFormat(lang === 'fr' ? 'fr-CA' : 'en-CA', {
-    timeStyle: 'short',
-    timeZone: TIME_ZONE,
-  }).format(new Date(offer.offers_until))
-
   return (
     <Screen
-      title={t.newOffer}
       onBack={navigation.goBack}
+      hero={{
+        tone: 'ink',
+        end: (
+          <Badge tone="sun" icon="clock">
+            {t.answerBy(clock(offer.offers_until))}
+          </Badge>
+        ),
+        children: (
+          <>
+            <View>
+              <Body strong>{t.newOffer}</Body>
+              <Text
+                role="heading"
+                aria-level={1}
+                className="font-title text-[58px] leading-[64px] tracking-[-1px] text-sun"
+              >
+                {formatMoney(offer.pay_cents, lang, true)}
+              </Text>
+            </View>
+            <View>
+              <Body strong>{t.perHour(perHour(offer, lang))}</Body>
+              <Body small>{t.jobSummary.receiveNote}</Body>
+            </View>
+          </>
+        ),
+      }}
       footer={
         <>
           <ErrorText>{answer.error && errorText(answer.error, t)}</ErrorText>
@@ -50,7 +74,7 @@ export function OfferScreen({ navigation, route }: ScreenProps<'Offer'>) {
             onPress={() => answer.mutate(true)}
           />
           <Button
-            kind="plain"
+            kind="quiet"
             label={t.decline}
             busy={answer.isPending && !answer.variables}
             disabled={answer.isPending}
@@ -59,13 +83,16 @@ export function OfferScreen({ navigation, route }: ScreenProps<'Offer'>) {
         </>
       }
     >
-      <Banner title={formatMoney(offer.pay_cents, lang, true)}>
-        <Body>{t.perHour(formatMoney(Math.round((offer.pay_cents * 60) / offer.minutes), lang, true))}</Body>
-        <Body>{t.jobSummary.receiveNote}</Body>
-        <Body>{t.answerBy(closes)}</Body>
-      </Banner>
       <WorkDetails work={offer} />
-      <Body muted>{t.addressLater}</Body>
+      <PayDetails work={offer} />
+      <View className="flex-row gap-3">
+        <Icon name="pin" color={K.muted} />
+        <View className="flex-1">
+          <Body muted small>
+            {t.addressLater}
+          </Body>
+        </View>
+      </View>
     </Screen>
   )
 }

@@ -1,5 +1,15 @@
-import { type CleanerAvailability, type Lang, WINDOWS, formatWindow, isOpen } from '@marketplace/core'
-import { Body, Button, Check, Heading, nameOf, useCatalogue } from '@marketplace/mobile'
+import { type CleanerAvailability, type Lang, WINDOWS, formatWindow } from '@marketplace/core'
+import {
+  Body,
+  Button,
+  Card,
+  Heading,
+  List,
+  PlacePicker,
+  Toggle,
+  nameOf,
+  useCatalogue,
+} from '@marketplace/mobile'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useCities, useStrings } from '../data'
@@ -8,49 +18,49 @@ import { Chips } from './Chips'
 const toggle = <T,>(list: T[], item: T) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
 
-/** Areas of the first city, and of any other city once it is opened. */
+/** Country, province and city, then the areas of that city. Areas picked elsewhere stay picked. */
 export function AreaChoice(props: { areas: string[]; onChange: (areas: string[]) => void }) {
   const { lang, t } = useStrings()
   const catalogue = useCatalogue()
   const cities = useCities()
-  const areasOf = (cityId: string) => catalogue.areas.filter((a) => a.city_id === cityId)
-  const [opened, setOpened] = useState<string[]>(() =>
-    cities
-      .filter((city, i) => i === 0 || areasOf(city.id).some((a) => props.areas.includes(a.id)))
-      .map((city) => city.id),
+  const chosenIn = (cityId: string) =>
+    catalogue.areas.filter((a) => a.city_id === cityId && props.areas.includes(a.id))
+  const [cityId, setCityId] = useState(
+    () => (cities.find((city) => chosenIn(city.id).length > 0) ?? cities[0])?.id ?? '',
   )
-  const others = cities.filter((city) => !opened.includes(city.id))
-  const cityName = (city: (typeof cities)[number]) =>
-    isOpen(city.status) ? nameOf(city, lang) : t.opensSoon(nameOf(city, lang))
+  const city = catalogue.cities.find((c) => c.id === cityId)
+  const others = catalogue.cities.filter((c) => c.id !== cityId && chosenIn(c.id).length > 0)
+  const title = t.areasIn(city ? nameOf(city, lang) : '')
   return (
     <>
-      {cities
-        .filter((city) => opened.includes(city.id))
-        .map((city) => (
-          <View key={city.id} className="gap-2.5">
-            <Heading>{cityName(city)}</Heading>
-            <Chips
-              label={nameOf(city, lang)}
-              items={areasOf(city.id).map((area) => ({
-                id: area.id,
-                label: nameOf(area, lang),
-                on: props.areas.includes(area.id),
-                onPress: () => props.onChange(toggle(props.areas, area.id)),
-              }))}
-            />
-          </View>
-        ))}
+      <PlacePicker cityId={cityId} onChange={setCityId} />
+      <View className="gap-2.5">
+        <Heading>{title}</Heading>
+        <Chips
+          label={title}
+          items={catalogue.areas
+            .filter((a) => a.city_id === cityId)
+            .map((area) => ({
+              id: area.id,
+              label: nameOf(area, lang),
+              on: props.areas.includes(area.id),
+              onPress: () => props.onChange(toggle(props.areas, area.id)),
+            }))}
+        />
+      </View>
       {others.length > 0 && (
         <View className="gap-2.5">
-          <Heading>{t.otherCities}</Heading>
-          {others.map((city) => (
-            <Button
-              key={city.id}
-              kind="plain"
-              label={cityName(city)}
-              onPress={() => setOpened([...opened, city.id])}
-            />
-          ))}
+          <Heading>{t.alsoChosen}</Heading>
+          <List
+            items={others.map((other) => ({
+              icon: 'pin',
+              title: nameOf(other, lang),
+              detail: chosenIn(other.id)
+                .map((area) => nameOf(area, lang))
+                .join(', '),
+              onPress: () => setCityId(other.id),
+            }))}
+          />
         </View>
       )}
     </>
@@ -82,6 +92,7 @@ export function HoursChoice(props: { slots: number[]; onChange: (slots: number[]
           <View key={day} className="gap-2">
             <Heading>{t.days[day]}</Heading>
             <Chips
+              columns={2}
               label={t.days[day] ?? ''}
               items={WINDOWS.map((hour) => {
                 const slot = day * 100 + hour
@@ -97,6 +108,7 @@ export function HoursChoice(props: { slots: number[]; onChange: (slots: number[]
           </View>
         ))}
         <Button
+          small
           kind="plain"
           label={t.sameTimes}
           onPress={() => {
@@ -115,6 +127,7 @@ export function HoursChoice(props: { slots: number[]; onChange: (slots: number[]
       <View className="gap-2.5">
         <Heading>{t.whichDays}</Heading>
         <Chips
+          columns={7}
           label={t.whichDays}
           items={WEEK.map((day) => ({
             id: day,
@@ -128,6 +141,7 @@ export function HoursChoice(props: { slots: number[]; onChange: (slots: number[]
       <View className="gap-2.5">
         <Heading>{t.whichTimes}</Heading>
         <Chips
+          columns={2}
           label={t.whichTimes}
           items={WINDOWS.map((hour) => ({
             id: hour,
@@ -138,7 +152,7 @@ export function HoursChoice(props: { slots: number[]; onChange: (slots: number[]
         />
         <Body muted>{t.sameTimesHelp}</Body>
       </View>
-      <Button kind="plain" label={t.timesApart} onPress={() => setApart(true)} />
+      <Button small kind="plain" label={t.timesApart} onPress={() => setApart(true)} />
     </>
   )
 }
@@ -153,6 +167,7 @@ export function KitChoice(props: { kit: Kit; onChange: (kit: Kit) => void }) {
       <View className="gap-2.5">
         <Heading>{t.whichLanguages}</Heading>
         <Chips
+          columns={2}
           label={t.whichLanguages}
           items={(['en', 'fr'] as Lang[]).map((l) => ({
             id: l,
@@ -162,15 +177,14 @@ export function KitChoice(props: { kit: Kit; onChange: (kit: Kit) => void }) {
           }))}
         />
       </View>
-      <View className="gap-1">
-        <Heading>{t.supplies}</Heading>
-        <Check
+      <Card>
+        <Toggle
           label={t.bringSupplies}
+          help={t.bringSuppliesHelp}
           checked={kit.has_supplies}
           onChange={(has_supplies) => props.onChange({ ...kit, has_supplies })}
         />
-        <Body muted>{t.bringSuppliesHelp}</Body>
-      </View>
+      </Card>
     </>
   )
 }

@@ -106,6 +106,7 @@ const en = {
   notYet: 'We will ask for bank details later, when payments are ready.',
   send: 'Send my application',
   sentBack: 'We need a change before we can go on:',
+  noteToYou: 'Our note to you',
   submitted: 'We are reviewing your application',
   submittedText:
     'A person checks every document and calls your references. We will also arrange a short video call. You can come back here to see where things stand.',
@@ -160,11 +161,11 @@ const en = {
   reason: (note: string) => `Why: ${note}`,
 
   availability: 'Areas and hours',
-  opensSoon: (city: string) => `${city} (opens soon)`,
   days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
   whichLanguages: 'Languages you speak',
   areasHelp: 'Tap every area that suits you.',
-  otherCities: 'Other cities',
+  areasIn: (city: string) => `Areas in ${city}`,
+  alsoChosen: 'Also chosen',
   hoursHelp: 'Pick your days, then your times. You can change this any time.',
   whichDays: 'Days',
   whichTimes: 'When you can arrive',
@@ -178,7 +179,6 @@ const en = {
   chooseTime: 'Choose at least one time.',
   chooseLanguage: 'Choose at least one language.',
 
-  mainPages: 'Main pages',
   tabs: { Home: 'Jobs', Calendar: 'Calendar', Earnings: 'Earnings', Me: 'Me' },
   comingUp: 'Coming up',
   seeDetails: 'See the details',
@@ -198,6 +198,9 @@ const en = {
 
   hello: (name: string) => `Hello ${name}`,
   newOffers: 'New job offers',
+  newOne: 'New',
+  example: 'Example',
+  nextIs: (when: string) => `Your next job: ${when.toLowerCase()}`,
   noOffers: 'No offers right now. New ones show here as soon as they match your areas and hours.',
   noJobs: 'You have no jobs coming up.',
   earlierJobs: 'Earlier jobs',
@@ -243,7 +246,6 @@ const en = {
   } as Record<BookingStatus, string>,
   progress: (done: number, all: number) => `${done} of ${all} done`,
   address: 'Address',
-  openMap: 'Open in maps',
   callCustomer: (name: string) => `Call ${name}`,
   gettingIn: 'Getting in',
   accessMethods: {
@@ -268,6 +270,7 @@ const en = {
     'The customer kept the original price. Agree on what to leave out, or leave the job.',
   homeDifferent: 'Home does not match? Send a new price',
   extraAmount: 'Amount to add, before tax',
+  sendNewPrice: 'Send a new price',
   amountInvalid: 'Write an amount in dollars, like 40.',
   whatDiffers: 'What is different?',
   sendPrice: 'Send to the customer',
@@ -381,7 +384,6 @@ const en = {
   },
 
   monthTotal: 'Total',
-  yourRating: 'Your rating',
 }
 
 export type Strings = typeof en
@@ -488,6 +490,7 @@ const fr: Strings = {
   notYet: 'Nous demanderons vos coordonnées bancaires plus tard, quand les paiements seront prêts.',
   send: 'Envoyer ma demande',
   sentBack: 'Il faut une correction avant de continuer :',
+  noteToYou: 'Notre message pour vous',
   submitted: 'Nous étudions votre demande',
   submittedText:
     'Une personne vérifie chaque document et appelle vos références. Nous organiserons aussi un court appel vidéo. Revenez ici pour suivre votre demande.',
@@ -542,11 +545,11 @@ const fr: Strings = {
   reason: (note) => `Raison : ${note}`,
 
   availability: 'Secteurs et heures',
-  opensSoon: (city) => `${city} (bientôt)`,
   days: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'],
   whichLanguages: 'Langues parlées',
   areasHelp: 'Touchez tous les secteurs qui vous conviennent.',
-  otherCities: 'Autres villes',
+  areasIn: (city) => `Secteurs à ${city}`,
+  alsoChosen: 'Aussi choisis',
   hoursHelp: 'Choisissez vos jours, puis vos heures. Vous pouvez les changer en tout temps.',
   whichDays: 'Jours',
   whichTimes: 'Heures d’arrivée',
@@ -561,7 +564,6 @@ const fr: Strings = {
   chooseTime: 'Choisissez au moins une plage.',
   chooseLanguage: 'Choisissez au moins une langue.',
 
-  mainPages: 'Pages principales',
   tabs: { Home: 'Ménages', Calendar: 'Calendrier', Earnings: 'Revenus', Me: 'Moi' },
   comingUp: 'À venir',
   seeDetails: 'Voir les détails',
@@ -581,6 +583,9 @@ const fr: Strings = {
 
   hello: (name) => `Bonjour ${name}`,
   newOffers: 'Nouvelles offres',
+  newOne: 'Nouveau',
+  example: 'Exemple',
+  nextIs: (when) => `Votre prochain ménage : ${when.toLowerCase()}`,
   noOffers:
     'Aucune offre pour le moment. Elles s’affichent ici dès qu’elles correspondent à vos secteurs et à vos heures.',
   noJobs: 'Aucun ménage à venir.',
@@ -627,7 +632,6 @@ const fr: Strings = {
   },
   progress: (done, all) => `${done} sur ${all} terminées`,
   address: 'Adresse',
-  openMap: 'Ouvrir la carte',
   callCustomer: (name) => `Appeler ${name}`,
   gettingIn: 'Pour entrer',
   accessMethods: {
@@ -652,6 +656,7 @@ const fr: Strings = {
     'Le prix de départ est maintenu. Entendez-vous sur ce qui sera laissé de côté, ou quittez le ménage.',
   homeDifferent: 'Le logement est différent? Proposer un nouveau prix',
   extraAmount: 'Montant à ajouter, avant taxes',
+  sendNewPrice: 'Proposer un nouveau prix',
   amountInvalid: 'Écrivez un montant en dollars, comme 40.',
   whatDiffers: 'Qu’est-ce qui est différent?',
   sendPrice: 'Envoyer la proposition',
@@ -766,7 +771,6 @@ const fr: Strings = {
   },
 
   monthTotal: 'Total',
-  yourRating: 'Votre note',
 }
 
 export const strings: Record<Lang, Strings> = { en, fr }

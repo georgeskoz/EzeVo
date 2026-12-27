@@ -4,7 +4,10 @@ import {
   type DocumentKind,
   type Job,
   type Lang,
+  type Offer,
+  TIME_ZONE,
   type User,
+  formatMoney,
   isOpen,
   serviceStatus,
   today,
@@ -85,8 +88,43 @@ export const useDaysOffQuery = () =>
 
 export const LIVE_JOB = ['accepted', 'on_the_way', 'arrived', 'in_progress']
 
+export const addressOf = (job: Job) => [job.unit, job.street].filter(Boolean).join(' - ')
+
 export const mapOf = (job: Job) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${job.street}, ${job.postal_code}`)}`
+
+/** What a job brings in: the pay for a finished one, the share of the fee for a late cancellation. */
+const earned = (job: Job) =>
+  job.status === 'finished'
+    ? job.pay_cents
+    : job.status === 'cancelled' && job.cancellation_fee_cents
+      ? job.late_cancel_cleaner_share_cents
+      : 0
+
+/** Everything that brought in money, the newest first. Tips are included in `cents`. */
+export function useIncome() {
+  const jobs = useJobsQuery()
+  const payments = useJobPayments()
+  const list = (jobs.data ?? [])
+    .filter((job) => earned(job) > 0)
+    .reverse()
+    .map((job) => {
+      const tip = payments?.[job.id]?.tip_cents ?? 0
+      return { id: job.id, date: job.visit_date, tip, cents: earned(job) + tip }
+    })
+  return { jobs, list }
+}
+export type Income = ReturnType<typeof useIncome>['list']
+
+export const perHour = (work: Pick<Offer, 'pay_cents' | 'minutes'>, lang: Lang) =>
+  formatMoney(Math.round((work.pay_cents * 60) / work.minutes), lang, true)
+
+/** "4:00 p.m." */
+export function useClock() {
+  const { lang } = useStrings()
+  const format = new Intl.DateTimeFormat(`${lang}-CA`, { timeStyle: 'short', timeZone: TIME_ZONE })
+  return (time: string) => format.format(new Date(time))
+}
 
 export const refreshCleaner = () => queryClient.invalidateQueries({ queryKey: ['cleaner'] })
 export const refreshWork = () =>

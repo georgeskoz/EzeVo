@@ -1,38 +1,70 @@
-import { Account, LanguageSwitch, Loading, Screen, isWeb, useUser } from '@marketplace/mobile'
+import {
+  Account,
+  Avatar,
+  HomeBar,
+  List,
+  Loading,
+  Logo,
+  RatingLine,
+  Screen,
+  Title,
+  api,
+  useUser,
+} from '@marketplace/mobile'
+import { useQuery } from '@tanstack/react-query'
 import { View } from 'react-native'
 import { refreshCleaner, useCleaner, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
 import { toReplace } from '../ui/Papers'
-import { Rows } from '../ui/Rows'
 import { Tabs } from '../ui/Tabs'
 
 export function MeScreen({ navigation }: ScreenProps<'Me'>) {
   const { t } = useStrings()
   const user = useUser()
   const cleaner = useCleaner()
+  const rating = useQuery({
+    queryKey: ['my-rating'],
+    queryFn: () => api.getMyRating(),
+    refetchOnMount: 'always',
+  }).data
   if (!user || !cleaner) return <Loading failed={false} onRetry={refreshCleaner} />
   const replace = toReplace(cleaner).length > 0
+  const name = cleaner.display_name || t.tabs.Me
   return (
-    <Screen title={cleaner.display_name || t.tabs.Me} tabs={<Tabs />}>
-      <Rows
+    <Screen
+      hero={{
+        tone: 'ink',
+        top: <HomeBar logo={<Logo />} />,
+        children: (
+          <View className="flex-row items-center gap-4">
+            <Avatar name={name} size={76} />
+            <View className="flex-1 gap-1">
+              <Title>{name}</Title>
+              {rating && <RatingLine rating={rating} />}
+            </View>
+          </View>
+        ),
+      }}
+      tabs={<Tabs />}
+    >
+      <List
         items={[
-          { title: t.availability, onPress: () => navigation.navigate('Availability') },
           {
+            icon: 'pin',
+            title: t.availability,
+            onPress: () => navigation.navigate('Availability'),
+          },
+          {
+            icon: 'file',
             title: t.myDocuments,
             note: replace ? t.toFix : undefined,
-            strong: replace,
+            look: replace ? 'todo' : undefined,
             onPress: () => navigation.navigate('MyDocuments'),
           },
-          { title: t.myReviews, onPress: () => navigation.navigate('Reviews') },
-          { title: t.help, onPress: () => navigation.navigate('Help') },
+          { icon: 'heart', title: t.myReviews, onPress: () => navigation.navigate('Reviews') },
+          { icon: 'help', title: t.help, onPress: () => navigation.navigate('Help') },
         ]}
       />
-      {/* The website has it in its menu. */}
-      {!isWeb && (
-        <View className="items-start">
-          <LanguageSwitch />
-        </View>
-      )}
       <Account email={user.email} app="cleaner" />
     </Screen>
   )

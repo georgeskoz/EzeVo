@@ -1,20 +1,21 @@
 import './global.css'
 import { APP_NAME, DOCUMENT_KINDS, type DocumentKind } from '@marketplace/core'
-import { AppShell, CUSTOMER_SITE, type Paths, SiteHeader, connect, isWeb } from '@marketplace/mobile'
+import { AppShell, CUSTOMER_SITE, type Paths, SiteHeader, connect, isSite } from '@marketplace/mobile'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useCleaner, useStrings } from './data'
-import type { Routes } from './navigation'
+import type { ProblemKind, Routes } from './navigation'
 import { AvailabilityScreen } from './screens/Availability'
-import { CalendarScreen } from './screens/Calendar'
+import { CalendarScreen, DaysOffScreen } from './screens/Calendar'
 import { ChatScreen } from './screens/Chat'
 import { DocumentsScreen } from './screens/Documents'
 import { EarningsScreen } from './screens/Earnings'
 import { HelpScreen } from './screens/Help'
-import { HomeScreen } from './screens/Home'
+import { HomeScreen, homeTone } from './screens/Home'
 import { JobScreen } from './screens/Job'
 import { MeScreen } from './screens/Me'
 import { MyDocumentsScreen } from './screens/MyDocuments'
 import { OfferScreen } from './screens/Offer'
+import { PROBLEMS, ProblemScreen } from './screens/Problem'
 import { ReviewsScreen } from './screens/Reviews'
 import { SignInScreen } from './screens/SignIn'
 import { StepScreen } from './screens/Step'
@@ -51,7 +52,14 @@ const PATHS: Paths = {
   Offer: 'offers/:id',
   Job: 'jobs/:id',
   Chat: 'jobs/:id/messages',
+  Problem: {
+    path: 'jobs/:id/problem/:kind',
+    parse: {
+      kind: (text: string) => (PROBLEMS.includes(text as ProblemKind) ? text : 'late'),
+    },
+  },
   Calendar: 'calendar',
+  DaysOff: 'calendar/days-off',
   Earnings: 'earnings',
   Reviews: 'reviews',
   Me: 'me',
@@ -69,7 +77,9 @@ function Header({ current }: { current: string }) {
     ...pages.map((screen) => ({ label: t.tabs[screen], screen, wideOnly: true })),
     { label: t.bookAClean, href: CUSTOMER_SITE, wideOnly: true },
   ]
-  return <SiteHeader pro current={current} links={links} />
+  // These two have a coloured top.
+  const tone = current === 'Home' || (current === 'Me' && status) ? homeTone(status) : undefined
+  return <SiteHeader current={current} links={links} tone={tone} />
 }
 
 export function App() {
@@ -90,7 +100,7 @@ export function App() {
           )
         }
         screenOptions={{
-          headerShown: isWeb,
+          headerShown: isSite,
           header: ({ route }) => <Header current={route.name} />,
         }}
       >
@@ -107,6 +117,12 @@ export function App() {
         <Stack.Screen name="Offer" options={{ title: t.newOffer }} component={OfferScreen} />
         <Stack.Screen name="Job" options={{ title: t.job }} component={JobScreen} />
         <Stack.Screen name="Chat" options={{ title: t.messages }} component={ChatScreen} />
+        <Stack.Screen
+          name="Problem"
+          options={{ title: t.job }}
+          component={ProblemScreen}
+        />
+        <Stack.Screen name="DaysOff" options={{ title: t.daysOff }} component={DaysOffScreen} />
         <Stack.Screen name="Reviews" options={{ title: t.myReviews }} component={ReviewsScreen} />
         <Stack.Group screenOptions={{ animation: 'none' }}>
           <Stack.Screen name="Calendar" options={{ title: t.tabs.Calendar }} component={CalendarScreen} />

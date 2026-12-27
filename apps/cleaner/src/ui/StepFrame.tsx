@@ -1,6 +1,13 @@
-import { Body, FOCUS, LanguageSwitch, Screen, isWeb, useSharedStrings } from '@marketplace/mobile'
+import {
+  Body,
+  House,
+  LanguageSwitch,
+  Screen,
+  Title,
+  isSite,
+} from '@marketplace/mobile'
 import type { ReactNode } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useStrings } from '../data'
 import { STEPS } from '../steps'
 
@@ -11,30 +18,22 @@ const FLOW: { id: string; part: number }[] = [
   ...STEPS,
 ]
 
-function Parts({ step }: { step: string }) {
+function Parts({ at, part }: { at: number; part: number }) {
   const { t } = useStrings()
-  const at = FLOW.findIndex((s) => s.id === step)
-  const part = FLOW[at]?.part
-  if (part === undefined) return null
   return (
-    <View className="gap-2">
-      <View className="flex-row gap-1.5" aria-hidden>
-        {t.parts.map((name, i) => {
-          const steps = FLOW.filter((s) => s.part === i)
-          const done = steps.filter((s) => FLOW.indexOf(s) < at).length
-          return (
-            <View key={name} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-              <View
-                className="h-full rounded-full bg-brand"
-                style={{ width: `${(done / steps.length) * 100}%` }}
-              />
-            </View>
-          )
-        })}
-      </View>
-      <Text className="font-body text-sm text-muted">
-        {t.partOf(part + 1, t.parts.length, t.parts[part] ?? '')}
-      </Text>
+    <View className="flex-row gap-1.5" aria-hidden>
+      {t.parts.map((name, i) => {
+        const steps = FLOW.filter((s) => s.part === i)
+        const done = steps.filter((s) => FLOW.indexOf(s) < at).length + (i === part ? 1 : 0)
+        return (
+          <View key={name} className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
+            <View
+              className="h-full rounded-full bg-sun"
+              style={{ width: `${(done / steps.length) * 100}%` }}
+            />
+          </View>
+        )
+      })}
     </View>
   )
 }
@@ -49,30 +48,41 @@ export function StepFrame(props: {
   footer: ReactNode
   children?: ReactNode
 }) {
-  const shared = useSharedStrings()
+  const { t } = useStrings()
+  const at = FLOW.findIndex((s) => s.id === props.step)
+  const part = FLOW[at]?.part
   return (
-    <Screen footer={props.footer} footerFollows>
-      <View className="gap-2">
-        <View className="min-h-[44px] flex-row items-center justify-between">
-          <Pressable
-            role="button"
-            aria-label={shared.back}
-            onPress={props.onBack}
-            className={`-ml-3 h-11 w-11 items-center justify-center rounded-xl ${FOCUS}`}
-          >
-            <View className="ml-1 h-3 w-3 -rotate-45 border-l-2 border-t-2 border-ink" />
-          </Pressable>
-          {/* The website has it in its menu. */}
-          {!isWeb && <LanguageSwitch />}
-        </View>
-        {props.step && <Parts step={props.step} />}
-      </View>
-      <View className="gap-1.5">
-        <Text role="heading" aria-level={1} className="font-display text-[27px] leading-8 text-ink">
-          {props.title}
-        </Text>
-        {props.help && <Body muted>{props.help}</Body>}
-      </View>
+    <Screen
+      onBack={props.onBack}
+      footer={props.footer}
+      footerFollows
+      hero={{
+        tone: 'ink',
+        end: !isSite && <LanguageSwitch />,
+        children: (
+          <>
+            {part !== undefined && <Parts at={at} part={part} />}
+            <View className="flex-row items-end gap-3">
+              <View className="flex-1 gap-2">
+                {part !== undefined && (
+                  <Text className="font-semibold text-sm text-sun">
+                    {t.partOf(part + 1, t.parts.length, t.parts[part] ?? '')}
+                  </Text>
+                )}
+                <Title size="small">{props.title}</Title>
+              </View>
+              <House
+                lit={part === undefined ? 5 : Math.min(5, Math.floor(at / 2.4))}
+                width={84}
+                off="#7486A5"
+                sparks="#FFD24A"
+              />
+            </View>
+            {props.help && <Body muted>{props.help}</Body>}
+          </>
+        ),
+      }}
+    >
       {props.children}
     </Screen>
   )

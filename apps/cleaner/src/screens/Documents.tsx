@@ -1,5 +1,6 @@
 import { type DocumentKind, type Photo, formatDate } from '@marketplace/core'
 import {
+  Badge,
   Body,
   Button,
   Card,
@@ -8,6 +9,7 @@ import {
   Heading,
   Loading,
   Screen,
+  Tile,
   api,
   errorText,
   hasCamera,
@@ -16,8 +18,10 @@ import {
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { View } from 'react-native'
 import { isInPlace, latest, refreshCleaner, useCleaner, useStrings } from '../data'
 import type { ScreenProps } from '../navigation'
+import { PAPER_ICONS } from '../ui/Papers'
 import { pickPdf } from '../ui/pick-pdf'
 
 function DocumentCard({ kind }: { kind: DocumentKind }) {
@@ -43,14 +47,26 @@ function DocumentCard({ kind }: { kind: DocumentKind }) {
 
   return (
     <Card>
-      <Heading>{t.documents[kind]}</Heading>
+      <View className="flex-row items-center gap-3">
+        <Tile name={PAPER_ICONS[kind]} />
+        <View className="flex-1">
+          <Heading>{t.documents[kind]}</Heading>
+        </View>
+      </View>
       <Body muted>{t.documentHelp[kind]}</Body>
-      {document?.status === 'pending' && <Body>✓ {t.received}</Body>}
+      {document?.status === 'pending' && (
+        <Badge tone="mint" icon="check">
+          {t.received}
+        </Badge>
+      )}
       {document?.status === 'approved' && (
-        <Body>
-          ✓ {isInPlace(cleaner, kind) ? t.approved : t.expired}
+        <Badge
+          tone={isInPlace(cleaner, kind) ? 'mint' : 'sunSoft'}
+          icon={isInPlace(cleaner, kind) ? 'check' : 'clock'}
+        >
+          {isInPlace(cleaner, kind) ? t.approved : t.expired}
           {document.expires_on && `. ${t.validUntil(formatDate(document.expires_on, lang))}`}
-        </Body>
+        </Badge>
       )}
       {document?.status === 'rejected' && (
         <ErrorText>{`${t.toFix}. ${t.reason(document.note ?? '')}`}</ErrorText>
@@ -68,6 +84,7 @@ function DocumentCard({ kind }: { kind: DocumentKind }) {
       {hasCamera && (
         <Button
           kind={document ? 'plain' : 'primary'}
+          icon="camera"
           label={t.takePhoto}
           disabled={add.isPending}
           onPress={() =>
@@ -79,6 +96,7 @@ function DocumentCard({ kind }: { kind: DocumentKind }) {
       )}
       <Button
         kind={document || hasCamera ? 'plain' : 'primary'}
+        icon={hasCamera ? 'plus' : 'camera'}
         label={hasCamera ? t.fromPhotos : document ? t.replacePhoto : t.choosePhoto}
         busy={add.isPending}
         onPress={() => choose(async () => (await pickPhotos(1))[0])}
@@ -86,6 +104,7 @@ function DocumentCard({ kind }: { kind: DocumentKind }) {
       {(kind === 'record_check' || kind === 'insurance') && (
         <Button
           kind="plain"
+          icon="file"
           label={document ? t.replaceFile : t.chooseFile}
           disabled={add.isPending}
           onPress={() => choose(pickPdf)}
