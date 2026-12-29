@@ -97,6 +97,8 @@ Lifting that is a deliberate change, for after a payments lawyer has approved th
 - Add the secret test key (`sk_test_`) as the GitHub secret `STRIPE_SECRET_KEY`, then run Deploy
   again. It also sets up the two webhooks to the `stripe-webhook` function, one for the platform and
   one for the cleaners' accounts, and saves the secrets they are signed with.
+- In Stripe, set EzeVo's own payouts to manual. Refunds, disputes and Stripe's fees come out of
+  EzeVo's balance, and so do the cleaners' weekly payouts: an empty balance makes them fail.
 - Turn test payments on in the admin site, under Payments.
 
 ## The website
@@ -236,16 +238,24 @@ Both have a Help page (`HelpPage` in `packages/mobile`), ready-made messages tha
   10 seconds while there is something to do. The booking's price is held on the saved card when free
   cancellation ends, and charged when the cleaner finishes. A late-cancellation fee is taken from
   the hold. Tips go to the cleaner in full.
-- Each payment is made to the cleaner's own Stripe account, and the platform receives its fee plus
-  the taxes (`ROUTE` in `supabase/functions/_shared/stripe.ts`). Stripe pays out 7 days
-  later: it chooses that delay, and we cannot change it, only stop and start payouts.
-- While a customer's report about a paid visit is open, that cleaner's payouts are on hold. Settling
-  it in the admin site lets them go.
+- Each payment is made to EzeVo's own Stripe balance, asked for by the owner. Every Monday from 9 AM
+  Toronto time, `private.make_payouts()` pays each cleaner their part of what was charged before that
+  Monday (`private.payouts`, one for each cleaner and week), tips and their part of late fees
+  included. Stripe gets one transfer for each visit, tied to its payment (`private.payout_items`).
+  A failed one is tried 8 times, over a day or two, and then waits for someone in the admin site.
+- `private.cleaner_dues` says what each payment still owes. A visit with an open report, a dispute or
+  a refund under way waits, and the rest is paid. A refund after the payout comes off the next one.
+  After a lost dispute, the cleaner's part of it stays unpaid.
+- From the cleaner's Stripe balance to their bank, Stripe chooses the delay: up to 7 days.
+- To go back to payments straight into the cleaners' own accounts, set `ROUTE` in
+  `supabase/functions/_shared/stripe.ts` to 'direct'. A payment remembers its way in
+  `stripe_account`, which is empty when the money came to EzeVo. For direct ones, an open report holds
+  all of that cleaner's payouts at Stripe instead.
 - Without a working card when the visit should start, the booking is cancelled at no cost.
 - Cleaners' accounts are made with Stripe's version 2 of accounts, with Stripe carrying the losses
   (`createAccount`). Stripe refuses new platforms anything else.
-- The "Stripe trial" action tries all of this against Stripe's test mode. It needs one cleaner's
-  account that a person has finished on Stripe's page.
+- The "Stripe trial" action tries all of this against Stripe's test mode. For the transfers it
+  needs one cleaner's account that a person has finished on Stripe's page.
 
 ## How accounting works
 

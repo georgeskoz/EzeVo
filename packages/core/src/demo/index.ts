@@ -97,6 +97,30 @@ function bookEntries(state: DemoState, withTests: boolean): BookEntry[] {
   return [...income, ...spent]
 }
 
+/** The first Monday after a day. */
+const nextMonday = (day: string) => addDays(day, 8 - (new Date(`${day}T12:00:00Z`).getUTCDay() || 7))
+
+/** Finished visits, paid on the Monday after them. */
+function payoutsOf(visits: DemoBooking[]) {
+  const next_day = nextMonday(today())
+  const paid = visits.filter((b) => nextMonday(b.visit_date) < next_day)
+  const weeks = [...new Set(paid.map((b) => nextMonday(b.visit_date)))].sort().reverse()
+  return {
+    next_day,
+    next: visits.filter((b) => !paid.includes(b)),
+    sent: weeks.map((week) => {
+      const those = paid.filter((b) => nextMonday(b.visit_date) === week)
+      return {
+        id: `${those[0]?.cleaner_id}-${week}`,
+        week,
+        amount_cents: those.reduce((sum, b) => sum + b.pay_cents, 0),
+        sent_at: `${week}T14:00:00Z`,
+        visits: those.length,
+      }
+    }),
+  }
+}
+
 /**
  * A stand-in for the server, for previews and design work. Everything stays in the browser. The
  * three previews share one browser store, so a booking made in one shows in the others.
@@ -811,6 +835,16 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       }
       return unread
     },
+    getMyPayouts: async () => {
+      const dues = readState().bookings.filter((b) => b.cleaner_id === user?.id && b.status === 'finished')
+      const { sent, next, next_day } = payoutsOf(dues)
+      return {
+        next_day,
+        next_cents: next.reduce((sum, b) => sum + b.pay_cents, 0),
+        waiting_cents: 0,
+        payouts: sent,
+      }
+    },
     getPayoutStatus: async () =>
       readState().bookings.some(
         (b) => b.cleaner_id === user?.id && b.payment_required && b.problems.some((p) => !p.resolved_at),
@@ -1223,6 +1257,24 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         problem.resolution = resolution.trim()
       }),
     getPayments: async () => readState().payments,
+    getPayouts: async () => {
+      const state = readState()
+      const all = state.cleaners.map((c) => ({
+        cleaner: c.display_name ?? c.email,
+        ...payoutsOf(state.bookings.filter((b) => b.cleaner_id === c.user_id && b.status === 'finished')),
+      }))
+      return {
+        next_day: nextMonday(today()),
+        owed_cents: all.flatMap((x) => x.next).reduce((sum, b) => sum + b.pay_cents, 0),
+        waiting_cents: 0,
+        payouts: all
+          .flatMap(({ cleaner, sent }) =>
+            sent.map((p) => ({ ...p, cleaner, stuck: false, last_error: null })),
+          )
+          .sort((a, b) => b.week.localeCompare(a.week)),
+      }
+    },
+    retryPayout: async () => {},
     refundPayment: async (id, cents, reason) =>
       changeState((state) => {
         if (!reason.trim()) throw new ApiError('reason_required')

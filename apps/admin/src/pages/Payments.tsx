@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, errorText } from '../api'
 import { fromText } from '../settings'
-import { type Words, formatDay, lang, t } from '../lang'
+import { type Words, formatDay, formatLongDate, lang, t } from '../lang'
 
 const KIND: Record<AdminPayment['kind'], Words> = { visit: ['Clean', 'Ménage'], late_fee: ['Late-cancellation fee', 'Frais d’annulation tardive'], tip: ['Tip', 'Pourboire'] }
 const STATUS: Record<AdminPayment['status'], Words> = {
@@ -90,8 +90,8 @@ function Refund({ payment, onDone }: { payment: AdminPayment; onDone: () => void
       </h2>
       <p className="text-muted">
         {t(
-          `Up to ${money(left)}. We and the cleaner each give back our own share of it.`,
-          `Jusqu’à ${money(left)}. Le préposé et nous rendons chacun notre part.`,
+          `Up to ${money(left)}. We and the cleaner each give back our own share of it. The cleaner’s share comes off what we send them.`,
+          `Jusqu’à ${money(left)}. Le préposé et nous rendons chacun notre part. La sienne est déduite de ses versements.`,
         )}
       </p>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -129,6 +129,80 @@ function Refund({ payment, onDone }: { payment: AdminPayment; onDone: () => void
   )
 }
 
+function Payouts({ canRetry }: { canRetry: boolean }) {
+  const queryClient = useQueryClient()
+  const payouts = useQuery({ queryKey: ['payouts'], queryFn: api.getPayouts, refetchInterval: 15_000 })
+  const retry = useMutation({
+    mutationFn: api.retryPayout,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['payouts'] }),
+  })
+  const error = payouts.error ?? retry.error
+  const { data } = payouts
+  return (
+    <section className="flex flex-col gap-3" aria-label={t('Weekly payouts', 'Versements de la semaine')}>
+      <h2 className="text-xl font-semibold">{t('Weekly payouts', 'Versements de la semaine')}</h2>
+      {error && <p role="alert" className="text-danger">{errorText(error)}</p>}
+      {data && (
+        <p>
+          {t(
+            `We owe the cleaners ${money(data.owed_cents)}. The next payouts leave on ${formatLongDate(data.next_day)}, for the week before.`,
+            `Nous devons ${money(data.owed_cents)} aux préposés. Les prochains versements partent le ${formatLongDate(data.next_day)}, pour la semaine précédente.`,
+          )}{' '}
+          {data.waiting_cents > 0 &&
+            t(
+              `${money(data.waiting_cents)} waits for an open report, a dispute or a refund.`,
+              `${money(data.waiting_cents)} en attente d’un problème signalé, d’une contestation ou d’un remboursement.`,
+            )}
+        </p>
+      )}
+      {!!data?.payouts.length && (
+        <div className="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{t('Monday', 'Lundi')}</th>
+                <th scope="col">{t('Cleaner', 'Préposé')}</th>
+                <th scope="col">{t('Payments', 'Paiements')}</th>
+                <th scope="col">{t('Amount', 'Montant')}</th>
+                <th scope="col">{t('Status', 'Statut')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.payouts.map((p) => (
+                <tr key={p.id} className="align-top">
+                  <td>{formatLongDate(p.week)}</td>
+                  <th scope="row">{p.cleaner}</th>
+                  <td>{p.visits}</td>
+                  <td>{money(p.amount_cents)}</td>
+                  <td>
+                    {p.sent_at ? t('Sent', 'Envoyé') : t('Being sent', 'En cours d’envoi')}
+                    {p.last_error && <span className="block text-sm text-muted">{p.last_error}</span>}
+                    {p.stuck && (
+                      <span className="block font-semibold text-danger">
+                        {t('Stopped after 8 tries.', 'Arrêté après 8 essais.')}{' '}
+                        {canRetry && (
+                          <button
+                            type="button"
+                            className="min-h-[44px] underline"
+                            disabled={retry.isPending}
+                            onClick={() => retry.mutate(p.id)}
+                          >
+                            {t('Try again', 'Réessayer')}
+                          </button>
+                        )}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function Payments({ mode, admin }: { mode: PaymentMode; admin: AdminUser }) {
   const canRefund = can(admin, 'payments', 'change')
   const [refunding, setRefunding] = useState<string | null>(null)
@@ -143,10 +217,11 @@ export function Payments({ mode, admin }: { mode: PaymentMode; admin: AdminUser 
       <header>
         <h1 className="text-3xl font-bold">{t('Payments', 'Paiements')}</h1>
         <p className="mt-1 text-muted">
-          {t('The price is held when free cancellation ends, and taken when the job is finished.', 'Le prix est retenu à la fin de l’annulation gratuite, puis prélevé quand le ménage est terminé.')}
+          {t('The price is held on the card when free cancellation ends, and goes to EzeVo when the job is done. Every Monday the cleaners get their part.', 'Le prix est retenu sur la carte à la fin de l’annulation gratuite, puis versé à EzeVo quand le ménage est terminé. Chaque lundi, les préposés reçoivent leur part.')}
         </p>
       </header>
       <Mode mode={mode} canSwitch={admin.superadmin} />
+      <Payouts canRetry={canRefund} />
       {payments.error && <p role="alert">{errorText(payments.error)}</p>}
       {opened && <Refund key={opened.id} payment={opened} onDone={() => setRefunding(null)} />}
       {payments.data?.length === 0 && <p className="text-muted">{t('There are no payments yet.', 'Il n’y a pas encore de paiement.')}</p>}

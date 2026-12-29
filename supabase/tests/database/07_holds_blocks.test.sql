@@ -28,7 +28,7 @@ create function pg_temp.ops() returns text language sql as $$
   select coalesce(string_agg(op, ', '), '') from private.payment_work;
 $$;
 
--- Payouts wait while a problem is open
+-- Payouts wait while a problem is open, for money already in the cleaner's own Stripe account
 insert into cleaners (user_id, email, status, display_name)
 select pg_temp.id(n), 'person' || n || '@example.com', 'approved', 'Cleaner ' || n from generate_series(5, 6) n;
 insert into cleaner_accounts (cleaner_id, stripe_account, ready)
@@ -40,6 +40,8 @@ grant all on made to authenticated;
 reset role;
 update bookings set status = 'finished', cleaner_id = pg_temp.id(5), finished_at = now(),
   payment_required = true where id = (select id from made);
+insert into payments (booking_id, cleaner_id, kind, status, amount_cents, captured_cents, stripe_payment, stripe_account)
+select id, pg_temp.id(5), 'visit', 'captured', 22035, 22035, 'pi_direct', 'acct_5' from made;
 select is(pg_temp.ops(), '', 'nothing to do without a report');
 select pg_temp.act_as(3);
 select report_problem((select id from made), 'missed', 'The oven', '{}');

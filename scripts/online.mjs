@@ -52,12 +52,17 @@ async function check() {
 }
 
 // What the stripe-webhook function wants to hear about. Stripe signs the two kinds with different secrets.
+const PAYMENTS = ['payment_intent.canceled', 'charge.dispute.created', 'charge.dispute.closed']
 const NEWS = [
-  { name: 'STRIPE_WEBHOOK_SECRET', connect: false, events: ['checkout.session.completed'] },
+  {
+    name: 'STRIPE_WEBHOOK_SECRET',
+    connect: false,
+    events: ['checkout.session.completed', ...PAYMENTS],
+  },
   {
     name: 'STRIPE_CONNECT_WEBHOOK_SECRET',
     connect: true,
-    events: ['account.updated', 'payment_intent.canceled', 'charge.dispute.created'],
+    events: ['account.updated', ...PAYMENTS],
   },
 ]
 
