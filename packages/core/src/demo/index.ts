@@ -250,9 +250,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
   }
 
   /** The next visit of a weekly or monthly clean, at the repeat price. */
-  const bookNext = (state: DemoState, last: DemoBooking) => {
-    if (!last.plan || last.plan.stopped_at) return
-    const id = crypto.randomUUID()
+  const nextVisit = (state: DemoState, last: DemoBooking) => {
     const month = new Date(`${last.visit_date}T12:00:00Z`)
     month.setUTCMonth(month.getUTCMonth() + 1)
     const visit_date =
@@ -267,6 +265,21 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     const subtotal = full - discount
     const lines = discount ? [...kept, { code: 'repeat_discount', cents: -discount }] : kept
     const { taxes, total } = taxesOn(state.catalogue, last.city_id, subtotal, visit_date)
+    return { visit_date, quote: { ...last.quote, lines, subtotal, taxes, total, repeat_total: null } }
+  }
+  /** The last visits of this person's repeat plans, where the next one is not booked. */
+  const waiting = (state: DemoState) => {
+    const latest = new Map<string, DemoBooking>()
+    for (const b of state.bookings) {
+      if (b.customer_id !== user?.id || !b.plan || b.plan.stopped_at) continue
+      const other = latest.get(b.plan.id)
+      if (!other || b.visit_date > other.visit_date) latest.set(b.plan.id, b)
+    }
+    return [...latest.values()].filter((b) => ['finished', 'cancelled', 'no_match'].includes(b.status))
+  }
+  const bookNext = (state: DemoState, last: DemoBooking) => {
+    const id = crypto.randomUUID()
+    const { visit_date, quote } = nextVisit(state, last)
     state.bookings.unshift({
       ...last,
       id,
@@ -275,9 +288,9 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       created_at: now(),
       visit_date,
       starts_at: startsAt(visit_date, last.window_start),
-      quote: { ...last.quote, lines, subtotal, taxes, total, repeat_total: null },
-      total_cents: total,
-      pay_cents: payFor(subtotal, last.commission_bps),
+      quote,
+      total_cents: quote.total,
+      pay_cents: payFor(quote.subtotal, last.commission_bps),
       promotion_id: null,
       promo_cents: 0,
       cancelled_at: null,
@@ -297,6 +310,12 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       preferred_cleaner_id: null,
       preferred_until: null,
     })
+    return id
+  }
+  /** For customers who want that. Others are asked. */
+  const continuePlan = (state: DemoState, last: DemoBooking) => {
+    if (!last.plan || last.plan.stopped_at) return
+    if (state.autoRepeats?.includes(last.customer_id)) bookNext(state, last)
   }
 
   // The real search lasts two hours. Here it also ends as soon as everyone has said no.
@@ -356,7 +375,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     b.cancel_reason = reason
     b.cancellation_fee_cents = fee
     charge(state, b, 'late_fee', fee, fee - b.late_cancel_cleaner_share_cents)
-    bookNext(state, b)
+    continuePlan(state, b)
   }
 
   const work = (state: DemoState, b: DemoBooking) => ({
@@ -656,6 +675,34 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       })
     },
 
+    getRepeats: async () => {
+      const state = readState()
+      return {
+        automatic: !!state.autoRepeats?.includes(user?.id ?? ''),
+        next: waiting(state)
+          .map((b) => {
+            const { visit_date, quote } = nextVisit(state, b)
+            const { window_start } = b
+            const plan_id = b.plan?.id ?? ''
+            return { plan_id, booking_id: b.id, visit_date, window_start, total_cents: quote.total }
+          })
+          .sort((a, b) => a.visit_date.localeCompare(b.visit_date)),
+      }
+    },
+    requestNextVisit: async (planId) =>
+      changeState((state) => {
+        const last = waiting(state).find((b) => b.plan?.id === planId)
+        if (!last) throw new ApiError('job_changed')
+        return bookNext(state, last)
+      }),
+    setAutoRepeat: async (on) =>
+      changeState((state) => {
+        const id = user?.id ?? ''
+        state.autoRepeats = (state.autoRepeats ?? []).filter((x) => x !== id)
+        if (!on) return
+        state.autoRepeats.push(id)
+        for (const b of waiting(state)) bookNext(state, b)
+      }),
     stopRepeating: async (planId) =>
       changeState((state) => {
         for (const b of state.bookings) if (b.plan?.id === planId) b.plan.stopped_at = now()
@@ -985,7 +1032,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         b.finished_at = now()
         if (photos) b.finish_photos = kept
         charge(state, b, 'visit', b.total_cents, b.total_cents - b.pay_cents)
-        bookNext(state, b)
+        continuePlan(state, b)
       })
     },
     reportNoAccess: async (id) =>

@@ -202,6 +202,10 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       })
     },
 
+    getRepeats: () => run(client.rpc('get_repeats')),
+    requestNextVisit: (planId, visitDate) =>
+      run(client.rpc('request_next_visit', { p_plan: planId, p_date: visitDate })),
+    setAutoRepeat: (on) => call('set_auto_repeat', { p_on: on }),
     stopRepeating: (planId) => call('stop_repeating', { p_plan: planId }),
     getPosition: (id) => run(client.rpc('get_position', { p_booking: id })),
 

@@ -44,6 +44,10 @@ export interface Message {
     // The $30,000 limit
     sales_cents?: number
     passed?: boolean
+    // The next repeat visit, while it waits for a yes
+    visit_date?: string
+    window_start?: number
+    total_cents?: number
   }
   booking: MessageBooking | null
 }
@@ -268,6 +272,17 @@ export function write(message: Message): Written {
         ],
         [...visit(), ...price()],
       )
+    case 'customer:repeat_asked': {
+      const next = `${day(data.visit_date ?? '', lang)}, ${hours(data.window_start ?? 0, lang)}`
+      return quick(
+        say('Shall we book your next clean?', 'Réservons-nous votre prochain ménage?'),
+        say(
+          `${next}, for ${cash(data.total_cents)} in total. Open the app to say yes.`,
+          `${next}, pour ${cash(data.total_cents)} en tout. Ouvrez l’application pour dire oui.`,
+        ),
+        say('Nothing is booked until you do.', 'Rien n’est réservé d’ici là.'),
+      )
+    }
     case 'customer:accepted':
       return email(
         say(`${name} accepted your clean`, `${name} fera votre ménage`),

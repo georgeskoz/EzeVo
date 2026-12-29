@@ -111,6 +111,7 @@ select answer_price((select id from price_requests), true);
 reset role;
 select is((select pay_cents || '/' || total_cents from bookings where id = (select id from made)),
   '17625/22148', 'an added price is paid in full: $235 less 25%, and $196 + HST for the customer');
+insert into private.auto_repeats (user_id) values (pg_temp.id(3));
 update bookings set status = 'finished' where id = (select id from made);
 select is((select total_cents || '/' || promo_cents || '/' || pay_cents from bookings
   where plan_id is not null and id <> (select id from made)), '18730/0/12431',

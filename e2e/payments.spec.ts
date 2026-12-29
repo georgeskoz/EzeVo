@@ -5,6 +5,8 @@ test.use({ viewport: { width: 390, height: 844 } })
 test.beforeAll(() => {
   sql(`update payment_mode set mode = 'test'`)
   chargeTax(true)
+  // Visits that other tests left open would be offered to this cleaner too.
+  sql(`update bookings set status = 'no_match' where status = 'requested'`)
 })
 test.afterAll(() => void sql(`update payment_mode set mode = 'off'`))
 

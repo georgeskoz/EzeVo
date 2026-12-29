@@ -20,10 +20,11 @@ import {
 } from '@marketplace/mobile'
 import { useCallback } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { nextAndLast, useBookingsQuery } from '../data'
+import { nextAndLast, useBookingsQuery, useRepeats } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useDraft, usePreferences, useStrings } from '../store'
 import { BookAgain } from '../ui/BookAgain'
+import { NextRepeat } from '../ui/NextRepeat'
 import { NextVisit } from '../ui/NextVisit'
 import { ServiceTile, useOtherServices } from '../ui/Services'
 import { Tabs } from '../ui/Tabs'
@@ -38,6 +39,7 @@ export function AppHome({ navigation }: ScreenProps<'Home'>) {
     useCallback((id: string) => navigation.navigate('Booking', { id }), [navigation]),
   )
   const { next, last } = nextAndLast(useBookingsQuery(useUser()).data)
+  const asks = useRepeats()?.next
   const city = catalogue.cities.find((c) => c.id === cityId)
   const cityName = city ? nameOf(city, lang) : ''
   const cleaning = serviceStatus(catalogue, 'home_cleaning', cityId)
@@ -108,7 +110,16 @@ export function AppHome({ navigation }: ScreenProps<'Home'>) {
           ))}
         </View>
       )}
-      {!next && last && <BookAgain booking={last} onStart={() => navigation.navigate('Time')} />}
+      {asks?.map((ask) => (
+        <NextRepeat
+          key={ask.plan_id}
+          next={ask}
+          onBooked={(id) => navigation.navigate('Booking', { id })}
+        />
+      ))}
+      {!next && last && !asks?.length && (
+        <BookAgain booking={last} onStart={() => navigation.navigate('Time')} />
+      )}
       {others.length > 0 && (
         <View className="gap-3">
           <Heading>{t.moreServices}</Heading>

@@ -82,6 +82,7 @@ reset role;
 update bookings set starts_at = starts_at + interval '1 day' where id = (select id from b where name = 'one');
 select is((select late_minutes from bookings where id = (select id from b where name = 'one')), null,
   'another day starts on time');
+insert into private.auto_repeats (user_id) values (pg_temp.id(3));
 update bookings set status = 'finished' where id = (select id from b where name = 'one');
 select pg_temp.act_as(3);
 select is((select focus from bookings where status = 'requested'), '{bathroom,kitchen}',

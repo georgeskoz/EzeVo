@@ -101,13 +101,29 @@ select advance_job((select id from b), 'arrived');
 reset role;
 select is((select count(*)::int from positions), 0, 'the location is deleted on arrival');
 
--- Finishing books the next visit
+-- After a finished visit the customer is asked, and books the next one
 select pg_temp.act_as(5);
 select advance_job((select id from b), 'in_progress');
 select set_task((select id from b), t, true) from unnest(
   array['floors', 'dust', 'kitchen', 'appliances', 'bathroom', 'bins']) t;
 select finish_job((select id from b), '{}');
+reset role;
+select private.check_requests();
+select is((select count(*)::int from bookings where status = 'requested'), 0,
+  'nothing is booked until the customer says so');
+select pg_temp.act_as(4);
+select is(get_repeats(), '{"automatic": false, "next": []}', 'nobody else is asked');
+select throws_ok($$ select request_next_visit((select plan_id from b), pg_temp.day(7)) $$, 'P0001',
+  'job_changed', 'or can answer');
 select pg_temp.act_as(3);
+select is(get_repeats() -> 'next' -> 0 ->> 'visit_date', pg_temp.day(7)::text, 'the customer sees the day');
+select is(get_repeats() -> 'next' -> 0 ->> 'total_cents', '18730', 'and the price');
+select throws_ok($$ select request_next_visit((select plan_id from b), pg_temp.day(6)) $$, 'P0001',
+  'job_changed', 'only the day they saw can be booked');
+select request_next_visit((select plan_id from b), pg_temp.day(7));
+select throws_ok($$ select request_next_visit((select plan_id from b), pg_temp.day(7)) $$, 'P0001',
+  'job_changed', 'and only once');
+select is(get_repeats() -> 'next', '[]', 'then there is nothing to ask');
 select is((select visit_date from bookings where status = 'requested'), pg_temp.day(7),
   'the next weekly visit is booked');
 select is((select total_cents from bookings where status = 'requested'), 18730,
@@ -127,13 +143,26 @@ select is((select string_agg(right(o.cleaner_id::text, 1), '') from offers o joi
 update bookings set visit_date = pg_temp.day(-1), plan_date = pg_temp.day(-1), status = 'no_match' where status = 'requested';
 update repeat_plans set first_date = pg_temp.day(-8);
 update bookings set visit_date = pg_temp.day(-8) where id = (select id from b);
-select private.check_requests();
+delete from private.outbox;
+select private.ask_about_repeats();
+select private.ask_about_repeats();
+select is((select string_agg(kind || ' ' || (data ->> 'visit_date') || ' ' || (data ->> 'total_cents'), ',')
+  from private.outbox), 'repeat_asked ' || pg_temp.day(6) || ' 18730', 'the customer is asked once by message');
+select pg_temp.act_as(3);
+select set_auto_repeat(true);
+reset role;
 select is((select visit_date from bookings where status = 'requested'), pg_temp.day(6),
-  'a visit nobody took does not end the plan');
+  'a visit nobody took does not end the plan, and turning on automatic booking books what waited');
 select pg_temp.act_as(4);
 select throws_ok($$ select stop_repeating((select plan_id from b)) $$, 'P0001', 'job_changed',
   'only the customer can stop it');
 select pg_temp.act_as(3);
+select is(get_repeats() ->> 'automatic', 'true', 'the profile shows it');
+select cancel_booking((select id from bookings where status = 'requested'), 0);
+select is((select visit_date from bookings where status = 'requested'), pg_temp.day(13),
+  'and the one after a cancelled visit books itself');
+select set_auto_repeat(false);
+select is(get_repeats() ->> 'automatic', 'false', 'until it is turned off');
 select stop_repeating((select plan_id from b));
 select cancel_booking((select id from bookings where status = 'requested'), 0);
 select is((select count(*)::int from bookings where status = 'requested'), 0,
