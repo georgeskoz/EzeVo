@@ -68,6 +68,8 @@ export interface Tax {
   name_fr: string
   rate: number
   sort: number
+  /** The first day of a visit that is taxed, or null while we do not charge it. */
+  since: string | null
 }
 
 export interface Category {
@@ -130,6 +132,8 @@ export interface QuoteInput {
   /** The hour the visit starts from, in the city. */
   start?: number
   express?: boolean
+  /** The day of the visit, which decides the tax. Today, when it is not chosen yet. */
+  day?: string | null
 }
 
 export interface Quote {

@@ -48,6 +48,7 @@ export function quoteDraft(catalogue: Catalogue, draft: Draft, cityId: string) {
     frequency: time.frequency,
     start: time.window_start,
     express: time.express,
+    day: time.visit_date,
   })
 }
 
@@ -62,7 +63,11 @@ export function useQuote() {
 export function taxLabel(catalogue: Catalogue, cityId: string, code: string, lang: Lang) {
   const province = catalogue.cities.find((c) => c.id === cityId)?.province
   const tax = catalogue.taxes.find((x) => x.code === code && x.province === province)
-  return tax ? `${nameOf(tax, lang)} (${formatPercent(tax.rate / 1000, lang)})` : ''
+  // A visit keeps its tax even if we stop charging it later.
+  const old: Record<string, [string, string]> = { hst: ['HST', 'TVH'], gst: ['GST', 'TPS'], qst: ['QST', 'TVQ'] }
+  return tax
+    ? `${nameOf(tax, lang)} (${formatPercent(tax.rate / 1000, lang)})`
+    : (old[code]?.[lang === 'fr' ? 1 : 0] ?? '')
 }
 
 /** What the code takes off this price, checked again when the price, city or person changes. */

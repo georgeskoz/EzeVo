@@ -1,8 +1,8 @@
 import { type Api, ApiError, type Photo, type User } from '../api'
-import { type BookEntry, isTaxPayment } from '../books'
+import { type BookEntry, type StatementLine, isTaxPayment, lastQuarters } from '../books'
 import { addDays, isVisitDay, today } from '../dates'
 import { cityForPostalCode, isOpen, serviceStatus } from '../places'
-import { isAfterHours, quoteAt, quoteClean, settingValue, withPromotion } from '../pricing'
+import { isAfterHours, quoteAt, quoteClean, settingValue, taxesOn, withPromotion } from '../pricing'
 import {
   type AdminUser,
   type Cleaner,
@@ -145,13 +145,6 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     if (!found) throw new ApiError('not_allowed')
     return found
   }
-  const taxed = (state: DemoState, cityId: string, subtotal: number) => {
-    const province = state.catalogue.cities.find((c) => c.id === cityId)?.province
-    const taxes = state.catalogue.taxes
-      .filter((t) => t.province === province)
-      .map((t) => ({ code: t.code, cents: Math.floor((subtotal * t.rate + 50_000) / 100_000) }))
-    return { taxes, total: taxes.reduce((sum, t) => sum + t.cents, subtotal) }
-  }
   const areaOf = (state: DemoState, b: DemoBooking) =>
     state.catalogue.areas.find(
       (a) => a.city_id === b.city_id && a.prefixes.some((p) => b.postal_code.startsWith(p)),
@@ -273,7 +266,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     const discount = Math.floor((full * (last.quote.discount_bps ?? 0) + 5_000) / 10_000)
     const subtotal = full - discount
     const lines = discount ? [...kept, { code: 'repeat_discount', cents: -discount }] : kept
-    const { taxes, total } = taxed(state, last.city_id, subtotal)
+    const { taxes, total } = taxesOn(state.catalogue, last.city_id, subtotal, visit_date)
     state.bookings.unshift({
       ...last,
       id,
@@ -326,14 +319,20 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     askFirst(state, b, null)
   }
   /** What a booking costs at another hour, planned. A promotion is never more than our share. */
-  const quoteFor = (state: DemoState, b: DemoBooking, window: number) => {
-    const at = (promo: number) => quoteAt(state.catalogue, b.city_id, b.quote, window, false, promo)
+  const quoteFor = (state: DemoState, b: DemoBooking, window: number, day: string) => {
+    const at = (promo: number) => quoteAt(state.catalogue, b.city_id, b.quote, window, false, promo, day)
     const full = at(0).subtotal
     return at(Math.min(b.promo_cents, full - payFor(full, b.commission_bps)))
   }
   /** Once the customer has seen the new price. */
-  const reprice = (state: DemoState, b: DemoBooking, window: number, expectedTotal: number) => {
-    const quote = quoteFor(state, b, window)
+  const reprice = (
+    state: DemoState,
+    b: DemoBooking,
+    day: string,
+    window: number,
+    expectedTotal: number,
+  ) => {
+    const quote = quoteFor(state, b, window, day)
     if (quote.total !== expectedTotal) throw new ApiError('price_changed')
     b.quote = quote
     b.total_cents = quote.total
@@ -468,11 +467,12 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           frequency: input.frequency,
           start: input.window_start,
           express: input.express,
+          day: input.visit_date,
         })
         const promo = input.promo_code
           ? usePromotion(state, input.promo_code, input.city_id, full.subtotal)
           : null
-        const quote = promo ? withPromotion(catalogue, input.city_id, full, promo.cents) : full
+        const quote = promo ? withPromotion(catalogue, input.city_id, full, promo.cents, input.visit_date) : full
         if (quote.total !== expectedTotal) throw new ApiError('price_changed')
         const { request_id, promo_code: _, cleaner_id: wanted, ...rest } = input
         const setting = (key: string) => settingValue(catalogue.settings, key, input.city_id)
@@ -577,20 +577,21 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         request.status = approve ? 'approved' : 'declined'
         if (!approve) return
         const subtotal = b.quote.subtotal + request.extra_cents
-        const { taxes, total } = taxed(state, b.city_id, subtotal)
+        const { taxes, total } = taxesOn(state.catalogue, b.city_id, subtotal, b.visit_date)
         const lines = [...b.quote.lines, { code: 'adjustment', cents: request.extra_cents }]
         b.quote = { ...b.quote, lines, subtotal, taxes, total }
         b.total_cents = total
         b.pay_cents = payFor(subtotal + b.promo_cents, b.commission_bps)
       }),
-    async previewTime(id, window) {
+    async previewTime(id, window, date) {
       const state = readState()
-      return quoteFor(state, booking(state, id, 'requested', 'accepted', 'no_match'), window).total
+      const b = booking(state, id, 'requested', 'accepted', 'no_match')
+      return quoteFor(state, b, window, date ?? b.visit_date).total
     },
     chooseAnotherTime: async (id, date, window, expectedTotal) =>
       changeState((state) => {
         const b = booking(state, id, 'no_match')
-        reprice(state, b, window, expectedTotal)
+        reprice(state, b, date, window, expectedTotal)
         b.status = 'requested'
         b.visit_date = date
         b.window_start = window
@@ -603,7 +604,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         const b = booking(state, id, 'requested', 'accepted')
         const late = Date.parse(b.starts_at) - Date.now() < b.free_cancel_hours * HOUR
         if (b.status === 'accepted' && late) throw new ApiError('move_too_late')
-        reprice(state, b, window, expectedTotal)
+        reprice(state, b, date, window, expectedTotal)
         const last = b.cleaner_id ?? b.preferred_cleaner_id
         b.status = 'requested'
         b.cleaner_id = null
@@ -747,6 +748,45 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         : 'ready',
     payoutPage: async () => '',
     checkPayouts: async () => {},
+    async getStatementLines() {
+      const state = readState()
+      const mine = (id: string) => state.bookings.find((b) => b.id === id && b.cleaner_id === user?.id)
+      return state.payments
+        .flatMap((p): StatementLine[] => {
+          const b = mine(p.booking_id)
+          if (!b || p.status !== 'captured') return []
+          const pay = p.captured_cents - p.platform_cents
+          const taxed = p.kind === 'tip' ? 0 : b.quote.taxes.reduce((sum, x) => sum + x.cents, 0)
+          const tax = Math.round((taxed * p.captured_cents) / b.total_cents)
+          const price =
+            p.kind === 'tip'
+              ? 0
+              : p.kind === 'visit'
+                ? b.quote.subtotal + b.promo_cents
+                : p.captured_cents - tax
+          const line = (kind: StatementLine['kind'], part: number): StatementLine => {
+            const share = Math.round(pay * part)
+            const whole = Math.round(price * part)
+            return {
+              id: `${p.id}-${kind}`,
+              day: today(new Date(p.created_at)),
+              kind,
+              reference: p.reference,
+              province: state.catalogue.cities.find((c) => c.id === b.city_id)?.province ?? '',
+              price: whole,
+              fee: p.kind === 'tip' ? 0 : whole - share,
+              pay: share,
+              tax: Math.round(tax * part),
+              test: true,
+            }
+          }
+          return [
+            line(p.kind, 1),
+            ...(p.refunded_cents ? [line('refund', -p.refunded_cents / p.captured_cents)] : []),
+          ]
+        })
+        .sort((a, b) => a.day.localeCompare(b.day))
+    },
     async getJobPayments() {
       const { bookings, payments } = readState()
       return Object.fromEntries(
@@ -1163,8 +1203,37 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     getTaxSettings: async () => readState().taxSettings,
     saveTaxSettings: async (settings) =>
       changeState((state) => {
-        state.taxSettings = settings
+        state.taxSettings = {
+          ...settings,
+          other_sales_on: settings.other_sales_year === null ? null : today(),
+        }
+        for (const tax of state.catalogue.taxes) {
+          tax.since =
+            tax.code === 'qst'
+              ? settings.qst_number && settings.qst_since
+              : settings.gst_hst_number && settings.gst_hst_since
+        }
       }),
+    async getSales(withTests) {
+      const state = readState()
+      const entries = bookEntries(state, withTests).filter((e) =>
+        ['visit', 'late_fee', 'refund'].includes(e.kind),
+      )
+      return {
+        quarters: lastQuarters(today()).map((start, i, all) => ({
+          start,
+          cents: entries
+            .filter((e) => e.day >= start && (!i || e.day < (all[i - 1] ?? '')))
+            .reduce((sum, e) => sum + e.total - e.gst_hst - e.qst, 0),
+        })),
+        untaxed: state.bookings.filter(
+          (b) =>
+            b.status !== 'cancelled' &&
+            b.status !== 'no_match' &&
+            b.quote.taxes.length < taxesOn(state.catalogue, b.city_id, 100, b.visit_date).taxes.length,
+        ).length,
+      }
+    },
     async getPromotions() {
       const state = readState()
       const choices = Object.values(state.offerChoices)

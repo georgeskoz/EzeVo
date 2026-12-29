@@ -4,6 +4,7 @@ import {
   formatPercent,
   isOpen,
   serviceStatus,
+  taxesCharged,
 } from '@marketplace/core'
 import { View } from 'react-native'
 import { nameOf, useCatalogue } from './data'
@@ -19,11 +20,9 @@ export const provincesOf = (catalogue: Catalogue) => [
 export const provinceName = (province: string, t: SharedStrings) =>
   t.provinces[province] ?? province
 
-/** "HST 13%", or "GST 5% + QST 9.975%" */
+/** "HST 13%", or "GST 5% + QST 9.975%". Empty while we charge none. */
 export const taxText = (catalogue: Catalogue, province: string, lang: Lang) =>
-  catalogue.taxes
-    .filter((tax) => tax.province === province)
-    .sort((a, b) => a.sort - b.sort)
+  taxesCharged(catalogue, province)
     .map((tax) => `${nameOf(tax, lang)} ${formatPercent(tax.rate / 1000, lang)}`)
     .join(' + ')
 
@@ -84,7 +83,7 @@ export function PlacePicker(props: {
         options={provincesOf(catalogue).map((value) => ({
           value,
           label: provinceName(value, t),
-          detail: props.taxes ? taxText(catalogue, value, lang) : undefined,
+          detail: props.taxes ? taxText(catalogue, value, lang) || undefined : undefined,
         }))}
       />
       <Choices

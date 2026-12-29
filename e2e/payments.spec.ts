@@ -1,8 +1,11 @@
 import { type Page, expect, test } from '@playwright/test'
-import { ADMIN, CLEANER, CUSTOMER, comeBack, fillTime, signIn, signUpCleaner, sql, unique } from './helpers'
+import { ADMIN, CLEANER, CUSTOMER, chargeTax, comeBack, fillTime, signIn, signUpCleaner, sql, unique } from './helpers'
 
 test.use({ viewport: { width: 390, height: 844 } })
-test.beforeAll(() => void sql(`update payment_mode set mode = 'test'`))
+test.beforeAll(() => {
+  sql(`update payment_mode set mode = 'test'`)
+  chargeTax(true)
+})
 test.afterAll(() => void sql(`update payment_mode set mode = 'off'`))
 
 /** Presses a button that opens a Stripe page in a new tab, does something there, and comes back. */
@@ -129,6 +132,15 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await admin.getByLabel(/Your answer/).fill('We refunded $50')
   await admin.getByRole('button', { name: 'Settle' }).click()
   await expect(() => payouts('7 days after each job.')).toPass({ timeout: 30_000 })
+
+  // The statement: $195 less 25%, the tip, and the cleaner's part of the refund
+  await cleaner.getByRole('button', { name: /\$143\.06$/ }).click()
+  await expect(cleaner.getByRole('heading', { name: /^Statement for/ })).toBeVisible()
+  await expect(cleaner.getByText('These are test payments, not real income.')).toBeVisible()
+  await expect(cleaner.getByText('−$33.19').first()).toBeVisible()
+  await expect(cleaner.getByText(/in sales tax\. EzeVo sends it/)).toBeVisible()
+  expect(sql(`select sum(pay) from private.statement_lines((select user_id from cleaners where email = '${cleanerEmail}'))`))
+    .toBe('14306')
 
   // The owner blocks the customer, and lets someone else into the admin site
   const customer = admin.getByRole('row', { name: /Finished/ }).first()

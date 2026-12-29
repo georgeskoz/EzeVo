@@ -9,6 +9,7 @@ import { CalendarScreen, DaysOffScreen } from './screens/Calendar'
 import { ChatScreen } from './screens/Chat'
 import { DocumentsScreen } from './screens/Documents'
 import { EarningsScreen } from './screens/Earnings'
+import { StatementScreen } from './screens/Statement'
 import { HelpScreen } from './screens/Help'
 import { HomeScreen, homeTone } from './screens/Home'
 import { JobScreen } from './screens/Job'
@@ -61,6 +62,7 @@ const PATHS: Paths = {
   Calendar: 'calendar',
   DaysOff: 'calendar/days-off',
   Earnings: 'earnings',
+  Statement: 'statement/:month',
   Reviews: 'reviews',
   Me: 'me',
   Help: 'help',
@@ -129,6 +131,7 @@ export function App() {
           <Stack.Screen name="Earnings" options={{ title: t.tabs.Earnings }} component={EarningsScreen} />
           <Stack.Screen name="Me" options={{ title: t.tabs.Me }} component={MeScreen} />
         </Stack.Group>
+        <Stack.Screen name="Statement" options={{ title: t.statement }} component={StatementScreen} />
         <Stack.Screen name="Help" options={{ title: t.help }} component={HelpScreen} />
       </Stack.Navigator>
     </AppShell>

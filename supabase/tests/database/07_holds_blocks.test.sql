@@ -1,6 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
+-- Registered long ago, so every price below has its tax. 15_sales_tax.test.sql is about before.
+update tax_settings set gst_hst_number = '1', gst_hst_since = '2020-01-01', qst_number = '1', qst_since = '2020-01-01';
 
 create function pg_temp.id(n integer) returns uuid language sql immutable as $$
   select ('00000000-0000-0000-0000-00000000000' || n)::uuid;

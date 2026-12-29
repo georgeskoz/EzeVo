@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN, CUSTOMER, MAIL, fillTime, signIn, sql, unique } from './helpers'
+import { chargeTax, ADMIN, CUSTOMER, MAIL, fillTime, signIn, sql, unique } from './helpers'
+
+test.beforeAll(() => void chargeTax(true))
 
 test('a promotion is made, shared, used, sent and stopped', async ({ page, browser }) => {
   test.setTimeout(120_000)
@@ -46,7 +48,7 @@ test('a promotion is made, shared, used, sent and stopped', async ({ page, brows
   await page.getByRole('button', { name: 'Choose a time' }).click()
   await fillTime(page)
   await page.getByRole('button', { name: 'Review booking' }).click()
-  await expect(page.getByText(`${code} takes $39 off, before tax.`)).toBeVisible()
+  await expect(page.getByText(`${code} takes $39 off.`)).toBeVisible()
   await expect(page.getByText('$176.28').first()).toBeVisible()
   await signIn(page, customer, 'Confirm')
   const byEmail = page.getByRole('switch', { name: 'Send me offers by email' })

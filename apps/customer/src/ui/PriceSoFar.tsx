@@ -64,7 +64,7 @@ export function PriceSoFar() {
     <View className="flex-row items-center justify-between gap-3" aria-live="polite">
       <View className="shrink">
         <Body muted small>
-          {t.beforeTax}
+          {quote.taxes.length ? t.beforeTax : t.total}
         </Body>
         <Figure>{formatMoney(quote.subtotal, lang)}</Figure>
       </View>

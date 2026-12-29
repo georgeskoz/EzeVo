@@ -1,11 +1,22 @@
+import { today } from './dates'
 import type { Catalogue, Quote, QuoteInput, Setting } from './types'
 
 const tax = (cents: number, rate: number) => Math.floor((cents * rate + 50_000) / 100_000)
-const taxesIn = (catalogue: Catalogue, cityId: string) => {
-  const city = catalogue.cities.find((c) => c.id === cityId)
-  return catalogue.taxes
-    .filter((t) => t.province === city?.province)
+
+/** The taxes we charge in a province for a visit on that day: none before we are registered. */
+export const taxesCharged = (catalogue: Catalogue, province: string | undefined, day?: string | null) =>
+  catalogue.taxes
+    .filter((t) => t.province === province && t.since && t.since <= (day || today()))
     .sort((a, b) => a.sort - b.sort)
+
+/** As private.taxes_on() in the database. */
+export function taxesOn(catalogue: Catalogue, cityId: string, cents: number, day?: string | null) {
+  const province = catalogue.cities.find((c) => c.id === cityId)?.province
+  const taxes = taxesCharged(catalogue, province, day).map((t) => ({
+    code: t.code,
+    cents: tax(cents, t.rate),
+  }))
+  return { taxes, total: taxes.reduce((sum, t) => sum + t.cents, cents) }
 }
 
 export function settingValue(settings: Setting[], key: string, cityId: string): number {
@@ -52,7 +63,7 @@ export function quoteClean(catalogue: Catalogue, input: QuoteInput): Quote {
     discount_bps: repeats ? value(`repeat_${input.frequency}`) : null,
     repeat_total: repeats ? 0 : null,
   }
-  return quoteAt(catalogue, input.cityId, work, input.start ?? 9, input.express ?? false)
+  return quoteAt(catalogue, input.cityId, work, input.start ?? 9, input.express ?? false, 0, input.day)
 }
 
 /** How much of a visit falls after hours, counted from the start of the arrival window. */
@@ -88,10 +99,9 @@ export function quoteAt(
   start: number,
   express: boolean,
   promoCents = 0,
+  day?: string | null,
 ): Quote {
   const value = (key: string) => settingValue(catalogue.settings, key, cityId)
-  const taxRates = taxesIn(catalogue, cityId)
-  const withTax = (cents: number) => taxRates.reduce((sum, t) => sum + tax(cents, t.rate), cents)
 
   const lines = quote.lines.filter(
     (l) => !['after_hours', 'express', 'repeat_discount', 'promotion'].includes(l.code),
@@ -120,9 +130,9 @@ export function quoteAt(
     ...quote,
     lines,
     subtotal,
-    taxes: taxRates.map((t) => ({ code: t.code, cents: tax(subtotal, t.rate) })),
-    total: withTax(subtotal),
-    repeat_total: quote.repeat_total === null ? null : withTax(full - discount),
+    ...taxesOn(catalogue, cityId, subtotal, day),
+    repeat_total:
+      quote.repeat_total === null ? null : taxesOn(catalogue, cityId, full - discount, day).total,
   }
 }
 
@@ -132,17 +142,13 @@ export function withPromotion(
   cityId: string,
   quote: Quote,
   cents: number,
+  day?: string | null,
 ): Quote {
   const subtotal = quote.subtotal - cents
-  const taxes = taxesIn(catalogue, cityId).map((t) => ({
-    code: t.code,
-    cents: tax(subtotal, t.rate),
-  }))
   return {
     ...quote,
     lines: [...quote.lines, { code: 'promotion', cents: -cents }],
     subtotal,
-    taxes,
-    total: taxes.reduce((sum, t) => sum + t.cents, subtotal),
+    ...taxesOn(catalogue, cityId, subtotal, day),
   }
 }

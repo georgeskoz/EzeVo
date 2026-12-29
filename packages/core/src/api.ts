@@ -1,4 +1,4 @@
-import type { Books, Expense, TaxSettings } from './books'
+import type { Books, Expense, Sales, StatementLine, TaxSettings } from './books'
 import type {
   AdminPayment,
   AdminReview,
@@ -164,8 +164,8 @@ export interface Api {
 
   getMyCleaner(bookingId: string): Promise<MyCleaner | null>
   answerPrice(requestId: string, approve: boolean): Promise<void>
-  /** What this visit costs, tax included, when it starts at another hour. */
-  previewTime(bookingId: string, window: number): Promise<number>
+  /** What this visit costs, with any tax, at another hour. The day decides the tax: null is its own day. */
+  previewTime(bookingId: string, window: number, date: string | null): Promise<number>
   /** `expectedTotal` is the price on screen. */
   chooseAnotherTime(bookingId: string, date: string, window: number, expectedTotal: number): Promise<void>
   /** Only while cancelling is free; whoever had accepted is asked again, first. */
@@ -256,6 +256,8 @@ export interface Api {
   checkPayouts(): Promise<void>
   /** By booking. Only bookings made while payments are on. */
   getJobPayments(): Promise<Record<string, JobPayment>>
+  /** Every payment of this year and last year, oldest first, for the monthly statements. */
+  getStatementLines(): Promise<StatementLine[]>
 
   /** Null for someone who is not on the team. Lets in someone who was added before signing in. */
   getAdmin(): Promise<AdminUser | null>
@@ -298,7 +300,10 @@ export interface Api {
   saveExpense(expense: Expense, receipt: Photo | null, replaces: string | null): Promise<void>
   voidExpense(id: string): Promise<void>
   getTaxSettings(): Promise<TaxSettings>
+  /** Customers pay sales tax from the days in here, once the numbers are there too. */
   saveTaxSettings(settings: TaxSettings): Promise<void>
+  /** For the $30,000 limit. */
+  getSales(withTests: boolean): Promise<Sales>
   getPromotions(): Promise<Promotions>
   createPromotion(promotion: NewPromotion): Promise<void>
   /** Bookings already made keep their discount. */

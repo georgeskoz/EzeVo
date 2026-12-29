@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { type Page, expect, test } from '@playwright/test'
-import { ADMIN, emailedCode, signIn, sql, unique } from './helpers'
+import { ADMIN, CUSTOMER, chargeTax, emailedCode, signIn, sql, unique } from './helpers'
 
 test('the owner keeps the books, and lets an accountant in', async ({ page, browser }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(90_000)
+  chargeTax(false)
   await page.setViewportSize({ width: 1280, height: 900 })
   const owner = unique('books-owner')
   const accountant = unique('accountant')
@@ -28,13 +29,33 @@ test('the owner keeps the books, and lets an accountant in', async ({ page, brow
     select id, customer_id, 'visit', 'captured', 22995, 22995, 7995 from b`)
   await page.reload()
 
-  await expect(page.getByText('no GST/HST and QST number is entered')).toBeVisible()
+  // Customers pay no sales tax yet
+  const site = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-CA' })).newPage()
+  await site.goto(CUSTOMER)
+  await expect(site.getByRole('button', { name: 'Book a clean' }).first()).toBeVisible()
+  await expect(site.getByText(/HST/)).toHaveCount(0)
+  await expect(page.getByText('GST/HST: not charged to customers.')).toBeVisible()
+  await expect(page.getByText('$0.00 of $30,000')).toHaveCount(2)
+  await expect(page.getByText('other sales are not entered yet')).toBeVisible()
+  await page.getByLabel(/^Other taxable sales, this quarter and/).fill('25000')
+  await page.getByRole('button', { name: 'Save tax settings' }).click()
+  await expect(page.getByText('Sales are close to $30,000.')).toBeVisible()
+  await expect(page.getByText('$25,000.00 of $30,000')).toBeVisible()
   await expect(page.getByText('Nothing in this period yet.')).toBeVisible()
   await page.getByLabel('GST/HST number').fill('123456789 RT0001')
   await page.getByLabel('Registered for GST/HST since').fill('2020-01-01')
   await page.getByLabel('Income tax rate').fill('10')
   await page.getByRole('button', { name: 'Save tax settings' }).click()
-  await expect(page.getByText('no QST number is entered')).toBeVisible()
+  await expect(page.getByText('This changes what customers pay:')).toBeVisible()
+  await expect(page.getByText('Ontario: HST 13%')).toBeVisible()
+  await expect(page.getByText('Quebec: GST 5%')).toBeVisible()
+  expect(sql('select count(*) from province_taxes where since is not null')).toBe('0')
+  await page.getByRole('button', { name: 'Yes, change it' }).click()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^GST\/HST: charged since/)).toBeVisible()
+  await expect(page.getByText('QST, in Quebec: not charged to customers.')).toBeVisible()
+  await site.reload()
+  await expect(site.getByText(/with HST 13%/)).toBeVisible()
 
   // An expense with its receipt
   await page.getByRole('button', { name: 'Add an expense' }).click()
