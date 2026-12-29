@@ -219,6 +219,7 @@ For cleaners:
 - "I am running late" works from the day of the visit. The customer gets a notification in their language, once for each new time.
 - The sign-up asks one thing per screen (`apps/cleaner/src/steps.ts` lists the steps) and saves each answer, so someone can stop and go on later. The record check and the insurance can wait, but the application is sent only once everything is in.
 - After approval there are four tabs: Jobs, Calendar, Earnings and Me. An offer can be answered on the Jobs page.
+- The Calendar tab shows a month: yellow for days with jobs (one dot each), an orange dot for an offer, grey for a day off. A tap on a day shows its plan, with directions, and a switch to take it off. It goes back as far as `get_jobs()` does, 60 days.
 - Days off stop offers for those days. Jobs already accepted stay, and the page says so.
 - The weekly goal is kept on the phone only; we never see it. Milestones come from `get_my_milestones()`.
 

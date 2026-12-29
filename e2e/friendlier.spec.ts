@@ -80,10 +80,14 @@ test('book again with the same cleaner, move it, and take a day off', async ({ p
 
   // That day off: the offer goes
   await cleaner.getByRole('link', { name: 'Calendar' }).click()
-  await cleaner.getByRole('button', { name: /Free$/ }).last().click()
-  await cleaner.getByRole('button', { name: /Day off$/ }).click()
-  await expect(cleaner.getByRole('button', { name: /Day off$/ })).toHaveCount(0)
-  await cleaner.getByRole('button', { name: 'Plan days off further ahead' }).click()
+  await cleaner.getByRole('button', { name: 'Next month' }).click()
+  await expect(cleaner.getByRole('radio', { name: /\b17, New job offer$/ })).toBeVisible()
+  await cleaner.getByRole('radio', { name: /\b20, Free$/ }).click()
+  await cleaner.getByRole('switch', { name: 'Take this day off' }).click()
+  await expect(cleaner.getByRole('radio', { name: /\b20, Day off$/ })).toBeChecked()
+  await cleaner.getByRole('switch', { name: 'Take this day off' }).click()
+  await expect(cleaner.getByRole('radio', { name: /\b20, Free$/ })).toBeChecked()
+  await cleaner.getByRole('button', { name: 'Take several days off' }).click()
   await cleaner.getByRole('button', { name: 'Next month' }).click()
   await cleaner.getByRole('checkbox', { name: /\b17$/ }).click()
   await expect(cleaner.getByRole('checkbox', { name: /\b17$/ })).toBeChecked()

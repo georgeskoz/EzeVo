@@ -200,8 +200,18 @@ const en = {
   noHarm: 'Saying no does not affect your account.',
   myReviews: 'My reviews',
   noReviews: 'No reviews yet. They show here after your first jobs.',
-  calendarText: 'Tap a free day to take it off, or a job to open it.',
-  planDaysOff: 'Plan days off further ahead',
+  calendarText: 'Tap a day to see its jobs or to take it off.',
+  planDaysOff: 'Take several days off',
+  jobCount: (jobs: number) => (jobs === 1 ? '1 job' : `${jobs} jobs`),
+  monthPlan: (jobs: number, month: string, pay: string) =>
+    `${jobs === 1 ? '1 job' : `${jobs} jobs`} in ${month}, ${pay}. Tap a day to see its plan.`,
+  dayPlan: (jobs: number, hours: string, pay: string) =>
+    `${jobs === 1 ? '1 job' : `${jobs} jobs`}, about ${hours}, ${pay}`,
+  noJobThatDay: 'No job that day',
+  doneBy: (time: string) => `Done by ${time} at the latest`,
+  takeDayOff: 'Take this day off',
+  takeDayOffHelp: 'You get no offers for a day off.',
+  nextJobOn: (date: string) => `Next job: ${date}`,
   free: 'Free',
   waiting: {
     received: 'Application received',
@@ -604,8 +614,18 @@ const fr: Strings = {
   noHarm: 'Refuser n’a aucun effet sur votre compte.',
   myReviews: 'Mes avis',
   noReviews: 'Aucun avis pour le moment. Ils s’affichent ici après vos premiers ménages.',
-  calendarText: 'Touchez un jour libre pour prendre congé, ou un ménage pour l’ouvrir.',
-  planDaysOff: 'Prévoir des congés plus tard',
+  calendarText: 'Touchez un jour pour voir ses ménages ou prendre congé.',
+  planDaysOff: 'Prendre plusieurs jours de congé',
+  jobCount: (jobs) => (jobs === 1 ? '1 ménage' : `${jobs} ménages`),
+  monthPlan: (jobs, month, pay) =>
+    `${jobs === 1 ? '1 ménage' : `${jobs} ménages`} en ${month}, ${pay}. Touchez un jour pour voir son horaire.`,
+  dayPlan: (jobs, hours, pay) =>
+    `${jobs === 1 ? '1 ménage' : `${jobs} ménages`}, environ ${hours}, ${pay}`,
+  noJobThatDay: 'Aucun ménage ce jour-là',
+  doneBy: (time) => `Terminé au plus tard à ${time}`,
+  takeDayOff: 'Prendre congé ce jour-là',
+  takeDayOffHelp: 'Vous ne recevez aucune offre pour un jour de congé.',
+  nextJobOn: (date) => `Prochain ménage : ${date}`,
   free: 'Libre',
   waiting: {
     received: 'Demande reçue',
