@@ -42,8 +42,8 @@ const CAPTIONS = {
     fr: ['Voyez le prix complet avant de réserver', 'Choisissez le jour, ou demandez aujourd’hui', 'Sachez quand la personne est en route', 'Écrivez à la personne dans l’app', 'Toutes vos visites au même endroit'],
   },
   cleaner: {
-    en: ['See your pay before you accept', 'Every step of the job, clearly', 'Write to your customer in the app', 'Your week at a glance', 'Know what you have earned'],
-    fr: ['Voyez votre paie avant d’accepter', 'Chaque étape du ménage, clairement', 'Écrivez à votre client dans l’app', 'Votre semaine en un coup d’œil', 'Sachez ce que vous avez gagné'],
+    en: ['See your pay before you accept', 'Every step of the job, clearly', 'Write to your customer in the app', 'Your month at a glance', 'Know what you have earned'],
+    fr: ['Voyez votre paie avant d’accepter', 'Chaque étape du ménage, clairement', 'Écrivez à votre client dans l’app', 'Votre mois en un coup d’œil', 'Sachez ce que vous avez gagné'],
   },
 }
 
