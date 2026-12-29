@@ -4,12 +4,16 @@ import {
   Heading,
   HomeBar,
   type IconName,
+  Intro,
+  type IntroSlide,
   K,
   Logo,
   Screen,
   Street,
   Tile,
   Title,
+  useIntroReady,
+  useIntroSeen,
 } from '@marketplace/mobile'
 import { View } from 'react-native'
 import { useStrings } from '../data'
@@ -18,9 +22,38 @@ import type { ScreenProps } from '../navigation'
 /** The drawings beside "Have these ready", in the order of the words. */
 export const READY_ICONS: IconName[] = ['user', 'shield', 'file', 'phone']
 
+/** The big drawing of each first screen, in the order of t.introSlides. */
+const SCREEN_ICONS: IconName[] = ['sparkle', 'pin', 'tag', 'bolt', 'calendar', 'user']
+/** The small drawings beside each first screen's points. The last screen's points are numbered. */
+const POINT_ICONS: IconName[][] = [
+  ['pin', 'tag', 'calendar'],
+  ['pin', 'clock', 'calendar'],
+  ['tag', 'key', 'check'],
+  ['bolt', 'user'],
+  ['calendar', 'target', 'bank'],
+]
+const EXPRESS = 3
+
 /** Before signing in: what this is, and what to have ready. The website has its own page. */
 export function AppWelcome({ navigation }: Pick<ScreenProps<'Home'>, 'navigation'>) {
   const { t } = useStrings()
+  const ready = useIntroReady()
+  const { seen, markSeen } = useIntroSeen()
+  if (!ready) return null
+  if (!seen) {
+    // Shown once on a phone. "Have these ready", below, is the last of these screens.
+    const slides: IntroSlide[] = t.introSlides.map((copy, i) => ({
+      icon: SCREEN_ICONS[i] ?? 'sparkle',
+      kicker: copy.kicker,
+      title: copy.title,
+      text: copy.text,
+      hot: i === EXPRESS,
+      points: copy.points.map((text, j) =>
+        POINT_ICONS[i] ? { text, icon: POINT_ICONS[i][j] } : { text, number: j + 1 },
+      ),
+    }))
+    return <Intro slides={slides} onDone={markSeen} />
+  }
   return (
     <Screen
       hero={{

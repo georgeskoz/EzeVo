@@ -48,7 +48,7 @@ import { NextVisit } from '../ui/NextVisit'
 import { PlaceSelects } from '../ui/PlaceSelects'
 import { ServiceTile, useOtherServices } from '../ui/Services'
 import { SiteFooter } from '../ui/SiteFooter'
-import { AppHome } from './AppHome'
+import { AppStart } from './AppStart'
 
 const TITLE = 'm-0 text-balance font-title text-[30px] leading-[1.08] tracking-[-0.02em] md:text-[44px]'
 const TEXT = 'm-0 font-body text-base leading-relaxed md:text-lg'
@@ -67,7 +67,7 @@ const PRICE_COLORS: Record<CleanType, string> = {
   move: 'bg-sun',
 }
 
-/** The home page of the website. The apps have their own, in AppHome.tsx. */
+/** The home page of the website. The apps have their own, in AppStart.tsx and AppHome.tsx. */
 function SiteHome({ navigation }: ScreenProps<'Home'>) {
   const { lang, t } = useStrings()
   const s = siteStrings[lang]
@@ -359,4 +359,4 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
   )
 }
 
-export const HomeScreen = isSite ? SiteHome : AppHome
+export const HomeScreen = isSite ? SiteHome : AppStart

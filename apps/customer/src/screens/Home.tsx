@@ -1,1 +1,1 @@
-export { AppHome as HomeScreen } from './AppHome'
+export { AppStart as HomeScreen } from './AppStart'
