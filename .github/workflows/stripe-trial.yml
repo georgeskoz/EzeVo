@@ -1,0 +1,18 @@
+# Tries the payment code against Stripe's test mode, with made-up people. No real money can move.
+# Started by hand: Actions, Stripe trial, Run workflow.
+name: Stripe trial
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npx --yes deno@2 run -A scripts/stripe-trial.ts
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
