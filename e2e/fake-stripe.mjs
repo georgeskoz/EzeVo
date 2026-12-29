@@ -44,7 +44,6 @@ function answer(method, path, form, account) {
     return { ...session, url: `${HERE}/card/${session.id}` }
   }
   if (name === 'checkout') return things.get(action.split('?')[0])
-  if (path === 'accounts') return make('acct', { charges_enabled: false, payouts_enabled: false })
   if (path === 'account_links') {
     return { url: `${HERE}/bank/${form.get('account')}?back=${encodeURIComponent(form.get('return_url'))}` }
   }
@@ -97,6 +96,10 @@ createServer(async (request, response) => {
   if (kind === 'twilio') {
     log.push({ text: Object.fromEntries(new URLSearchParams(body)) })
     return json(201, { sid: 'SM1' })
+  }
+  if (url.pathname === '/v2/core/accounts') {
+    const { id: account } = make('acct', { charges_enabled: false, payouts_enabled: false })
+    return json(200, { id: account })
   }
   if (kind !== 'v1') return html('Payouts')
 

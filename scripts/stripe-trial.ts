@@ -69,51 +69,16 @@ await step('a cleaner’s account, and the page for bank and identity details', 
   same(new URL(await payoutPage(account, false, BACK)).protocol, 'https:')
 })
 
-// Only a person can fill in Stripe's page, so the payments go to an account that may be filled in here.
-const account = await step('an account that is ready for payments', async () => {
-  const { id } = await ask('POST', 'accounts', {
-    country: 'CA',
-    email,
-    business_type: 'individual',
-    'controller[stripe_dashboard][type]': 'none',
-    'controller[fees][payer]': 'application',
-    'controller[losses][payments]': 'application',
-    'controller[requirement_collection]': 'application',
-    'capabilities[card_payments][requested]': 'true',
-    'capabilities[transfers][requested]': 'true',
-    'business_profile[mcc]': '7349',
-    'business_profile[product_description]': 'Home cleaning',
-    'individual[first_name]': 'Test',
-    'individual[last_name]': 'Person',
-    'individual[email]': email,
-    'individual[phone]': '+14165550123',
-    'individual[dob][day]': '1',
-    'individual[dob][month]': '1',
-    'individual[dob][year]': '1990',
-    'individual[address][line1]': 'address_full_match',
-    'individual[address][city]': 'Toronto',
-    'individual[address][state]': 'ON',
-    'individual[address][postal_code]': 'M6K 3P6',
-    'individual[address][country]': 'CA',
-    'individual[id_number]': '000000000',
-    'individual[relationship][title]': 'Owner',
-    'individual[verification][document][front]': 'file_identity_document_success',
-    'external_account[object]': 'bank_account',
-    'external_account[country]': 'CA',
-    'external_account[currency]': 'cad',
-    'external_account[routing_number]': '11000-000',
-    'external_account[account_number]': '000123456789',
-    'tos_acceptance[date]': String(Math.floor(Date.now() / 1000)),
-    'tos_acceptance[ip]': '8.8.8.8',
-  })
-  accounts.push(id)
-  try {
-    await until('Stripe to accept it', () => isReady(id))
-  } catch (error) {
-    const { requirements } = await ask('GET', `accounts/${id}`)
-    throw new Error(`${error}; missing: ${requirements.currently_due.join(', ')} ${requirements.disabled_reason}`)
+// Only a person can fill in Stripe's page, so the payments need an account that someone finished.
+const account = await step('a cleaner’s account that is ready for payments', async () => {
+  const { data } = await ask('GET', 'accounts?limit=100')
+  for (const { charges_enabled, payouts_enabled, country, controller } of data) {
+    console.log(`      ${country}, charges ${charges_enabled}, payouts ${payouts_enabled}, ` +
+      `dashboard ${controller?.stripe_dashboard?.type}, losses ${controller?.losses?.payments}, fees ${controller?.fees?.payer}`)
   }
-  return id as string
+  const ready = data.find((a: { charges_enabled: boolean; country: string }) => a.charges_enabled && a.country === 'CA')
+  if (!ready) throw new Error('none yet: finish Stripe’s page as a cleaner in the app first')
+  return ready.id as string
 })
 
 if (account) {

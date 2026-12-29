@@ -39,33 +39,41 @@ function encode(values: { [key: string]: Value }): URLSearchParams {
   return form
 }
 
-async function stripe(
+async function send(
   method: 'GET' | 'POST' | 'DELETE',
   path: string,
-  values: { [key: string]: Value } = {},
+  body?: URLSearchParams | string,
   options: { account?: string | null; once?: string } = {},
 ) {
   const key = env('STRIPE_SECRET_KEY')
   // Real charges stay impossible until the payment flow has been approved.
   if (!/^(sk|rk)_test_/.test(key)) throw new Error('STRIPE_SECRET_KEY must be a test key')
-  const response = await fetch(`${env('STRIPE_API_URL') || 'https://api.stripe.com'}/v1/${path}`, {
+  const response = await fetch(`${env('STRIPE_API_URL') || 'https://api.stripe.com'}/${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${key}`,
       'Stripe-Version': VERSION,
+      ...(typeof body === 'string' && { 'Content-Type': 'application/json' }),
       ...(options.account && { 'Stripe-Account': options.account }),
       ...(options.once && { 'Idempotency-Key': options.once }),
     },
-    body: method === 'POST' ? encode(values) : undefined,
+    body,
     signal: AbortSignal.timeout(20_000),
   })
-  const body = await response.json()
+  const answer = await response.json()
   if (!response.ok) {
-    const { message, type, code } = body.error ?? {}
+    const { message, type, code } = answer.error ?? {}
     throw new StripeError(message ?? `Stripe ${response.status}`, type === 'card_error', code ?? '')
   }
-  return body
+  return answer
 }
+
+const stripe = (
+  method: 'GET' | 'POST' | 'DELETE',
+  path: string,
+  values: { [key: string]: Value } = {},
+  options: { account?: string | null; once?: string } = {},
+) => send(method, `v1/${path}`, method === 'POST' ? encode(values) : undefined, options)
 
 // ------------------------------------------------------------------ cards
 
@@ -107,29 +115,34 @@ export async function cardFrom(sessionId: string) {
 
 // --------------------------------------------------------------- cleaners
 
-export const createAccount = async (cleanerId: string, email: string): Promise<string> =>
-  (
-    await stripe(
-      'POST',
-      'accounts',
-      {
-        country: 'CA',
-        email,
-        business_type: 'individual',
-        controller: {
-          stripe_dashboard: { type: 'express' },
-          fees: { payer: 'application' },
-          losses: { payments: 'application' },
-        },
-        capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
+/**
+ * New platforms make accounts with Stripe's version 2, which every other request here understands.
+ * Stripe checks the cleaners and carries what an account cannot pay back. We pay Stripe's fees.
+ */
+export async function createAccount(cleanerId: string, email: string): Promise<string> {
+  const { id } = await send(
+    'POST',
+    'v2/core/accounts',
+    JSON.stringify({
+      contact_email: email,
+      dashboard: 'express',
+      identity: { country: 'CA', entity_type: 'individual' },
+      configuration: {
         // 7349: cleaning and maintenance services
-        business_profile: { mcc: '7349', product_description: 'Home cleaning' },
-        settings: { payouts: { schedule: PAYOUTS } },
-        metadata: { cleaner_id: cleanerId },
+        merchant: { mcc: '7349', capabilities: { card_payments: { requested: true } } },
       },
-      { once: `account-${cleanerId}` },
-    )
-  ).id
+      defaults: {
+        currency: 'cad',
+        profile: { product_description: 'Home cleaning' },
+        responsibilities: { fees_collector: 'application', losses_collector: 'stripe' },
+      },
+      metadata: { cleaner_id: cleanerId },
+    }),
+    { once: `account-${cleanerId}` },
+  )
+  await stripe('POST', `accounts/${id}`, { settings: { payouts: { schedule: PAYOUTS } } })
+  return id
+}
 
 /** A page at Stripe for bank and identity details, or the cleaner's payouts once that is done. */
 export async function payoutPage(account: string, ready: boolean, back: string): Promise<string> {
