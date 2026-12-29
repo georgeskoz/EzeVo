@@ -37,11 +37,12 @@ import {
   useUser,
 } from '@marketplace/mobile'
 import type { ReactNode } from 'react'
-import { nextAndLast, quoteDraft, useBookingsQuery } from '../data'
+import { nextAndLast, quoteDraft, useBookingsQuery, useRepeats } from '../data'
 import type { ScreenProps } from '../navigation'
 import { siteStrings } from '../site-strings'
 import { useDraft, usePreferences, useStrings } from '../store'
 import { BookAgain } from '../ui/BookAgain'
+import { NextRepeat } from '../ui/NextRepeat'
 import { ExpressInfo } from '../ui/Express'
 import { NextVisit } from '../ui/NextVisit'
 import { PlaceSelects } from '../ui/PlaceSelects'
@@ -78,6 +79,7 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
   const roomy = useRoomy()
   const others = useOtherServices()
   const { next, last } = nextAndLast(useBookingsQuery(useUser()).data)
+  const asks = useRepeats()?.next
   const city = catalogue.cities.find((c) => c.id === cityId)
   const cityName = city ? nameOf(city, lang) : ''
   const cleaning = serviceStatus(catalogue, 'home_cleaning', cityId)
@@ -179,9 +181,18 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
         <Street wide={roomy} />
       </Surface>
 
-      {!next && last && (
-        <div className="mx-auto box-border w-full max-w-[1208px] px-5 pt-8 md:px-6">
-          <BookAgain booking={last} onStart={() => navigation.navigate('Time')} />
+      {(!!asks?.length || (!next && last)) && (
+        <div className="mx-auto box-border flex w-full max-w-[1208px] flex-col gap-4 px-5 pt-8 md:px-6">
+          {asks?.map((ask) => (
+            <NextRepeat
+              key={ask.plan_id}
+              next={ask}
+              onBooked={(id) => navigation.navigate('Booking', { id })}
+            />
+          ))}
+          {!asks?.length && last && (
+            <BookAgain booking={last} onStart={() => navigation.navigate('Time')} />
+          )}
         </div>
       )}
 

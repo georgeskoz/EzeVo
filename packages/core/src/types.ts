@@ -569,6 +569,23 @@ export interface HistoryEntry {
   new_value: string
 }
 
+/** The next visit of a weekly or monthly clean, booked once the customer says yes. */
+export interface NextRepeat {
+  plan_id: string
+  /** The visit it follows. */
+  booking_id: string
+  visit_date: string
+  window_start: number
+  total_cents: number
+}
+
+export interface Repeats {
+  /** The customer wants every next visit booked without being asked. */
+  automatic: boolean
+  /** The soonest first. */
+  next: NextRepeat[]
+}
+
 /** What someone agreed to receive. Nothing is agreed to until they say so. */
 export interface OfferChoices {
   email: boolean

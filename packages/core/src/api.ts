@@ -34,6 +34,7 @@ import type {
   Position,
   Promotions,
   Rating,
+  Repeats,
   Review,
   SavedCard,
   ServiceStatus,
@@ -182,6 +183,11 @@ export interface Api {
     photos: Photo[],
   ): Promise<void>
 
+  getRepeats(): Promise<Repeats>
+  /** Books the next visit on the day the customer saw. Returns its booking. */
+  requestNextVisit(planId: string, visitDate: string): Promise<string>
+  /** Turned on, it also books the next visits that wait for an answer. */
+  setAutoRepeat(on: boolean): Promise<void>
   /** Ends a weekly or monthly clean. The visit already booked stays. */
   stopRepeating(planId: string): Promise<void>
   /** Where the cleaner is, while they are on the way and share it. */

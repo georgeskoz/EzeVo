@@ -26,7 +26,7 @@ import {
   visitHero,
 } from '@marketplace/mobile'
 import { View } from 'react-native'
-import { startAgain, useBooking } from '../data'
+import { startAgain, useBooking, useRepeats } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useStrings } from '../store'
 import { AnotherTime } from '../ui/AnotherTime'
@@ -38,6 +38,7 @@ import { Finish } from '../ui/Finish'
 import { Focus } from '../ui/Focus'
 import { LiveTasks } from '../ui/LiveTasks'
 import { NewPrice } from '../ui/NewPrice'
+import { NextRepeat } from '../ui/NextRepeat'
 import { PaymentState } from '../ui/PaymentState'
 import { Repeat } from '../ui/Repeat'
 import { Tip } from '../ui/Tip'
@@ -133,7 +134,12 @@ function Page({ booking, navigation }: { booking: Booking } & Pick<ScreenProps<'
   const { lang, t } = useStrings()
   const city = useCatalogue().cities.find((c) => c.id === booking.city_id)
   const { id, status } = booking
-  const again = <BookAgain booking={booking} onStart={() => navigation.navigate('Time')} />
+  const next = useRepeats()?.next.find((n) => n.booking_id === id)
+  const again = next ? (
+    <NextRepeat next={next} onBooked={(made) => navigation.push('Booking', { id: made })} />
+  ) : (
+    <BookAgain booking={booking} onStart={() => navigation.navigate('Time')} />
+  )
   const details = <BookingDetails booking={booking} minutes={booking.quote.minutes} />
   const canCancel = status === 'requested' || status === 'accepted' || status === 'on_the_way'
   const actions = [
@@ -202,7 +208,7 @@ function Page({ booking, navigation }: { booking: Booking } & Pick<ScreenProps<'
             {booking.cleaner_id && status !== 'cancelled' && (
               <YourCleaner booking={booking} onChat={() => navigation.navigate('Chat', { id })} />
             )}
-            {(status === 'finished' || status === 'cancelled') && again}
+            {(status === 'finished' || status === 'cancelled' || (status === 'no_match' && next)) && again}
             {status === 'accepted' && <BeforeVisit booking={booking} />}
             <Focus booking={booking} onChange={() => navigation.navigate('Focus', { id })} />
           </>

@@ -183,8 +183,11 @@ npm run db:reset && npm run build && npm run e2e
   seconds while something waits, and tries a failed one up to 6 times. The words are in
   `supabase/functions/_shared/messages.ts`. News that can wait for the app goes by phone
   notification, and by email only when there is no phone to notify.
-- When a repeat visit ends, or nobody takes it, the next is booked at the repeat price agreed at
-  the start. The same cleaner is asked alone for 24 hours, then everyone.
+- When a repeat visit ends, or nobody takes it, the customer is asked about the next one, at the
+  repeat price agreed at the start: in the app at once, and by one message the day after. Nothing is
+  booked until they say yes (`request_next_visit`). In their profile they can turn on automatic
+  booking (`private.auto_repeats`, off by default); then the next visit is booked by itself. The
+  same cleaner is asked alone for 24 hours, then everyone.
 - Neither side sees the other's review until both have written one, or 14 days have passed.
   Whoever may change Reviews can hide one with a reason.
 - Chat is open from acceptance until two days after the visit. A replacement cleaner never sees

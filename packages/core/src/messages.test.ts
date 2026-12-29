@@ -131,3 +131,19 @@ test('an Express request says how fast, and when cancelling costs', () => {
   expect(requested('fr')).toContain('dès que possible')
   expect(requested('fr')).toContain('Annulation gratuite jusqu’à ce que quelqu’un accepte.')
 })
+
+test('a repeat visit is asked about with its day and price, in both languages', () => {
+  const asked = (language: 'en' | 'fr') =>
+    toText(
+      write(
+        message({
+          kind: 'repeat_asked',
+          language,
+          data: { visit_date: '2027-01-22', window_start: 11, total_cents: 18730 },
+        }),
+      ),
+    )
+  expect(asked('en')).toContain('Friday, January 22, 11:00 AM to 1:00 PM, for $187.30 with tax')
+  expect(asked('en')).toContain('Nothing is booked until you do')
+  expect(asked('fr')).toMatch(/vendredi 22 janvier, de 11 h à 13 h, pour 187,30\s\$/)
+})

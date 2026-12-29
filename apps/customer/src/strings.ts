@@ -93,7 +93,7 @@ const en = {
     problemTitle: 'What if something was missed or damaged?',
     problem: 'Open the finished booking. You can report something missed for 24 hours, and damage or theft for 7 days.',
     repeatTitle: 'How do repeat visits work?',
-    repeat: 'After each visit we book the next one and ask the same cleaner first. You can stop at any time in the booking.',
+    repeat: 'After each visit we ask if you want the next one, at the repeat price. One tap books it, and the same cleaner is asked first. If you prefer, turn on automatic booking under Me. You can stop at any time in the booking.',
   },
 
   yourClean: 'Your clean',
@@ -283,12 +283,21 @@ const en = {
   updatedAgo: (minutes: number) => `Updated ${minutes} min ago`,
   openMap: 'Open in maps',
 
-  repeatText: 'After each visit we book the next one, and ask the same cleaner first.',
+  repeatText: 'After each visit, we ask if you want the next one. Nothing is booked until you say yes.',
+  repeatTextAuto: 'After each visit we book the next one, and ask the same cleaner first. You chose this in your profile.',
+  repeatAskTitle: 'Your next clean?',
+  repeatAskPrice: (price: string) => `${price} with tax, at your repeat price.`,
+  repeatAskButton: 'Book this visit',
+  repeatVisits: 'Repeat visits',
+  autoRepeat: 'Book my next visits automatically',
+  autoRepeatOn: 'On. When a repeat visit ends, we book the next one and tell you. You can cancel it.',
+  autoRepeatOff: 'Off. We ask you each time. Turning this on also books any visit now waiting for your answer.',
   repeatStopped: 'You stopped the repeat visits. Nothing more will be booked.',
   stopRepeat: 'Stop the repeat visits',
   stopRepeatText: 'We book nothing after this. A visit already booked stays until you cancel it.',
   stopRepeatConfirm: 'Yes, stop them',
-  cancelOneVisit: 'This cancels one visit, and we book the next one. To end them all, also stop the repeat visits.',
+  cancelOneVisit: 'This cancels one visit. We then ask if you want the next one.',
+  cancelOneVisitAuto: 'This cancels one visit, and we book the next one. To end them all, also stop the repeat visits.',
 
   card: 'Payment card',
   cardHelp: (hours: number) =>
@@ -425,7 +434,7 @@ const fr: Strings = {
     problemTitle: 'Et si quelque chose est oublié ou brisé?',
     problem: 'Ouvrez la réservation terminée. Vous avez 24 heures pour signaler un oubli, et 7 jours pour un bris ou un vol.',
     repeatTitle: 'Comment fonctionnent les visites régulières?',
-    repeat: 'Après chaque visite, nous réservons la suivante et demandons d’abord à la même personne. Vous pouvez arrêter en tout temps dans la réservation.',
+    repeat: 'Après chaque visite, nous vous demandons si vous voulez la suivante, au prix des visites régulières. Un toucher suffit pour la réserver, et la même personne est demandée en premier. Si vous préférez, activez la réservation automatique dans votre profil. Vous pouvez arrêter en tout temps dans la réservation.',
   },
 
   yourClean: 'Votre ménage',
@@ -616,13 +625,25 @@ const fr: Strings = {
   updatedAgo: (minutes) => `Mise à jour il y a ${minutes} min`,
   openMap: 'Ouvrir dans la carte',
 
-  repeatText: 'Après chaque visite, nous réservons la suivante et demandons d’abord à la même personne.',
+  repeatText: 'Après chaque visite, nous vous demandons si vous voulez la suivante. Rien n’est réservé sans votre accord.',
+  repeatTextAuto:
+    'Après chaque visite, nous réservons la suivante et demandons d’abord à la même personne. Vous avez choisi cela dans votre profil.',
+  repeatAskTitle: 'Votre prochain ménage?',
+  repeatAskPrice: (price) => `${price} taxes comprises, à votre prix de visite régulière.`,
+  repeatAskButton: 'Réserver cette visite',
+  repeatVisits: 'Visites régulières',
+  autoRepeat: 'Réserver mes prochaines visites automatiquement',
+  autoRepeatOn:
+    'Activé. À la fin d’une visite régulière, nous réservons la suivante et vous le disons. Vous pouvez l’annuler.',
+  autoRepeatOff:
+    'Désactivé. Nous vous demandons chaque fois. Si vous activez ceci, une visite qui attend votre réponse est aussi réservée.',
   repeatStopped: 'Vous avez arrêté les visites régulières. Rien d’autre ne sera réservé.',
   stopRepeat: 'Arrêter les visites régulières',
   stopRepeatText:
     'Nous ne réserverons plus rien. Une visite déjà réservée reste prévue jusqu’à ce que vous l’annuliez.',
   stopRepeatConfirm: 'Oui, les arrêter',
-  cancelOneVisit:
+  cancelOneVisit: 'Ceci annule une visite. Nous vous demandons ensuite si vous voulez la suivante.',
+  cancelOneVisitAuto:
     'Ceci annule une visite, et nous réservons la suivante. Pour tout arrêter, arrêtez aussi les visites régulières.',
 
   card: 'Carte de paiement',

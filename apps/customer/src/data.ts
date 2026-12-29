@@ -100,6 +100,19 @@ export const useBookingsQuery = (user: User | null | undefined) =>
     refetchInterval: (query) => (query.state.data?.every(isOver) ? false : LIVE.refetchInterval),
   })
 
+/** What to ask about repeat visits. Read again when a visit begins or ends. */
+export function useRepeats() {
+  const user = useUser()
+  const bookings = useBookingsQuery(user).data
+  const visits = bookings?.filter((b) => b.plan).map((b) => `${b.id} ${b.status}`)
+  return useQuery({
+    queryKey: ['bookings', user?.id, 'repeats', visits],
+    queryFn: () => api.getRepeats(),
+    enabled: !!user && !!bookings,
+    placeholderData: (before) => before,
+  }).data
+}
+
 /** Who finished a visit here before, and can be asked first. */
 export const useMyCleaners = (user: User | null | undefined) =>
   useQuery({

@@ -13,12 +13,14 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
+import { useRepeats } from '../data'
 import { useStrings } from '../store'
 
 export function Repeat({ booking }: { booking: Booking }) {
   const { t } = useStrings()
   const [asking, setAsking] = useState(false)
   const { plan } = booking
+  const repeats = useRepeats()
   const stop = useMutation({
     mutationFn: () => api.stopRepeating(plan?.id ?? ''),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['bookings'] }),
@@ -36,7 +38,7 @@ export function Repeat({ booking }: { booking: Booking }) {
         <Body>{t.repeatStopped}</Body>
       ) : (
         <>
-          <Body muted>{t.repeatText}</Body>
+          <Body muted>{repeats?.automatic ? t.repeatTextAuto : t.repeatText}</Body>
           <ErrorText>{stop.error && errorText(stop.error, t)}</ErrorText>
           {asking ? (
             <>
