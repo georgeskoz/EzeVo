@@ -146,6 +146,8 @@ const en = {
 
   privacy: 'Privacy policy',
   terms: 'Terms of use',
+  termsAccept: 'I have read the terms of use and I accept them',
+  termsFrenchFirst: 'In Quebec, please open the French terms first. You can then choose the English ones.',
   writeUs: 'Write to us',
   call: (name: string) => `Call ${name}`,
 
@@ -192,6 +194,7 @@ const en = {
     application_incomplete: 'Something is still missing. Check each step again.',
     offer_gone: 'This job is no longer available. Someone else may have accepted it first.',
     time_conflict: 'You already have a job at that time.',
+    access_code_required: 'We no longer keep your door code. Please book a new clean and type it again.',
     job_changed: 'This has just changed. Go back to see the latest.',
     not_today: 'You can start this job on its day.',
     price_pending: 'Wait for the customer to answer your new price.',
@@ -358,6 +361,8 @@ const fr: SharedStrings = {
 
   privacy: 'Politique de confidentialité',
   terms: 'Conditions d’utilisation',
+  termsAccept: 'J’ai lu les conditions d’utilisation et je les accepte',
+  termsFrenchFirst: 'Au Québec, ouvrez d’abord les conditions en français. Vous pourrez ensuite choisir la version anglaise.',
   writeUs: 'Nous écrire',
   call: (name) => `Appeler ${name}`,
 
@@ -404,6 +409,7 @@ const fr: SharedStrings = {
     application_incomplete: 'Il manque encore quelque chose. Vérifiez chaque étape.',
     offer_gone: 'Cette offre n’est plus disponible. Quelqu’un d’autre l’a peut-être acceptée.',
     time_conflict: 'Vous avez déjà un ménage à ce moment.',
+    access_code_required: 'Nous ne gardons plus votre code. Réservez un nouveau ménage et entrez-le de nouveau.',
     job_changed: 'La situation vient de changer. Revenez en arrière pour voir la dernière version.',
     not_today: 'Vous pourrez commencer ce ménage le jour même.',
     price_pending: 'Attendez la réponse à votre nouveau prix.',

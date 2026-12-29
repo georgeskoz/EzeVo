@@ -710,6 +710,13 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
       }),
     getPosition: async (id) => readState().positions[id] ?? null,
 
+    hasAcceptedTerms: async (kind, version) =>
+      (readState().terms ?? []).includes(`${user?.id} ${kind} ${version}`),
+    acceptTerms: async (kind, version) =>
+      changeState((state) => {
+        state.terms = [...(state.terms ?? []), `${user?.id} ${kind} ${version}`]
+      }),
+
     getOfferChoices: async () => readState().offerChoices[user?.id ?? ''] ?? null,
     saveOfferChoices: async ({ email, sms, phone }) =>
       changeState((state) => {

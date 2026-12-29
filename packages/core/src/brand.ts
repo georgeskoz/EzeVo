@@ -30,3 +30,6 @@ export const citySiteAt = (hostname: string) =>
 export const LINKS: Record<'privacy' | 'terms' | 'cleanerTerms', { en: string; fr: string }> & {
   email: string
 } = links
+
+/** Raise it in links.json when the terms change, and everyone is asked again. */
+export const TERMS_VERSION = links.termsVersion

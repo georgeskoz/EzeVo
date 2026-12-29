@@ -84,6 +84,7 @@ select is((select total_cents from bookings where id = (select id from v where n
   'a visit booked earlier keeps its price');
 
 -- The next visit of a plan, and an added price
+update bookings set status = 'no_match' where id = (select id from v where name = 'weekly');
 select private.book_next_visit(b) from bookings b where id = (select id from v where name = 'weekly');
 select is((select total_cents from bookings where frequency = 'weekly' and visit_date = pg_temp.day(10)), 18730,
   'the next visit of a plan is taxed: $165.75 + HST');

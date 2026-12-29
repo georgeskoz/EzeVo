@@ -68,6 +68,7 @@ export interface MessageBooking {
   cleaner_name: string | null
   cancellation_fee_cents: number | null
   // For customers
+  contact_name?: string
   street?: string
   unit?: string | null
   quote?: {
@@ -294,7 +295,12 @@ export function write(message: Message): Written {
           ),
           cancelRule,
         ],
-        [...visit(), ...price()],
+        [
+          ...(b?.contact_name ? [{ label: say('Client', 'Client ou cliente'), value: b.contact_name }] : []),
+          ...(b?.cleaner_name ? [{ label: say('Cleaning by', 'Ménage fait par'), value: b.cleaner_name }] : []),
+          ...visit(),
+          ...price(),
+        ],
       )
     case 'customer:no_match':
       return email(say('Nobody could take this time', 'Personne n’était libre à ce moment'), [

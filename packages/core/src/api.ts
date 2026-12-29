@@ -75,6 +75,7 @@ export const DATABASE_ERRORS = [
   'application_incomplete',
   'offer_gone',
   'time_conflict',
+  'access_code_required',
   'job_changed',
   'not_today',
   'price_pending',
@@ -194,6 +195,9 @@ export interface Api {
   getPosition(bookingId: string): Promise<Position | null>
 
   /** Null for someone who was never asked. */
+  hasAcceptedTerms(kind: 'customer' | 'cleaner', version: string): Promise<boolean>
+  acceptTerms(kind: 'customer' | 'cleaner', version: string, language: Lang): Promise<void>
+
   getOfferChoices(): Promise<OfferChoices | null>
   saveOfferChoices(
     choices: OfferChoices & { city_id: string; language: Lang; place: 'booking' | 'offers_page' },

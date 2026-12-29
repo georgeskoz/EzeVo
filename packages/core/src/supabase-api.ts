@@ -213,6 +213,15 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     stopRepeating: (planId) => call('stop_repeating', { p_plan: planId }),
     getPosition: (id) => run(client.rpc('get_position', { p_booking: id })),
 
+    async hasAcceptedTerms(kind, version) {
+      const rows = await run<{ version: string }[]>(
+        client.from('terms_acceptances').select('version').eq('kind', kind).eq('version', version),
+      )
+      return rows.length > 0
+    },
+    acceptTerms: (kind, version, language) =>
+      call('accept_terms', { p_kind: kind, p_version: version, p_language: language }),
+
     getOfferChoices: () => run(client.rpc('get_offer_choices')),
     saveOfferChoices: (choices) =>
       call('save_offer_choices', {
