@@ -9,7 +9,72 @@ import {
 } from '@marketplace/core'
 import { shared } from '@marketplace/mobile'
 
+/** The words of one screen of the introduction. Its icons are beside the screen that shows it. */
+export interface IntroCopy {
+  kicker: string
+  title: string
+  text: string
+  points: string[]
+  /** Small words above some points, in the same order. */
+  labels?: string[]
+}
+
 const en = {
+  introSlides: [
+    {
+      kicker: 'Welcome to EzeVo',
+      title: 'Home cleaning, made simple',
+      text: 'Book a clean in a few taps. We are starting in Toronto, Ottawa, Gatineau and Montreal.',
+      points: ['Standard, deep or move-out cleans', 'The full price, shown before you book', 'Every cleaner is checked by our team'],
+    },
+    {
+      kicker: 'Where you live',
+      title: 'Tell us where your home is',
+      text: 'Choose your country, then your province or state, then your city. This puts the right taxes on your price.',
+      points: ['Canada', 'Ontario or Quebec', 'Toronto, Ottawa, Gatineau or Montreal'],
+      labels: ['Country', 'Province or state', 'City'],
+    },
+    {
+      kicker: 'Your clean',
+      title: 'Pick your clean, see the full price',
+      text: 'Tell us the size of your home and the type of clean. You see the total, with tax, before you book.',
+      points: ['Standard, deep or move-out clean', 'Extras, like inside the oven or fridge', 'The total with tax, before you book'],
+    },
+    {
+      kicker: 'Peace of mind',
+      title: 'People you can trust in your home',
+      text: 'Someone at EzeVo checks every cleaner before they get a single job.',
+      points: ['Identity document and a selfie', 'Criminal record check', 'Insurance, valid on your date', 'Two references, called by us'],
+    },
+    {
+      kicker: 'Express',
+      title: 'Need it today? Choose Express',
+      text: 'We ask every Express cleaner near you at the same time. The first one to accept comes to you.',
+      points: ['Same-day cleans, for an extra fee', 'As soon as possible, or pick a time', 'If nobody can come, you pay nothing'],
+    },
+    {
+      kicker: 'Your visit',
+      title: 'Everything about your visit, in one place',
+      text: 'Follow your booking from the moment a cleaner accepts until the job is done.',
+      points: [
+        'Message or call your cleaner',
+        'Move a visit, or book the same clean again',
+        'Tell us within 24 hours if something was missed',
+        'Leave a review and a tip. Tips go fully to your cleaner.',
+      ],
+    },
+    {
+      kicker: 'Let’s go',
+      title: 'Ready for a clean home?',
+      text: 'Start your first booking. You confirm your email at the end.',
+      points: ['Continue with Apple, Google or your email', 'No password: we send you a 6-digit code'],
+    },
+  ] as IntroCopy[],
+  introCancel: (hours: number) => `Free to cancel until ${hours} hours before your visit.`,
+  introCountrySoon: 'The United States is coming soon.',
+  introFirst: 'Book my first clean',
+  introHaveAccount: 'I already have an account',
+
   heroTitle: 'Get your home cleaned',
   heroText: (hours: number) =>
     `See the full price before you book. Free to cancel until ${hours} hours before.`,
@@ -343,6 +408,61 @@ const en = {
 export type Strings = typeof en
 
 const fr: Strings = {
+  introSlides: [
+    {
+      kicker: 'Bienvenue chez EzeVo',
+      title: 'Le ménage à la maison, tout simplement',
+      text: 'Réservez un ménage en quelques touches. Nous commençons à Toronto, Ottawa, Gatineau et Montréal.',
+      points: ['Ménage régulier, grand ménage ou départ', 'Le prix complet, affiché avant de réserver', 'Chaque personne est vérifiée par notre équipe'],
+    },
+    {
+      kicker: 'Où vous habitez',
+      title: 'Où est votre logement?',
+      text: 'Choisissez votre pays, puis votre province ou État, puis votre ville. Les bonnes taxes s’ajoutent ainsi à votre prix.',
+      points: ['Canada', 'Ontario ou Québec', 'Toronto, Ottawa, Gatineau ou Montréal'],
+      labels: ['Pays', 'Province ou État', 'Ville'],
+    },
+    {
+      kicker: 'Votre ménage',
+      title: 'Choisissez votre ménage, voyez le prix complet',
+      text: 'Indiquez la taille de votre logement et le type de ménage. Vous voyez le total, taxes comprises, avant de réserver.',
+      points: ['Ménage régulier, grand ménage ou départ', 'Des options, comme l’intérieur du four ou du frigo', 'Le total avec taxes, avant de réserver'],
+    },
+    {
+      kicker: 'L’esprit tranquille',
+      title: 'Des personnes de confiance chez vous',
+      text: 'Une personne d’EzeVo vérifie chaque dossier avant le premier ménage.',
+      points: ['Pièce d’identité et égoportrait', 'Vérification du casier judiciaire', 'Assurance, valide à votre date', 'Deux références, que nous appelons'],
+    },
+    {
+      kicker: 'Express',
+      title: 'C’est pour aujourd’hui? Choisissez Express',
+      text: 'Nous demandons en même temps à toutes les personnes Express près de chez vous. La première qui accepte vient chez vous.',
+      points: ['Ménage le jour même, avec des frais', 'Dès que possible, ou à l’heure choisie', 'Si personne ne peut venir, vous ne payez rien'],
+    },
+    {
+      kicker: 'Votre visite',
+      title: 'Toute votre visite, au même endroit',
+      text: 'Suivez votre réservation, de l’acceptation jusqu’à la fin du ménage.',
+      points: [
+        'Écrivez ou appelez la personne qui fait le ménage',
+        'Déplacez une visite ou réservez le même ménage',
+        'Dites-nous dans les 24 heures si quelque chose a été oublié',
+        'Laissez un avis et un pourboire, qui revient en entier à la personne',
+      ],
+    },
+    {
+      kicker: 'C’est parti',
+      title: 'Envie d’un logement tout propre?',
+      text: 'Commencez votre première réservation. Vous confirmez votre courriel à la fin.',
+      points: ['Continuez avec Apple, Google ou votre courriel', 'Aucun mot de passe : nous envoyons un code à 6 chiffres'],
+    },
+  ],
+  introCancel: (hours) => `Annulation gratuite jusqu’à ${hours} heures avant la visite.`,
+  introCountrySoon: 'Les États-Unis : bientôt offert.',
+  introFirst: 'Réserver mon premier ménage',
+  introHaveAccount: 'J’ai déjà un compte',
+
   heroTitle: 'Faites nettoyer votre logement',
   heroText: (hours) =>
     `Voyez le prix complet avant de réserver. Annulation gratuite jusqu’à ${hours} heures avant.`,
