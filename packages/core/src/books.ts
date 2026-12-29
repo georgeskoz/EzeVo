@@ -142,6 +142,14 @@ export interface StatementLine {
   test: boolean
 }
 
+/** A weekly payout, by the day it was sent. */
+export interface StatementPayout {
+  id: string
+  day: string
+  cents: number
+  test: boolean
+}
+
 const EMPTY = { price: 0, fee: 0, pay: 0, tips: 0, total: 0, tax: 0 }
 
 /** The totals of a month's lines. `total` is the pay with the tips. */

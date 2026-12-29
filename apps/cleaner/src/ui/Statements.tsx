@@ -2,7 +2,7 @@ import { formatDate, formatMoney, sumStatement } from '@marketplace/core'
 import { Body, Button, Card, Heading, capital } from '@marketplace/mobile'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { useStatementLines, useStrings } from '../data'
+import { useStatementLines, useStatementPayouts, useStrings } from '../data'
 import type { Routes } from '../navigation'
 
 /** Every month in which money moved, the newest first. */
@@ -10,7 +10,8 @@ export function Statements() {
   const { lang, t } = useStrings()
   const navigation = useNavigation<NativeStackNavigationProp<Routes>>()
   const lines = useStatementLines().data ?? []
-  const months = [...new Set(lines.map((l) => l.day.slice(0, 7)))].reverse()
+  const payouts = useStatementPayouts().data ?? []
+  const months = [...new Set([...lines, ...payouts].map((x) => x.day.slice(0, 7)))].sort().reverse()
   if (!months.length) return null
   return (
     <Card>

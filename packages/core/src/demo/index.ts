@@ -853,6 +853,13 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         : 'ready',
     payoutPage: async () => '',
     checkPayouts: async () => {},
+    async getStatementPayouts() {
+      const state = readState()
+      const paid = new Set(state.payments.filter((p) => p.status === 'captured').map((p) => p.booking_id))
+      return payoutsOf(state.bookings.filter((b) => b.cleaner_id === user?.id && paid.has(b.id)))
+        .sent.map((p) => ({ id: p.id, day: p.week, cents: p.amount_cents, test: true }))
+        .reverse()
+    },
     async getStatementLines() {
       const state = readState()
       const mine = (id: string) => state.bookings.find((b) => b.id === id && b.cleaner_id === user?.id)

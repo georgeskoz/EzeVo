@@ -321,6 +321,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     },
     getJobPayments: () => run(client.rpc('get_job_payments')),
     getStatementLines: () => run(client.rpc('get_statement_lines')),
+    getStatementPayouts: () => run(client.rpc('get_statement_payouts')),
 
     async getAdmin() {
       return (await getUser()) ? run<AdminUser | null>(client.rpc('open_admin')) : null

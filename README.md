@@ -278,7 +278,9 @@ Both have a Help page (`HelpPage` in `packages/mobile`), ready-made messages tha
   sales are typed in. `private.check_sales_limit()` emails superadmins at 80% and past 100%. It
   never starts the tax by itself: only a registered business may charge it.
 - Cleaners get a statement by email on the first of the month, and see each month under Earnings
-  (`private.statement_lines()`): price, EzeVo's fee, pay, tips and refunds. They pay their own taxes.
+  (`private.statement_lines()`): price, EzeVo's fee, pay, tips and refunds, by the day the customer
+  paid, and apart from that the weekly payouts by the day they were sent. They pay their own taxes.
+- The cleaner's part is never income, also while it waits in EzeVo's Stripe balance for the payout.
 - For an accountant to confirm: who sells the cleaning, the cleaner or EzeVo. The app charges the
   customer from EzeVo's registration alone, on the full price. If the cleaner is the seller, the
   cleaner's own registration decides that tax, and EzeVo's applies to its fee.

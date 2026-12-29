@@ -412,7 +412,9 @@ const en = {
   ourFee: 'EzeVo’s fee',
   yourPay: 'Your pay for the cleans',
   tips: 'Tips',
-  youReceived: 'You received',
+  youEarned: 'You earned',
+  sentToYou: 'Sent to you',
+  payoutsText: 'What you earned in a week is sent the Monday after, so payouts and earnings of a month can differ.',
   yearSoFar: (year: string) => `Since January 1, ${year}`,
   lineKinds: { visit: 'Clean', late_fee: 'Late cancellation', refund: 'Refund', tip: 'Tip' },
   statementTax: (amount: string) =>
@@ -893,7 +895,9 @@ const fr: Strings = {
   ourFee: 'Frais d’EzeVo',
   yourPay: 'Votre paie pour les ménages',
   tips: 'Pourboires',
-  youReceived: 'Vous avez reçu',
+  youEarned: 'Vous avez gagné',
+  sentToYou: 'Vos versements',
+  payoutsText: 'Ce que vous gagnez dans une semaine est versé le lundi suivant. Les versements et les gains d’un mois peuvent donc différer.',
   yearSoFar: (year) => `Depuis le 1er janvier ${year}`,
   lineKinds: { visit: 'Ménage', late_fee: 'Annulation tardive', refund: 'Remboursement', tip: 'Pourboire' },
   statementTax: (amount) =>

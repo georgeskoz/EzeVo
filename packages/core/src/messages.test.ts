@@ -143,7 +143,7 @@ test('a receipt shows our tax numbers, only for the taxes on it', () => {
   expect(before).not.toMatch(/HST/)
 })
 
-test('a statement shows every payment and what the cleaner received, in both languages', () => {
+test('a statement shows every payment and what the cleaner earned, in both languages', () => {
   const data = {
     month: '2027-01-01', test: false, legal_name: 'Ana Example', hst_number: null,
     lines: [
@@ -151,15 +151,18 @@ test('a statement shows every payment and what the cleaner received, in both lan
       { day: '2027-01-06', kind: 'tip' as const, reference: 'HC-1', price: 0, fee: 0, pay: 1000, tax: 0 },
     ],
     year_price: 20000, year_pay: 16000,
+    payouts: [{ day: '2027-01-11', cents: 16000 }],
   }
   const en = toText(write(message({ kind: 'statement', app: 'cleaner', booking: null, data })))
   expect(en).toContain('Your statement for January 2027')
   expect(en).toContain('Jan 5, Clean, HC-1: $200.00 − $50.00 = $150.00')
-  expect(en).toContain('You received: $160.00')
+  expect(en).toContain('You earned: $160.00')
+  expect(en).toContain('Sent to you on Jan 11: $160.00')
   expect(en).not.toMatch(/undefined|NaN|sales tax|test/)
   const fr = toText(write(message({ kind: 'statement', app: 'cleaner', language: 'fr', booking: null, data })))
   expect(fr).toContain('Votre relevé : janvier 2027')
-  expect(fr).toMatch(/Vous avez reçu: 160,00/)
+  expect(fr).toMatch(/Vous avez gagné: 160,00/)
+  expect(fr).toMatch(/Versé le 11 janv\.: 160,00/)
   for (const passed of [true, false]) {
     const warning = toText(write(message({ kind: 'sales_limit', app: 'admin', booking: null, data: { sales_cents: 2450000, passed } })))
     expect(warning).toContain('$24,500.00')

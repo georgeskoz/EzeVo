@@ -1,4 +1,4 @@
-import type { Books, Expense, Sales, StatementLine, TaxSettings } from './books'
+import type { Books, Expense, Sales, StatementLine, StatementPayout, TaxSettings } from './books'
 import type {
   AdminPayment,
   AdminPayouts,
@@ -273,6 +273,7 @@ export interface Api {
   getJobPayments(): Promise<Record<string, JobPayment>>
   /** Every payment of this year and last year, oldest first, for the monthly statements. */
   getStatementLines(): Promise<StatementLine[]>
+  getStatementPayouts(): Promise<StatementPayout[]>
 
   /** Null for someone who is not on the team. Lets in someone who was added before signing in. */
   getAdmin(): Promise<AdminUser | null>

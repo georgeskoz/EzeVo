@@ -136,6 +136,16 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await expect(() => payouts('$143.06')).toPass({ timeout: 30_000 })
   await expect(cleaner.getByText('waits until we settle')).toHaveCount(0)
 
+  // The statement: $195 less 25%, the tip, and the cleaner's part of the refund
+  await cleaner.getByRole('button', { name: /\$143\.06$/ }).click()
+  await expect(cleaner.getByRole('heading', { name: /^Statement for/ })).toBeVisible()
+  await expect(cleaner.getByText('These are test payments, not real income.')).toBeVisible()
+  await expect(cleaner.getByText('−$33.19').first()).toBeVisible()
+  await expect(cleaner.getByText(/in sales tax\. EzeVo sends it/)).toBeVisible()
+  await expect(cleaner.getByText('Sent to you')).toHaveCount(0)
+  expect(sql(`select sum(pay) from private.statement_lines((select user_id from cleaners where email = '${cleanerEmail}'))`))
+    .toBe('14306')
+
   // Monday comes
   sql(`update payments set captured_at = captured_at - interval '7 days' where status = 'captured';
        delete from private.payout_runs`)
@@ -148,14 +158,11 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await admin.getByRole('button', { name: 'Payments' }).click()
   await expect(admin.getByRole('row', { name: /Bea.*\$143\.06.*Sent/ })).toBeVisible()
 
-  // The statement: $195 less 25%, the tip, and the cleaner's part of the refund
-  await cleaner.getByRole('button', { name: /\$143\.06$/ }).click()
-  await expect(cleaner.getByRole('heading', { name: /^Statement for/ })).toBeVisible()
-  await expect(cleaner.getByText('These are test payments, not real income.')).toBeVisible()
-  await expect(cleaner.getByText('−$33.19').first()).toBeVisible()
-  await expect(cleaner.getByText(/in sales tax\. EzeVo sends it/)).toBeVisible()
-  expect(sql(`select sum(pay) from private.statement_lines((select user_id from cleaners where email = '${cleanerEmail}'))`))
-    .toBe('14306')
+  // The payout is on this month's statement, apart from what was earned
+  const thisMonth = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'America/Toronto' })
+  await cleaner.getByRole('button', { name: new RegExp(`^${thisMonth.format(new Date())}, `) }).click()
+  await expect(cleaner.getByText('Sent to you')).toBeVisible()
+  await expect(cleaner.getByText('What you earned in a week is sent the Monday after')).toBeVisible()
 
   // The owner blocks the customer, and lets someone else into the admin site
   await admin.getByRole('button', { name: 'Bookings' }).click()
