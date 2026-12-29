@@ -246,7 +246,6 @@ Both have a Help page (`HelpPage` in `packages/mobile`), ready-made messages tha
   (`createAccount`). Stripe refuses new platforms anything else.
 - The "Stripe trial" action tries all of this against Stripe's test mode. It needs one cleaner's
   account that a person has finished on Stripe's page.
-- Open point: who must remit the sales tax is a question for an accountant.
 
 ## How accounting works
 
@@ -260,6 +259,19 @@ Both have a Help page (`HelpPage` in `packages/mobile`), ready-made messages tha
 - An expense is never changed or deleted. A correction voids it and adds another. Receipts are in
   the private `receipts` folder.
 - Superadmins see it, and people whose job role opens Accounting.
+- **Sales tax starts only on the day entered in "Tax settings"**, with a registration number, and
+  the day of the visit decides. A trigger copies it to `province_taxes.since`; `private.taxes_on()`
+  and `taxesOn()` in `pricing.ts` are the only places that work a tax out. A visit already booked
+  keeps its price until it is moved or changed; the page counts those booked without a tax now due.
+- The page follows [the $30,000 limit](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/2-2/small-suppliers.html)
+  in one quarter and in four. The limit counts the whole company and its associates, so their other
+  sales are typed in. `private.check_sales_limit()` emails superadmins at 80% and past 100%. It
+  never starts the tax by itself: only a registered business may charge it.
+- Cleaners get a statement by email on the first of the month, and see each month under Earnings
+  (`private.statement_lines()`): price, EzeVo's fee, pay, tips and refunds. They pay their own taxes.
+- For an accountant to confirm: who sells the cleaning, the cleaner or EzeVo. The app charges the
+  customer from EzeVo's registration alone, on the full price. If the cleaner is the seller, the
+  cleaner's own registration decides that tax, and EzeVo's applies to its fee.
 - For an accountant to confirm: that EzeVo sends all of the sales tax on a clean, and that a
   late-cancellation fee includes tax. For another province or a US state, add its rows to
   `province_taxes`, and widen the province checks; its rules have not been studied.

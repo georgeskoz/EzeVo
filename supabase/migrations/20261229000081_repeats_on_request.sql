@@ -24,7 +24,7 @@ declare
   subtotal integer;
   discount integer;
   taxes jsonb;
-  tax_total integer;
+  total integer;
 begin
   if plan.stopped_at is not null or last.status not in ('no_match', 'finished', 'cancelled')
     or exists (
@@ -58,16 +58,13 @@ begin
       || jsonb_build_array(jsonb_build_object('code', 'repeat_discount', 'cents', -discount));
   end if;
   subtotal := subtotal - discount;
-  select jsonb_agg(jsonb_build_object('code', t.code, 'cents',
-      ((subtotal::bigint * t.rate + 50000) / 100000)::integer) order by t.sort),
-    sum((subtotal::bigint * t.rate + 50000) / 100000)
-  into taxes, tax_total
-  from public.province_taxes t join public.cities c using (province) where c.id = last.city_id;
+  taxes := private.taxes_on(last.city_id, next_date, subtotal);
+  total := private.with_taxes(subtotal, taxes);
 
   return jsonb_build_object('visit_date', next_date, 'window_start', last.window_start,
-    'total_cents', subtotal + tax_total,
+    'total_cents', total,
     'quote', last.quote || jsonb_build_object('lines', lines, 'subtotal', subtotal, 'taxes', taxes,
-      'total', subtotal + tax_total, 'repeat_total', null));
+      'total', total, 'repeat_total', null));
 end;
 $$;
 

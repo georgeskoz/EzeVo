@@ -28,8 +28,8 @@ export function usePickTime(props: {
   const [tried, setTried] = useState(false)
   const window = chosen ?? (booking.asap ? 9 : booking.window_start)
   const price = useQuery({
-    queryKey: ['price-at', booking.id, window],
-    queryFn: () => api.previewTime(booking.id, window),
+    queryKey: ['price-at', booking.id, window, date],
+    queryFn: () => api.previewTime(booking.id, window, date),
     gcTime: 0,
   })
   const total = price.data

@@ -115,6 +115,10 @@ export function useIncome() {
     })
   return { jobs, list }
 }
+/** For the monthly statements: what was paid, and not what the calendar says. */
+export const useStatementLines = () =>
+  useQuery({ queryKey: ['statement'], queryFn: () => api.getStatementLines(), refetchOnMount: 'always' })
+
 export type Income = ReturnType<typeof useIncome>['list']
 
 export const perHour = (work: Pick<Offer, 'pay_cents' | 'minutes'>, lang: Lang) =>

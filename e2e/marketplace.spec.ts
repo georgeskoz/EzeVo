@@ -1,9 +1,9 @@
 import { type Page, expect, test } from '@playwright/test'
-
 import {
   ADMIN,
   CLEANER,
   CUSTOMER,
+  chargeTax,
   comeBack,
   fillTime,
   signIn,
@@ -13,6 +13,8 @@ import {
 } from './helpers'
 
 test.use({ viewport: { width: 390, height: 844 } })
+
+test.beforeAll(() => void chargeTax(true))
 
 test('a customer books, the owner changes the price, and the booking keeps its own', async ({
   page,

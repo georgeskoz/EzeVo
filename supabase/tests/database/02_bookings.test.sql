@@ -1,6 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(35);
+-- Registered long ago, so every price below has its tax. 15_sales_tax.test.sql is about before.
+update tax_settings set gst_hst_number = '1', gst_hst_since = '2020-01-01', qst_number = '1', qst_since = '2020-01-01';
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000001', 'owner@example.com'),

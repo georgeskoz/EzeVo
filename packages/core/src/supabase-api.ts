@@ -179,8 +179,8 @@ export function createSupabaseApi(client: SupabaseClient): Api {
 
     getMyCleaner: (id) => run(client.rpc('get_my_cleaner', { p_booking: id })),
     answerPrice: (id, approve) => call('answer_price', { p_request: id, p_approve: approve }),
-    previewTime: (id, window) =>
-      run(client.rpc('preview_time', { p_booking: id, p_window: window })),
+    previewTime: (id, window, date) =>
+      run(client.rpc('preview_time', { p_booking: id, p_window: window, p_date: date })),
     chooseAnotherTime: (id, date, window, total) =>
       call('choose_another_time', {
         p_booking: id,
@@ -310,6 +310,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       await pay('check_payouts')
     },
     getJobPayments: () => run(client.rpc('get_job_payments')),
+    getStatementLines: () => run(client.rpc('get_statement_lines')),
 
     async getAdmin() {
       return (await getUser()) ? run<AdminUser | null>(client.rpc('open_admin')) : null
@@ -396,10 +397,11 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       run(
         client
           .from('tax_settings')
-          .select('gst_hst_number, gst_hst_since, qst_number, qst_since, income_tax_bps')
+          .select('gst_hst_number, gst_hst_since, qst_number, qst_since, income_tax_bps, other_sales_quarter, other_sales_year, other_sales_on')
           .single(),
       ),
     saveTaxSettings: (settings) => call('save_tax_settings', { p: settings }),
+    getSales: (withTests) => run(client.rpc('get_sales', { p_test: withTests })),
     getPromotions: () => run(client.rpc('get_promotions')),
     createPromotion: (promotion) => call('create_promotion', { p: promotion }),
     stopPromotion: (id) => call('stop_promotion', { p_promotion: id }),

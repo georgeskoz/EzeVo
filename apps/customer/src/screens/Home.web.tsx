@@ -143,13 +143,13 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
                   <div className="flex items-end justify-between gap-3">
                     <div className="flex flex-col">
                       <Body muted small>
-                        {t.beforeTax}
+                        {quote.taxes.length ? t.beforeTax : t.total}
                       </Body>
                       <Figure size={52}>{formatMoney(quote.subtotal, lang)}</Figure>
                     </div>
                     <Badge icon="clock">{t.about(formatHours(quote.minutes, lang))}</Badge>
                   </div>
-                  {city && (
+                  {city && quote.taxes.length > 0 && (
                     <Body muted>
                       {s.withTax(
                         formatMoney(quote.total, lang, true),
@@ -248,7 +248,7 @@ function SiteHome({ navigation }: ScreenProps<'Home'>) {
             <h2 className={TITLE}>
               {isOpen(cleaning) ? s.pricesTitle(placeName(cityId)) : s.pricesSoon(placeName(cityId))}
             </h2>
-            <p className={`${TEXT} text-muted`}>{s.pricesText}</p>
+            <p className={`${TEXT} text-muted`}>{quote.taxes.length ? `${s.pricesTaxed} ` : ''}{s.pricesText}</p>
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
             {CLEAN_TYPES.map((type) => (

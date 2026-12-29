@@ -42,9 +42,10 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const fullPrice = useQuote()
   const user = useUser()
   const promotion = usePromotion(fullPrice, user)
+  const time = timeOf(draft)
   const discount = draft.promoCode ? promotion.data : undefined
   const quote =
-    discount === undefined ? fullPrice : withPromotion(catalogue, cityId, fullPrice, discount)
+    discount === undefined ? fullPrice : withPromotion(catalogue, cityId, fullPrice, discount, time.visit_date)
   const address = useMailingAddress()
   const cleaners = useMyCleaners(user)
   // Someone else may have signed in since, or the cleaner may have stopped working with us.
@@ -61,7 +62,6 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
     const page = unfinished(useDraft.getState().draft)
     if (page) navigation.replace(page)
   }, [navigation])
-  const time = timeOf(draft)
   const { express } = time
   const setting = (key: string) => settingValue(catalogue.settings, key, cityId)
 
@@ -135,7 +135,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           ? 0
           : await api.checkPromotion(draft.promoCode, cityId, full.subtotal).catch(() => 0)
       await queryClient.invalidateQueries({ queryKey: ['promotion'] })
-      const total = withPromotion(fresh, cityId, full, cents).total
+      const total = withPromotion(fresh, cityId, full, cents, time.visit_date).total
       setPriceNote(t.priceChanged(formatMoney(total, lang, true)))
     },
   })

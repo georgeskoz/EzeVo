@@ -1,7 +1,12 @@
 import { expect, test } from 'vitest'
-import { demoCatalogue } from './demo'
+import { demoCatalogue as beforeTax } from './demo'
 import { quoteAt, quoteClean, withPromotion } from './pricing'
 import type { QuoteInput } from './types'
+
+const demoCatalogue = {
+  ...beforeTax,
+  taxes: beforeTax.taxes.map((t) => ({ ...t, since: '2020-01-01' })),
+}
 
 const input: QuoteInput = {
   cityId: 'toronto',
@@ -70,4 +75,21 @@ test('Express adds a fee, and the evening costs time and a half instead of it', 
     subtotal: 29250,
     total: 33053,
   })
+})
+
+test('customers pay no tax before the day it starts, and pay it from that day', () => {
+  expect(quoteClean(beforeTax, input)).toMatchObject({ taxes: [], subtotal: 22500, total: 22500 })
+  const soon = {
+    ...beforeTax,
+    taxes: beforeTax.taxes.map((t) => ({ ...t, since: t.code === 'qst' ? null : '2027-02-01' })),
+  }
+  const total = (cityId: string, day: string) => quoteClean(soon, { ...input, cityId, day }).total
+  expect(total('toronto', '2027-01-31')).toBe(22500)
+  expect(total('toronto', '2027-02-01')).toBe(25425)
+  // Registered for GST but not yet for QST
+  const quebec = quoteClean(soon, { ...input, cityId: 'montreal', day: '2027-02-01' })
+  expect(quebec.taxes.map((t) => t.code)).toEqual(['gst'])
+  const promoted = quoteClean(soon, { ...input, day: '2027-01-31' })
+  expect(withPromotion(soon, 'toronto', promoted, 2000, '2027-01-31').total).toBe(20500)
+  expect(withPromotion(soon, 'toronto', promoted, 2000, '2027-02-01').total).toBe(23165)
 })

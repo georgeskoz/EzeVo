@@ -8,7 +8,7 @@ type Pair = [en: string, fr: string]
 export interface Message {
   id: string
   kind: string
-  app: 'customer' | 'cleaner'
+  app: 'customer' | 'cleaner' | 'admin'
   created_at: string
   email: string
   language: Lang
@@ -29,6 +29,25 @@ export interface Message {
     visit_date?: string
     window_start?: number
     total_cents?: number
+    // A cleaner's monthly statement
+    month?: string
+    test?: boolean
+    legal_name?: string | null
+    hst_number?: string | null
+    lines?: {
+      day: string
+      kind: 'visit' | 'late_fee' | 'refund' | 'tip'
+      reference: string
+      price: number
+      fee: number
+      pay: number
+      tax: number
+    }[]
+    year_price?: number
+    year_pay?: number
+    // The $30,000 limit
+    sales_cents?: number
+    passed?: boolean
   }
   booking: MessageBooking | null
 }
@@ -57,6 +76,8 @@ export interface MessageBooking {
     total: number
   }
   taxes?: { code: string; name_en: string; name_fr: string; rate: number }[]
+  /** Ours, for the customer's receipt. */
+  tax_numbers?: { gst_hst: string | null; qst: string | null } | null
   late_cancel_fee_cents?: number
   free_cancel_hours?: number
   // For cleaners
@@ -156,6 +177,11 @@ export function write(message: Message): Written {
       return { label: tax ? say(tax.name_en, tax.name_fr) : x.code, value: cash(x.cents) }
     }),
     { label: 'Total', value: cash(b?.quote?.total), bold: true },
+    ...(b?.quote?.taxes ?? []).flatMap(({ code }) => {
+      const number = code === 'qst' ? b?.tax_numbers?.qst : b?.tax_numbers?.gst_hst
+      const label = code === 'qst' ? say('QST number', 'Numéro de TVQ') : say('GST/HST number', 'Numéro de TPS/TVH')
+      return number ? [{ label, value: number }] : []
+    }),
   ]
   const plannedRule = say(
     `Cancel free until ${b?.free_cancel_hours} hours before, or within 5 minutes of booking. After that it costs ${cash(b?.late_cancel_fee_cents)}.`,
@@ -546,6 +572,93 @@ export function write(message: Message): Written {
           'Le problème signalé est réglé. L’argent disponible arrive dans votre compte comme d’habitude.',
         ),
       ])
+    case 'cleaner:statement': {
+      const lines = data.lines ?? []
+      const month = new Intl.DateTimeFormat(locale(lang), { month: 'long', year: 'numeric', timeZone: 'UTC' })
+        .format(new Date(`${data.month}T12:00:00Z`))
+      const sum = (key: 'price' | 'fee' | 'pay' | 'tax', of = lines) =>
+        of.reduce((total, l) => total + l[key], 0)
+      // Only a tip, or a tip given back, has no price.
+      const tips = lines.filter((l) => !l.price && !l.fee)
+      const kinds: Record<string, Pair> = {
+        visit: ['Clean', 'Ménage'],
+        late_fee: ['Late cancellation', 'Annulation tardive'],
+        refund: ['Refund', 'Remboursement'],
+        tip: ['Tip', 'Pourboire'],
+      }
+      const short = (date: string) =>
+        new Intl.DateTimeFormat(locale(lang), { month: 'short', day: 'numeric', timeZone: 'UTC' })
+          .format(new Date(`${date}T12:00:00Z`))
+      const tax = sum('tax')
+      return {
+        ...email(
+          say(`Your statement for ${month}`, `Votre relevé : ${month}`),
+          [
+            ...(data.test
+              ? [say('These are test payments, not real income.', 'Ce sont des paiements d’essai, et non de vrais revenus.')]
+              : []),
+            say(
+              'Keep this email for your tax return. You report this income and pay your own taxes.',
+              'Gardez ce courriel pour votre déclaration de revenus. Vous déclarez ce revenu et payez vos propres impôts.',
+            ),
+            ...(tax
+              ? [
+                  say(
+                    `Customers also paid ${cash(tax)} in sales tax. ${APP_NAME} sends it to the government. It is not part of your pay.`,
+                    `Les clients ont aussi payé ${cash(tax)} de taxes. ${APP_NAME} les verse au gouvernement. Elles ne font pas partie de votre paie.`,
+                  ),
+                ]
+              : []),
+            say(
+              'If your sales, from all your work, pass $30,000 in four quarters in a row, you may have to register for GST/HST, and in Quebec for QST. Ask an accountant.',
+              'Si vos ventes, pour tout votre travail, dépassent 30 000 $ en quatre trimestres de suite, vous pourriez devoir vous inscrire à la TPS/TVH et, au Québec, à la TVQ. Consultez un comptable.',
+            ),
+          ],
+          [
+            ...(data.legal_name ? [{ label: say('For', 'Pour'), value: data.legal_name }] : []),
+            ...(data.hst_number
+              ? [{ label: say('Your GST/HST number', 'Votre numéro de TPS/TVH'), value: data.hst_number }]
+              : []),
+            ...lines.map((l) => ({
+              label: `${short(l.day)}, ${pick(kinds[l.kind])}, ${l.reference}`,
+              value: l.fee ? `${cash(l.price)} − ${cash(l.fee)} = ${cash(l.pay)}` : cash(l.pay),
+            })),
+            { label: say('Price of your cleans', 'Prix de vos ménages'), value: cash(sum('price')) },
+            { label: say(`${APP_NAME}’s fee`, `Frais d’${APP_NAME}`), value: cash(-sum('fee')) },
+            { label: say('Tips', 'Pourboires'), value: cash(sum('pay', tips)) },
+            { label: say('You received', 'Vous avez reçu'), value: cash(sum('pay')), bold: true },
+            {
+              label: say('Since January 1: price of your cleans', 'Depuis le 1er janvier : prix de vos ménages'),
+              value: cash(data.year_price),
+            },
+            {
+              label: say('Since January 1: you received', 'Depuis le 1er janvier : vous avez reçu'),
+              value: cash(data.year_pay),
+            },
+          ],
+        ),
+        emailOnly: true,
+      }
+    }
+    // We do not know which language an administrator reads, so it says both.
+    case 'admin:sales_limit': {
+      const sales = [money(data.sales_cents ?? 0, 'en'), money(data.sales_cents ?? 0, 'fr')]
+      return email(
+        data.passed
+          ? 'Sales passed $30,000 / Les ventes dépassent 30 000 $'
+          : 'Sales are close to $30,000 / Les ventes approchent 30 000 $',
+        [
+          data.passed
+            ? `Sales in four quarters are ${sales[0]}. The company must now register for GST/HST and QST and charge the tax. If one quarter alone passed $30,000, the tax is due already.`
+            : `Sales in four quarters are ${sales[0]}. Above $30,000, the company must register for GST/HST and QST and charge the tax. This is a good time to call your accountant.`,
+          'Customers start paying the tax once you enter the numbers and the date in Accounting, Sales tax.',
+          data.passed
+            ? `Les ventes de quatre trimestres sont de ${sales[1]}. L’entreprise doit maintenant s’inscrire à la TPS/TVH et à la TVQ et percevoir les taxes. Si un seul trimestre dépasse 30 000 $, les taxes sont déjà dues.`
+            : `Les ventes de quatre trimestres sont de ${sales[1]}. Au-dessus de 30 000 $, l’entreprise doit s’inscrire à la TPS/TVH et à la TVQ et percevoir les taxes. C’est le bon moment pour appeler votre comptable.`,
+          'Les clients commencent à payer les taxes quand vous entrez les numéros et la date dans Comptabilité, Taxes de vente.',
+        ],
+      )
+    }
     case 'cleaner:tip':
       return quick(
         say(`You got a ${cash(data.tip_cents)} tip`, `Pourboire reçu : ${cash(data.tip_cents)}`),

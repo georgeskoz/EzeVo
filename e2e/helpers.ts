@@ -8,6 +8,10 @@ export const MAIL = 'http://127.0.0.1:54324'
 const DB = process.env.DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 
 export const sql = (query: string) => execFileSync('psql', [DB, '-Atqc', query]).toString().trim()
+/** Registered for every sales tax, or for none, as on the Accounting page. */
+export const chargeTax = (on: boolean) =>
+  sql(`update tax_settings set gst_hst_number = ${on ? "'123456789 RT0001'" : 'null'}, qst_number = ${on ? "'1234567890 TQ0001'" : 'null'},
+    gst_hst_since = ${on ? "'2020-01-01'" : 'null'}, qst_since = ${on ? "'2020-01-01'" : 'null'}`)
 export const unique = (name: string) => `${name}-${Date.now()}@example.com`
 
 export async function emailedCode(address: string): Promise<string> {

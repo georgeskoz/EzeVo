@@ -150,6 +150,9 @@ const fresh = (): DemoState =>
       qst_number: null,
       qst_since: null,
       income_tax_bps: null,
+      other_sales_quarter: null,
+      other_sales_year: null,
+      other_sales_on: null,
     },
     promotions: [],
     offerChoices: {},
@@ -161,7 +164,7 @@ const fresh = (): DemoState =>
     ],
   })
 
-const KEY = 'marketplace-demo-v11'
+const KEY = 'marketplace-demo-v12'
 let memory: DemoState | null = null
 
 export function readState(): DemoState {

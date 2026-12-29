@@ -24,7 +24,8 @@ const en = {
 
   pricesTitle: (city: string) => `Prices in ${city}`,
   pricesSoon: (city: string) => `Planned prices in ${city}`,
-  pricesText: 'Before tax, for one visit. Extras like the inside of the oven are added when you book.',
+  pricesTaxed: 'Before tax.',
+  pricesText: 'For one visit. Extras like the inside of the oven are added when you book.',
   homeSize: 'Home size',
   size: (bedrooms: number) => (bedrooms === 1 ? 'Studio or 1 bedroom' : `${bedrooms} bedrooms`),
   repeatText: (weekly: string, biweekly: string, monthly: string) =>
@@ -62,7 +63,8 @@ const fr: SiteStrings = {
 
   pricesTitle: (city) => `Prix à ${city}`,
   pricesSoon: (city) => `Prix prévus à ${city}`,
-  pricesText: 'Avant taxes, pour une visite. Les extras, comme l’intérieur du four, s’ajoutent à la réservation.',
+  pricesTaxed: 'Avant taxes.',
+  pricesText: 'Pour une visite. Les extras, comme l’intérieur du four, s’ajoutent à la réservation.',
   homeSize: 'Taille du logement',
   size: (bedrooms) => ['3½ ou moins', '4½', '5½', '4 chambres'][bedrooms - 1] ?? '',
   repeatText: (weekly, biweekly, monthly) =>

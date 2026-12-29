@@ -21,6 +21,8 @@ export type Routes = {
   Calendar: undefined
   DaysOff: undefined
   Earnings: undefined
+  /** `month` is "2026-12". */
+  Statement: { month: string }
   Reviews: undefined
   Me: undefined
   Help: undefined

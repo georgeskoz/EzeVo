@@ -147,3 +147,38 @@ test('a repeat visit is asked about with its day and price, in both languages', 
   expect(asked('en')).toContain('Nothing is booked until you do')
   expect(asked('fr')).toMatch(/vendredi 22 janvier, de 11 h à 13 h, pour 187,30\s\$/)
 })
+
+test('a receipt shows our tax numbers, only for the taxes on it', () => {
+  const numbers = { gst_hst: '123 RT0001', qst: '456 TQ0001' }
+  const taxed = toText(write(message({ booking: { ...booking, tax_numbers: numbers } })))
+  expect(taxed).toContain('GST/HST number: 123 RT0001')
+  expect(taxed).not.toContain('TQ0001')
+  const quote = { lines: [{ code: 'base', cents: 19500 }], taxes: [], total: 19500 }
+  const before = toText(write(message({ booking: { ...booking, quote, taxes: [], tax_numbers: null } })))
+  expect(before).toContain('Total: $195.00')
+  expect(before).not.toMatch(/HST/)
+})
+
+test('a statement shows every payment and what the cleaner received, in both languages', () => {
+  const data = {
+    month: '2027-01-01', test: false, legal_name: 'Ana Example', hst_number: null,
+    lines: [
+      { day: '2027-01-05', kind: 'visit' as const, reference: 'HC-1', price: 20000, fee: 5000, pay: 15000, tax: 0 },
+      { day: '2027-01-06', kind: 'tip' as const, reference: 'HC-1', price: 0, fee: 0, pay: 1000, tax: 0 },
+    ],
+    year_price: 20000, year_pay: 16000,
+  }
+  const en = toText(write(message({ kind: 'statement', app: 'cleaner', booking: null, data })))
+  expect(en).toContain('Your statement for January 2027')
+  expect(en).toContain('Jan 5, Clean, HC-1: $200.00 − $50.00 = $150.00')
+  expect(en).toContain('You received: $160.00')
+  expect(en).not.toMatch(/undefined|NaN|sales tax|test/)
+  const fr = toText(write(message({ kind: 'statement', app: 'cleaner', language: 'fr', booking: null, data })))
+  expect(fr).toContain('Votre relevé : janvier 2027')
+  expect(fr).toMatch(/Vous avez reçu: 160,00/)
+  for (const passed of [true, false]) {
+    const warning = toText(write(message({ kind: 'sales_limit', app: 'admin', booking: null, data: { sales_cents: 2450000, passed } })))
+    expect(warning).toContain('$24,500.00')
+    expect(warning).toMatch(/24\s500,00/)
+  }
+})

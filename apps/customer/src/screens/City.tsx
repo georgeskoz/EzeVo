@@ -19,6 +19,7 @@ export function CityScreen({ navigation }: ScreenProps<'City'>) {
   const catalogue = useCatalogue()
   const city = catalogue.cities.find((c) => c.id === cityId)
   const status = serviceStatus(catalogue, 'home_cleaning', cityId)
+  const taxes = city && taxText(catalogue, city.province, lang)
   return (
     <Screen
       title={t.whereHome}
@@ -31,7 +32,9 @@ export function CityScreen({ navigation }: ScreenProps<'City'>) {
         <Note icon={isOpen(status) ? 'tag' : 'clock'}>
           <Body>
             {isOpen(status)
-              ? t.taxNote(provinceName(city.province, t), taxText(catalogue, city.province, lang))
+              ? taxes
+                ? t.taxNote(provinceName(city.province, t), taxes)
+                : t.noTaxNote
               : status === 'paused'
                 ? t.cleaningPaused(nameOf(city, lang))
                 : t.cleaningSoon(nameOf(city, lang))}

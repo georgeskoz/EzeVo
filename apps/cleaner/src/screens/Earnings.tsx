@@ -14,6 +14,7 @@ import {
 } from '@marketplace/mobile'
 import { type Income, useIncome, useStrings } from '../data'
 import { Payouts } from '../ui/Payouts'
+import { Statements } from '../ui/Statements'
 import { Tabs } from '../ui/Tabs'
 import { WeekGoal, Weeks } from '../ui/Weeks'
 
@@ -38,6 +39,7 @@ export function EarningsScreen() {
         side={
           <>
             <Payouts />
+            <Statements />
             <Card>
               <Figure size={38}>{money(sum(list))}</Figure>
               <Body muted>{t.earnedSoFar(list.length)}</Body>

@@ -4,7 +4,6 @@ import {
   EXPENSE_CATEGORIES,
   type Expense,
   type ExpenseCategory,
-  type TaxSettings,
   formatMoney,
   formatPercent,
   isTaxPayment,
@@ -18,6 +17,7 @@ import { CATEGORIES, PERIODS, type Period, daysOf, taxInside, toCsv } from '../b
 import { Files } from '../Files'
 import { formatLongDate, lang, t } from '../lang'
 import { fromText, toText } from '../settings'
+import { SalesLimit, TaxForm } from './SalesTax'
 
 const money = (cents: number) =>
   cents < 0 ? `−${formatMoney(-cents, lang, true)}` : formatMoney(cents, lang, true)
@@ -267,87 +267,6 @@ function ExpenseForm({
   )
 }
 
-function TaxForm({ settings }: { settings: TaxSettings }) {
-  const queryClient = useQueryClient()
-  const [form, setForm] = useState(settings)
-  const [rate, setRate] = useState(
-    settings.income_tax_bps === null ? '' : toText(settings.income_tax_bps, '%'),
-  )
-  const bps = rate.trim() ? fromText(rate, '%') : null
-  const badRate = !!rate.trim() && (bps === null || bps > 6000)
-  const save = useMutation({
-    mutationFn: () => api.saveTaxSettings({ ...form, income_tax_bps: bps }),
-    onSuccess: () =>
-      Promise.all(
-        ['books', 'tax-settings'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
-      ),
-  })
-  const field = (key: 'gst_hst_number' | 'gst_hst_since' | 'qst_number' | 'qst_since', label: string) => (
-    <label className={LABEL}>
-      {label}
-      <input
-        className="input font-normal"
-        type={key.endsWith('since') ? 'date' : 'text'}
-        maxLength={40}
-        value={form[key] ?? ''}
-        onChange={(e) => {
-          save.reset()
-          setForm({ ...form, [key]: e.target.value || null })
-        }}
-      />
-    </label>
-  )
-  return (
-    <form
-      className={`${CARD} flex flex-col gap-4`}
-      onSubmit={(e) => {
-        e.preventDefault()
-        save.mutate()
-      }}
-    >
-      <h2 className="text-xl font-semibold">{t('Tax settings', 'Réglages des taxes')}</h2>
-      <p className="text-muted">
-        {t(
-          'Tax paid on expenses counts as money to claim back only from the day of registration.',
-          'La taxe payée sur les dépenses compte comme récupérable seulement à partir du jour de l’inscription.',
-        )}
-      </p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {field('gst_hst_number', t('GST/HST number', 'Numéro de TPS/TVH'))}
-        {field('gst_hst_since', t('Registered for GST/HST since', 'Inscrit à la TPS/TVH depuis le'))}
-        {field('qst_number', t('QST number', 'Numéro de TVQ'))}
-        {field('qst_since', t('Registered for QST since', 'Inscrit à la TVQ depuis le'))}
-        <label className={LABEL}>
-          {t('Income tax rate of the company, in percent', 'Taux d’impôt de l’entreprise, en pourcentage')}
-          <input
-            className="input font-normal"
-            inputMode="decimal"
-            aria-invalid={badRate}
-            value={rate}
-            onChange={(e) => {
-              save.reset()
-              setRate(e.target.value)
-            }}
-          />
-          <span className="font-normal text-muted">
-            {t(
-              'It depends on the province where the company is based, not on the customer. Ask your accountant for it.',
-              'Il dépend de la province où l’entreprise est établie, et non du client. Demandez-le à votre comptable.',
-            )}
-          </span>
-        </label>
-      </div>
-      <Problem error={save.error} />
-      <div className="flex items-center gap-4">
-        <button type="submit" className="button" disabled={badRate || save.isPending}>
-          {t('Save tax settings', 'Enregistrer les réglages')}
-        </button>
-        <span role="status">{save.isSuccess && t('Saved', 'Enregistré')}</span>
-      </div>
-    </form>
-  )
-}
-
 function Expenses({
   entries,
   canChange,
@@ -467,6 +386,7 @@ export function Accounting({ catalogue, canChange }: { catalogue: Catalogue; can
     placeholderData: keepPreviousData,
   })
   const settings = useQuery({ queryKey: ['tax-settings'], queryFn: api.getTaxSettings })
+  const sales = useQuery({ queryKey: ['sales', withTests], queryFn: () => api.getSales(withTests) })
 
   const entries = books.data?.entries ?? []
   const sums = summarizeBooks(entries, settings.data?.income_tax_bps ?? null)
@@ -476,10 +396,6 @@ export function Accounting({ catalogue, canChange }: { catalogue: Catalogue; can
   const cardFees = entries
     .filter((e) => e.kind === 'visit' || e.kind === 'late_fee')
     .reduce((sum, e) => sum + Math.round(e.total * 0.029) + 30, 0)
-  const missing = settings.data && [
-    !settings.data.gst_hst_number && t('GST/HST', 'TPS/TVH'),
-    !settings.data.qst_number && t('QST', 'TVQ'),
-  ].filter(Boolean).join(t(' and ', ' et '))
 
   const download = () => {
     const link = document.createElement('a')
@@ -561,15 +477,7 @@ export function Accounting({ catalogue, canChange }: { catalogue: Catalogue; can
           </p>
         )
       )}
-      {missing && (
-        <p className="rounded-[14px] bg-danger-soft p-4">
-          {t(
-            `The price of every clean includes sales tax, but no ${missing} number is entered below. Only a registered business may charge it: register before real payments start.`,
-            `Le prix de chaque ménage comprend les taxes, mais aucun numéro de ${missing} n’est entré ci-dessous. Seule une entreprise inscrite peut les facturer : inscrivez-vous avant les premiers vrais paiements.`,
-          )}
-        </p>
-      )}
-      <Problem error={books.error ?? settings.error} />
+      <Problem error={books.error ?? settings.error ?? sales.error} />
 
       {books.data && (
         <>
@@ -714,7 +622,8 @@ export function Accounting({ catalogue, canChange }: { catalogue: Catalogue; can
           </section>
         </>
       )}
-      {canChange && settings.data && <TaxForm settings={settings.data} />}
+      {sales.data && settings.data && <SalesLimit sales={sales.data} settings={settings.data} />}
+      {canChange && settings.data && <TaxForm settings={settings.data} catalogue={catalogue} />}
     </div>
   )
 }

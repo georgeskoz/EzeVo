@@ -21,6 +21,7 @@ const en = {
   myBookings: 'My bookings',
   whereHome: 'Where is your home?',
   taxNote: (province: string, taxes: string) => `In ${province}, we add ${taxes} to your price.`,
+  noTaxNote: 'The price you see is what you pay. We add no sales tax.',
   cleanWithUs: 'Clean with us',
 
   nextVisit: 'Your next visit',
@@ -28,7 +29,7 @@ const en = {
   isComing: (name: string) => `${name} is coming`,
   bookAgain: 'Book again',
   bookAgainTitle: 'The same clean again?',
-  bookAgainPrice: (price: string) => `${price} before tax. You choose the day, and can change anything.`,
+  bookAgainPrice: (price: string, taxed: boolean) => `${price}${taxed ? ' before tax' : ''}. You choose the day, and can change anything.`,
   sameDetails: 'Use my details from last time',
   whoComes: 'Who should come?',
   anyone: 'Anyone who is free',
@@ -213,7 +214,7 @@ const en = {
   promoCode: 'Promotion code',
   applyCode: 'Use this code',
   removeCode: 'Remove the code',
-  codeApplied: (code: string, amount: string) => `${code} takes ${amount} off, before tax.`,
+  codeApplied: (code: string, amount: string) => `${code} takes ${amount} off.`,
   codeFirstVisit: 'It counts for the first visit only.',
   codeAdded: (code: string) => `Your code ${code} is added. You will see the discount before you book.`,
 
@@ -262,9 +263,9 @@ const en = {
 
   noMatchText: 'Nobody could come at the time you asked for. You pay nothing.',
   tryAnotherTime: 'Try another time',
-  samePrice: (total: string) => `Your price stays the same: ${total} with tax.`,
+  samePrice: (total: string) => `Your price stays the same: ${total} in all.`,
   otherPrice: (total: string, before: string) =>
-    `This time costs ${total} with tax, instead of ${before}.`,
+    `This time costs ${total} in all, instead of ${before}.`,
   askAgain: 'Ask cleaners again',
   noAccessText: 'The cleaner waited but could not get in.',
   cleanerLeftText: 'The cleaner had to leave. A person on our team will contact you.',
@@ -362,6 +363,7 @@ const fr: Strings = {
   myBookings: 'Mes réservations',
   whereHome: 'Où est votre logement?',
   taxNote: (province, taxes) => `${province} : ${taxes} s’ajoute à votre prix.`,
+  noTaxNote: 'Le prix affiché est celui que vous payez. Nous n’ajoutons aucune taxe.',
   cleanWithUs: 'Travailler avec nous',
 
   nextVisit: 'Votre prochaine visite',
@@ -369,7 +371,7 @@ const fr: Strings = {
   isComing: (name) => `${name} s’en occupe`,
   bookAgain: 'Réserver de nouveau',
   bookAgainTitle: 'Le même ménage encore?',
-  bookAgainPrice: (price) => `${price} avant taxes. Vous choisissez le jour et pouvez tout changer.`,
+  bookAgainPrice: (price, taxed) => `${price}${taxed ? ' avant taxes' : ''}. Vous choisissez le jour et pouvez tout changer.`,
   sameDetails: 'Reprendre mes renseignements de la dernière fois',
   whoComes: 'Qui devrait venir?',
   anyone: 'La première personne libre',
@@ -554,7 +556,7 @@ const fr: Strings = {
   promoCode: 'Code promotionnel',
   applyCode: 'Utiliser ce code',
   removeCode: 'Retirer le code',
-  codeApplied: (code, amount) => `${code} enlève ${amount}, avant taxes.`,
+  codeApplied: (code, amount) => `${code} enlève ${amount}.`,
   codeFirstVisit: 'Il compte pour la première visite seulement.',
   codeAdded: (code) => `Votre code ${code} est ajouté. Vous verrez le rabais avant de réserver.`,
 
@@ -604,8 +606,8 @@ const fr: Strings = {
 
   noMatchText: 'Personne ne pouvait venir au moment demandé. Vous ne payez rien.',
   tryAnotherTime: 'Essayer un autre moment',
-  samePrice: (total) => `Votre prix reste le même : ${total} avec taxes.`,
-  otherPrice: (total, before) => `Ce moment coûte ${total} avec taxes, au lieu de ${before}.`,
+  samePrice: (total) => `Votre prix reste le même : ${total} en tout.`,
+  otherPrice: (total, before) => `Ce moment coûte ${total} en tout, au lieu de ${before}.`,
   askAgain: 'Relancer la recherche',
   noAccessText: 'Quelqu’un est venu et a attendu, mais n’a pas pu entrer.',
   cleanerLeftText:
