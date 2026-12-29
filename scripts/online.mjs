@@ -51,6 +51,60 @@ async function check() {
   )
 }
 
+// What the stripe-webhook function wants to hear about. Stripe signs the two kinds with different secrets.
+const NEWS = [
+  { name: 'STRIPE_WEBHOOK_SECRET', connect: false, events: ['checkout.session.completed'] },
+  {
+    name: 'STRIPE_CONNECT_WEBHOOK_SECRET',
+    connect: true,
+    events: ['account.updated', 'payment_intent.canceled', 'charge.dispute.created'],
+  },
+]
+
+/** Has Stripe send its news to our function, and returns the secrets it signs with, if they are new. */
+async function stripeNews(key, url) {
+  const stripe = async (method, path, values) => {
+    const response = await fetch(`${env('STRIPE_API_URL') || 'https://api.stripe.com'}/v1/${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${key}` },
+      body: values && new URLSearchParams(values),
+    })
+    const body = await response.json()
+    // Stripe's code and not its message, which can hold part of the key.
+    if (!response.ok) {
+      throw new Error(`Stripe ${method} ${path.split('?')[0]}: ${response.status} ${body.error?.code ?? body.error?.type ?? ''}`)
+    }
+    return body
+  }
+  const { data } = await stripe('GET', 'webhook_endpoints?limit=100')
+  const ours = data.filter((endpoint) => endpoint.url === url)
+  const saved = (await call('GET', 'secrets')).map((secret) => secret.name)
+  const inPlace = NEWS.every(
+    ({ name, events }) =>
+      saved.includes(name) &&
+      ours.some(
+        (endpoint) =>
+          endpoint.metadata.secret === name &&
+          endpoint.status === 'enabled' &&
+          String(endpoint.enabled_events.toSorted()) === String(events.toSorted()),
+      ),
+  )
+  if (inPlace) return {}
+  // Stripe tells a secret only once, so what is there is replaced.
+  const secrets = {}
+  for (const { name, connect, events } of NEWS) {
+    const { secret } = await stripe('POST', 'webhook_endpoints', [
+      ['url', url],
+      ['connect', connect],
+      ['metadata[secret]', name],
+      ...events.map((event) => ['enabled_events[]', event]),
+    ])
+    secrets[name] = secret
+  }
+  for (const { id } of ours) await stripe('DELETE', `webhook_endpoints/${id}`)
+  return secrets
+}
+
 async function setup() {
   await check()
   if (!(await query(`select to_regprocedure('private.make_owner(text)') is not null as ready`))[0].ready) {
@@ -73,8 +127,7 @@ async function setup() {
     TWILIO_ACCOUNT_SID: env('TWILIO_ACCOUNT_SID'),
     TWILIO_AUTH_TOKEN: env('TWILIO_AUTH_TOKEN'),
     TWILIO_FROM: env('TWILIO_FROM'),
-    STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'),
-    STRIPE_CONNECT_WEBHOOK_SECRET: env('STRIPE_CONNECT_WEBHOOK_SECRET'),
+    ...(stripe && (await stripeNews(stripe, `${functions}/stripe-webhook`))),
   }
   await call(
     'POST',
@@ -100,6 +153,7 @@ async function setup() {
       .join('\n'),
   )
   console.log('The database can reach its functions.')
+  console.log(stripe ? 'Stripe is connected, in test mode.' : 'No STRIPE_SECRET_KEY yet: no payments.')
 
   const texts = values.TWILIO_ACCOUNT_SID && values.TWILIO_AUTH_TOKEN && values.TWILIO_FROM
   if (texts) await query('update private.offer_settings set sms_ready = true')

@@ -86,12 +86,11 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
 Only Stripe's test mode works: the database accepts no other mode, and the code refuses a live key.
 Lifting that is a deliberate change, for after a payments lawyer has approved the flow.
 
-- Add the test key as the GitHub secret `STRIPE_SECRET_KEY`, and the two webhook secrets below, then
-  run Deploy again.
-- Two Stripe webhooks to the `stripe-webhook` function: one for the platform account
-  (`checkout.session.completed`), with its secret in `STRIPE_WEBHOOK_SECRET`; one for connected
-  accounts (`account.updated`, `payment_intent.canceled`, `charge.dispute.created`), with its secret
-  in `STRIPE_CONNECT_WEBHOOK_SECRET`.
+- Turn on Connect in EzeVo's own Stripe account, and complete its
+  [platform profile](https://dashboard.stripe.com/settings/connect/platform-profile).
+- Add the secret test key (`sk_test_`) as the GitHub secret `STRIPE_SECRET_KEY`, then run Deploy
+  again. It also sets up the two webhooks to the `stripe-webhook` function, one for the platform and
+  one for the cleaners' accounts, and saves the secrets they are signed with.
 - Turn test payments on in the admin site, under Payments.
 
 ## The website

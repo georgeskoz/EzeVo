@@ -51,5 +51,3 @@ jobs:
           TWILIO_FROM: ${{ secrets.TWILIO_FROM }}
           OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-          STRIPE_CONNECT_WEBHOOK_SECRET: ${{ secrets.STRIPE_CONNECT_WEBHOOK_SECRET }}
