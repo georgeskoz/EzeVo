@@ -32,6 +32,9 @@ const en = {
   homeTab: 'Home',
   me: 'Me',
   next: 'Continue',
+  skip: 'Skip',
+  introNext: 'Next',
+  introStep: (n: number, all: number) => `Screen ${n} of ${all}`,
   change: 'Change',
   language: 'Language',
 
@@ -225,6 +228,9 @@ const fr: SharedStrings = {
   homeTab: 'Accueil',
   me: 'Moi',
   next: 'Continuer',
+  skip: 'Passer',
+  introNext: 'Suivant',
+  introStep: (n: number, all: number) => `Écran ${n} sur ${all}`,
   change: 'Changer',
   language: 'Langue',
 

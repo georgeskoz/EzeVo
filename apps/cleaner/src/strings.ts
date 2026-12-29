@@ -6,7 +6,56 @@ import {
   type Lang,
 } from '@marketplace/core'
 
+/** The words of one screen of the introduction. Its icons are beside the screen that shows it. */
+export interface IntroCopy {
+  kicker: string
+  title: string
+  text: string
+  points: string[]
+  /** Small words above some points, in the same order. */
+  labels?: string[]
+}
+
 const en = {
+  introSlides: [
+    {
+      kicker: 'Welcome to EzeVo Pro',
+      title: 'Clean homes, on your own terms',
+      text: 'Get cleaning jobs near you in Toronto, Ottawa, Gatineau and Montreal.',
+      points: ['You choose your areas and hours', 'You see your pay before you say yes', 'All your jobs in one calendar'],
+    },
+    {
+      kicker: 'Where and when',
+      title: 'Choose where and when you work',
+      text: 'Pick the areas you cover and the hours you are free. Take days off whenever you need.',
+      points: ['Your areas: country, province, city, then neighbourhoods', 'Your hours for each day of the week', 'Days off, set ahead of time'],
+    },
+    {
+      kicker: 'Job offers',
+      title: 'See every offer before you accept',
+      text: 'Each offer shows the job, how long it takes and exactly what you receive.',
+      points: ['The price, EzeVo’s fee and what you receive', 'The exact address once you accept', 'Saying no never affects your account'],
+    },
+    {
+      kicker: 'Express',
+      title: 'Want more work? Switch on Express',
+      text: 'Express jobs are same-day cleans that pay extra. You only get them while Express is on.',
+      points: ['Switch it on or off in your profile, any time', 'The first person to accept gets the job'],
+    },
+    {
+      kicker: 'Calendar and pay',
+      title: 'Your jobs and pay, in one place',
+      text: 'See your month at a glance and follow what you earn, week by week.',
+      points: ['A month calendar of your jobs', 'A weekly goal you can follow', 'Paid to your bank 7 days after each job, tips included'],
+    },
+    {
+      kicker: 'How it starts',
+      title: 'A real person checks every application',
+      text: 'Here is what happens after you send yours.',
+      points: ['We check your documents', 'We call your references', 'A short video call with you', 'You get your first offers'],
+    },
+  ] as IntroCopy[],
+
   title: 'Clean with us',
   bookAClean: 'Book a clean',
   myDocuments: 'Documents',
@@ -442,6 +491,45 @@ const en = {
 export type Strings = typeof en
 
 const fr: Strings = {
+  introSlides: [
+    {
+      kicker: 'Bienvenue dans EzeVo Pro',
+      title: 'Faites des ménages, à vos conditions',
+      text: 'Recevez des ménages près de chez vous à Toronto, Ottawa, Gatineau et Montréal.',
+      points: ['Vous choisissez vos secteurs et vos heures', 'Vous voyez votre paie avant de dire oui', 'Tous vos ménages dans un calendrier'],
+    },
+    {
+      kicker: 'Où et quand',
+      title: 'Choisissez où et quand vous travaillez',
+      text: 'Choisissez vos secteurs et vos heures libres. Prenez congé quand vous en avez besoin.',
+      points: ['Vos secteurs : pays, province, ville, puis quartiers', 'Vos heures pour chaque jour de la semaine', 'Vos congés, prévus à l’avance'],
+    },
+    {
+      kicker: 'Les offres',
+      title: 'Voyez chaque offre avant d’accepter',
+      text: 'Chaque offre montre le ménage, sa durée et exactement ce que vous recevez.',
+      points: ['Le prix, les frais d’EzeVo et ce que vous recevez', 'L’adresse exacte une fois l’offre acceptée', 'Refuser n’a aucun effet sur votre compte'],
+    },
+    {
+      kicker: 'Express',
+      title: 'Plus de travail? Activez Express',
+      text: 'Les ménages Express se font le jour même et paient un supplément. Vous les recevez seulement si Express est activé.',
+      points: ['Activez-le ou désactivez-le dans votre profil, en tout temps', 'La première personne qui accepte obtient le ménage'],
+    },
+    {
+      kicker: 'Calendrier et revenus',
+      title: 'Vos ménages et vos revenus, au même endroit',
+      text: 'Voyez votre mois d’un coup d’œil et suivez vos revenus, semaine après semaine.',
+      points: ['Un calendrier du mois avec vos ménages', 'Un objectif par semaine, facile à suivre', 'Versé dans votre compte 7 jours après chaque ménage, pourboires compris'],
+    },
+    {
+      kicker: 'Les débuts',
+      title: 'Une vraie personne étudie chaque demande',
+      text: 'Voici ce qui se passe après l’envoi de la vôtre.',
+      points: ['Nous vérifions vos documents', 'Nous appelons vos références', 'Un court appel vidéo avec vous', 'Vous recevez vos premières offres'],
+    },
+  ],
+
   title: 'Faites des ménages avec nous',
   bookAClean: 'Réserver un ménage',
   myDocuments: 'Documents',
