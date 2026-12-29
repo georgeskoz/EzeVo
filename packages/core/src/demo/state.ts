@@ -62,6 +62,8 @@ export interface DemoState {
   promotions: Omit<Promotion, 'uses' | 'given_cents' | 'email_audience' | 'sms_audience'>[]
   offerChoices: Record<string, OfferChoices>
   mailingAddress: string | null
+  /** Customers whose next repeat visits are booked without asking. */
+  autoRepeats?: string[]
   /** By cleaner. */
   daysOff: Record<string, string[]>
 }

@@ -126,6 +126,7 @@ select is((select data ->> 'date' from private.outbox where kind = 'job_moved'),
 select pg_temp.act_as(6);
 select answer_offer((select id from b where name = 'move'), true);
 reset role;
+insert into private.auto_repeats (user_id) select pg_temp.id(n) from unnest(array[4, 7]) n;
 update bookings set status = 'finished' where id = (select id from b where name = 'move');
 select pg_temp.act_as(4);
 select is((select visit_date from bookings where status = 'requested'), pg_temp.day(17),

@@ -12,7 +12,7 @@ import {
 } from '@marketplace/mobile'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { timeOf, useMyCleaners, useQuote } from '../data'
+import { timeOf, useMyCleaners, useQuote, useRepeats } from '../data'
 import type { ScreenProps } from '../navigation'
 import { WINDOWS, useDraft, usePreferences, useStrings } from '../store'
 import { AfterHoursNote, ExpressInfo, WhenTiles, laterToday, useExtra } from '../ui/Express'
@@ -23,6 +23,7 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
   const cityId = usePreferences((s) => s.cityId)
   const { draft, update } = useDraft()
   const { settings } = useCatalogue()
+  const repeats = useRepeats()
   const cleaners = useMyCleaners(useUser())?.slice(0, 3) ?? []
   const asked = cleaners.find((c) => c.id === draft.cleanerId)
   const roomy = useRoomy()
@@ -135,20 +136,27 @@ export function TimeScreen({ navigation }: ScreenProps<'Time'>) {
         </View>
       )}
       {!express && draft.cleanType !== 'move' && (
-        <Choices
-          label={t.howOften}
-          columns={2}
-          value={draft.frequency}
-          onChange={(frequency) => update({ frequency })}
-          options={FREQUENCIES.map((value) => {
-            const discount = value === 'once' ? 0 : settingValue(settings, `repeat_${value}`, cityId)
-            return {
-              value,
-              label: t.frequencies[value],
-              detail: discount > 0 ? t.repeatOffer(discount / 100) : undefined,
-            }
-          })}
-        />
+        <View className="gap-2.5">
+          <Choices
+            label={t.howOften}
+            columns={2}
+            value={draft.frequency}
+            onChange={(frequency) => update({ frequency })}
+            options={FREQUENCIES.map((value) => {
+              const discount = value === 'once' ? 0 : settingValue(settings, `repeat_${value}`, cityId)
+              return {
+                value,
+                label: t.frequencies[value],
+                detail: discount > 0 ? t.repeatOffer(discount / 100) : undefined,
+              }
+            })}
+          />
+          {draft.frequency !== 'once' && (
+            <Body muted small>
+              {repeats?.automatic ? t.repeatTextAuto : t.repeatText}
+            </Body>
+          )}
+        </View>
       )}
     </Screen>
   )

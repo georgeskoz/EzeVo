@@ -19,6 +19,7 @@ import { View } from 'react-native'
 import { useBookingsQuery, useMailingAddress } from '../data'
 import type { ScreenProps } from '../navigation'
 import { usePreferences, useStrings } from '../store'
+import { AutoRepeat } from '../ui/AutoRepeat'
 import { PaymentCard } from '../ui/PaymentCard'
 import { Tabs } from '../ui/Tabs'
 
@@ -58,6 +59,7 @@ export function MeScreen({ navigation }: ScreenProps<'Me'>) {
           help={t.cardHelp(settingValue(settings, 'free_cancel_hours', cityId))}
         />
       )}
+      {user && <AutoRepeat />}
       <List
         items={[
           !!address && {

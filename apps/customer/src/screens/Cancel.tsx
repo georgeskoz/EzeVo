@@ -15,6 +15,7 @@ import {
 } from '@marketplace/mobile'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Text, View } from 'react-native'
+import { useRepeats } from '../data'
 import type { ScreenProps } from '../navigation'
 import { useStrings } from '../store'
 import { WithBooking } from '../ui/WithBooking'
@@ -24,6 +25,7 @@ import { canMove } from './Booking'
 function Cancel(props: { booking: Booking; onBack: () => void; onMove: () => void }) {
   const { lang, t } = useStrings()
   const { booking, onBack } = props
+  const repeats = useRepeats()
   const preview = useQuery({
     queryKey: ['cancellation', booking.id],
     queryFn: () => api.previewCancellation(booking.id),
@@ -77,7 +79,7 @@ function Cancel(props: { booking: Booking; onBack: () => void; onMove: () => voi
       </View>
       {booking.plan && !booking.plan.stopped_at && (
         <Card>
-          <Body>{t.cancelOneVisit}</Body>
+          <Body>{repeats?.automatic ? t.cancelOneVisitAuto : t.cancelOneVisit}</Body>
         </Card>
       )}
       {canMove(booking) && (

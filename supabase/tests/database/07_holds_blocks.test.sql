@@ -31,6 +31,7 @@ insert into cleaners (user_id, email, status, display_name)
 select pg_temp.id(n), 'person' || n || '@example.com', 'approved', 'Cleaner ' || n from generate_series(5, 6) n;
 insert into cleaner_accounts (cleaner_id, stripe_account, ready)
 select pg_temp.id(n), 'acct_' || n, true from generate_series(5, 6) n;
+insert into private.auto_repeats (user_id) values (pg_temp.id(3));
 select pg_temp.act_as(3);
 create temp table made as select pg_temp.book() as id;
 grant all on made to authenticated;

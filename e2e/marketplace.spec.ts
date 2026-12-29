@@ -353,11 +353,26 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await page.getByRole('button', { name: /Finished/ }).click()
   await expect(page.getByText('Our answer: Ana will come back on Tuesday')).toBeVisible()
 
-  // The next weekly visit is booked at the repeat price, and can be the last
+  // Nothing is booked until the customer asks for the next weekly visit, at the repeat price
   await page.getByRole('button', { name: 'Back' }).click()
-  await page.getByRole('button', { name: /Looking for a cleaner/ }).click()
-  await expect(page.getByText('$187.30').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /Finished/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Looking for a cleaner/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /Finished/ }).click()
+  await expect(page.getByText('$187.30 with tax, at your repeat price.').last()).toBeVisible()
+  await page.getByRole('button', { name: 'Book this visit' }).click()
+
+  // Then it can be the last
+  await expect(page.getByRole('heading', { name: 'Looking for a cleaner' })).toBeVisible()
   await page.getByRole('button', { name: 'Stop the repeat visits' }).click()
   await page.getByRole('button', { name: 'Yes, stop them' }).click()
-  await expect(page.getByText('You stopped the repeat visits.')).toBeVisible()
+  await expect(page.getByText('You stopped the repeat visits.').last()).toBeVisible()
+
+  // In the profile they can have the next visits booked without being asked
+  await page.getByRole('link', { name: 'Me', exact: true }).click()
+  const automatic = page.getByRole('switch', { name: 'Book my next visits automatically' })
+  await expect(automatic).not.toBeChecked()
+  await automatic.click()
+  await expect(automatic).toBeChecked()
+  await page.reload()
+  await expect(automatic).toBeChecked()
 })
