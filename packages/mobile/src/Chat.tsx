@@ -7,6 +7,7 @@ import { api } from './connect'
 import { LIVE, errorText, queryClient, useUser } from './data'
 import { useLanguage, useSharedStrings } from './language'
 import { SignIn } from './SignIn'
+import { ReportPerson } from './ReportPerson'
 import { Body, Button, ErrorText, FOCUS, Field, Loading, RoundButton, Screen } from './ui'
 
 const useUnread = () =>
@@ -78,6 +79,7 @@ export function ChatPage(props: {
       chat.refetch()
     },
   })
+  const [reporting, setReporting] = useState(false)
   const time = new Intl.DateTimeFormat(`${lang}-CA`, {
     month: 'short',
     day: 'numeric',
@@ -93,6 +95,18 @@ export function ChatPage(props: {
     )
   }
   if (!chat.data) return <Loading failed={chat.isError} onRetry={chat.refetch} />
+  if (reporting) {
+    return (
+      <ReportPerson
+        bookingId={props.bookingId}
+        name={props.name}
+        onBack={() => {
+          setReporting(false)
+          chat.refetch()
+        }}
+      />
+    )
+  }
   const { messages, open } = chat.data
   return (
     <Screen
@@ -100,13 +114,16 @@ export function ChatPage(props: {
       subtitle={props.subtitle}
       before={props.before}
       after={
-        props.phone && (
-          <RoundButton
-            icon="phone"
-            label={t.call(props.name ?? '')}
-            onPress={() => Linking.openURL(`tel:${props.phone}`)}
-          />
-        )
+        <View className="flex-row gap-2">
+          <RoundButton icon="shield" label={t.report} onPress={() => setReporting(true)} />
+          {props.phone && (
+            <RoundButton
+              icon="phone"
+              label={t.call(props.name ?? '')}
+              onPress={() => Linking.openURL(`tel:${props.phone}`)}
+            />
+          )}
+        </View>
       }
       onBack={props.onBack}
       startAtEnd

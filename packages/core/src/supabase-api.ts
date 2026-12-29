@@ -8,6 +8,7 @@ import {
   type Photo,
   type User,
 } from './api'
+import { isReviewer } from './brand'
 import { today } from './dates'
 import type {
   AdminUser,
@@ -31,7 +32,7 @@ const BOOKING_COLUMNS = `id, customer_id, reference, status, created_at, starts_
   late_cancel_cleaner_share_cents, free_cancel_hours, cancelled_at, cancellation_fee_cents,
   cancel_reason, cleaner_id, offers_until, preferred_until, tasks, tasks_done, focus, late_minutes, finished_at, confirmed_at,
   finish_photos, price_requests(id, extra_cents, reason, status),
-  problems(id, kind, details, photo_paths, created_at, resolved_at, resolution),
+  problems(id, kind, reported_by, details, photo_paths, created_at, resolved_at, resolution),
   plan:repeat_plans(id, stopped_at), payment_required,
   payments(id, kind, status, amount_cents, captured_cents, refunded_cents, created_at)`
 
@@ -93,11 +94,14 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       return () => data.subscription.unsubscribe()
     },
     async sendCode(email) {
+      if (isReviewer(email)) return
       const { error } = await client.auth.signInWithOtp({ email })
       if (error) throw toApiError(error)
     },
     async verifyCode(email, token) {
-      const { error } = await client.auth.verifyOtp({ email, token, type: 'email' })
+      const { error } = isReviewer(email)
+        ? await client.auth.signInWithPassword({ email, password: token })
+        : await client.auth.verifyOtp({ email, token, type: 'email' })
       if (!error) return
       const known = toApiError(error)
       throw known.code === 'unknown' ? new ApiError('wrong_code', error.message) : known
@@ -236,6 +240,8 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     getChat: (id) => run(client.rpc('get_chat', { p_booking: id })),
     sendChatMessage: (id, message) =>
       call('send_chat_message', { p_id: message.id, p_booking: id, p_body: message.body }),
+    reportPerson: (id, details, block) =>
+      call('report_person', { p_booking: id, p_details: details, p_block: block }),
     getUnread: () => run(client.rpc('get_unread')),
 
     async getCleaner() {

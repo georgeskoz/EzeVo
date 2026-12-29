@@ -4,6 +4,7 @@ import {
   Avatar,
   Body,
   Heading,
+  Links,
   List,
   Loading,
   Screen,
@@ -77,6 +78,7 @@ export function MeScreen({ navigation }: ScreenProps<'Me'>) {
           },
         ]}
       />
+      <Links />
       {user && <Account email={user.email} app="customer" />}
     </Screen>
   )

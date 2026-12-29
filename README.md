@@ -79,7 +79,13 @@ The domain is ezevo.ca, managed in Cloudflare. Nothing is deployed yet. In order
    whether they want offers only from then on. For text messages, get a Canadian number at Twilio,
    add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (the number, or a messaging
    service's id) as GitHub secrets, and run Deploy again.
-8. **Payments**, below.
+8. **App Store.** The store's reviewers cannot receive our sign-in codes. Make up a password of 12
+   characters or more, add it as the GitHub secret `REVIEW_PASSWORD`, and run Deploy: it makes the two
+   accounts in `packages/core/src/brand.json` (`reviewers`), with made-up visits that renew
+   themselves. They are only ever matched with each other. The same password goes into App Store
+   Connect. The addresses of the privacy policy, the terms and our email go into
+   `packages/core/src/links.json`; the apps show each one once it is filled in.
+9. **Payments**, below.
 
 ### Payments
 
@@ -189,6 +195,8 @@ npm run db:reset && npm run build && npm run e2e
   Whoever may change Reviews can hide one with a reason.
 - Chat is open from acceptance until two days after the visit. A replacement cleaner never sees
   what was written to the one before.
+- Either side can report the other from the conversation, and block them: the conversation closes and
+  `send_offers()` never matches the two again. The report waits in the admin site, under Bookings.
 - Location is shared only while the cleaner is on the way and turns it on. Only the latest point is
   kept, and it is deleted on arrival. It stops while the app is in the background.
 - Admins see a warning when an applicant's name and birth date, phone, or document file match

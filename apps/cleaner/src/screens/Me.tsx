@@ -2,6 +2,7 @@ import {
   Account,
   Avatar,
   HomeBar,
+  Links,
   List,
   Loading,
   Logo,
@@ -69,6 +70,7 @@ export function MeScreen({ navigation }: ScreenProps<'Me'>) {
       {(cleaner.status === 'approved' || cleaner.status === 'paused') && (
         <ExtraWork cleaner={cleaner} />
       )}
+      <Links />
       <Account email={user.email} app="cleaner" />
     </Screen>
   )

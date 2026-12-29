@@ -2,11 +2,13 @@ import type { ExpoConfig } from 'expo/config'
 import brand from '../../packages/core/src/brand.json'
 import project from './expo-project.json'
 
+const NOT_USED = `${brand.name} does not use this.`
+
 const config: ExpoConfig = {
   name: brand.name,
   slug: brand.slug,
   scheme: brand.scheme,
-  version: '0.1.0',
+  version: '1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
@@ -35,7 +37,8 @@ const config: ExpoConfig = {
   plugins: [
     'expo-font',
     'expo-localization',
-    'expo-secure-store',
+    // Apple wants words for these too, because the code we build on could ask. We never do.
+    ['expo-secure-store', { faceIDPermission: NOT_USED }],
     ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#1F4BD8' }],
     [
       'expo-splash-screen',
@@ -48,6 +51,7 @@ const config: ExpoConfig = {
       {
         photosPermission: 'Add photos of the home so the cleaner knows what to expect.',
         cameraPermission: 'Take photos of the home so the cleaner knows what to expect.',
+        microphonePermission: NOT_USED,
       },
     ],
   ],

@@ -214,6 +214,8 @@ export interface Api {
   /** Also marks the other side's messages as read. */
   getChat(bookingId: string): Promise<Chat>
   sendChatMessage(bookingId: string, message: { id: string; body: string }): Promise<void>
+  /** Tells our team about the other person in a booking. Blocked, the two are never matched again. */
+  reportPerson(bookingId: string, details: string, block: boolean): Promise<void>
   /** How many messages wait for this person, by booking. */
   getUnread(): Promise<Record<string, number>>
 

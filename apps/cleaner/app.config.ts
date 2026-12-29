@@ -2,11 +2,15 @@ import type { ExpoConfig } from 'expo/config'
 import brand from '../../packages/core/src/brand.json'
 import project from './expo-project.json'
 
+const LOCATION =
+  'Shown to the customer while you are on the way to a job, only when you turn it on for that job.'
+const NOT_USED = `${brand.name} does not use this.`
+
 const config: ExpoConfig = {
   name: `${brand.name} Pro`,
   slug: `${brand.slug}-pro`,
   scheme: `${brand.scheme}pro`,
-  version: '0.1.0',
+  version: '1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
@@ -35,7 +39,8 @@ const config: ExpoConfig = {
   plugins: [
     'expo-font',
     'expo-localization',
-    'expo-secure-store',
+    // Apple wants words for these too, because the code we build on could ask. We never do.
+    ['expo-secure-store', { faceIDPermission: NOT_USED }],
     ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#13233B' }],
     [
       'expo-splash-screen',
@@ -44,8 +49,10 @@ const config: ExpoConfig = {
     [
       'expo-location',
       {
-        locationWhenInUsePermission:
-          'Shown to the customer while you are on the way, only when you turn it on.',
+        locationWhenInUsePermission: LOCATION,
+        locationAlwaysPermission: LOCATION,
+        locationAlwaysAndWhenInUsePermission: LOCATION,
+        motionUsagePermission: NOT_USED,
       },
     ],
     [
@@ -53,6 +60,7 @@ const config: ExpoConfig = {
       {
         photosPermission: 'Add your documents and photos of finished work.',
         cameraPermission: 'Take your selfie and photos of your documents and finished work.',
+        microphonePermission: NOT_USED,
       },
     ],
   ],

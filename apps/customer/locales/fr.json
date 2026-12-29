@@ -1,6 +1,8 @@
 {
   "ios": {
     "NSPhotoLibraryUsageDescription": "Ajoutez des photos du logement pour bien préparer le ménage.",
-    "NSCameraUsageDescription": "Prenez des photos du logement pour bien préparer le ménage."
+    "NSCameraUsageDescription": "Prenez des photos du logement pour bien préparer le ménage.",
+    "NSMicrophoneUsageDescription": "EzeVo ne s’en sert pas.",
+    "NSFaceIDUsageDescription": "EzeVo ne s’en sert pas."
   }
 }

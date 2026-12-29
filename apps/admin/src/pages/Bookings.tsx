@@ -38,6 +38,7 @@ const PROBLEM: Record<Problem['kind'], Words> = {
   missed: ['Something was missed', 'Quelque chose a été oublié'],
   damage: ['Damage or missing item', 'Dommage ou objet manquant'],
   left: ['The cleaner left the home', 'Le préposé est parti'],
+  conduct: ['Report about a person', 'Signalement d’une personne'],
 }
 
 /** What the customer and the cleaner wrote to each other, loaded only when asked for. */
@@ -163,6 +164,13 @@ function Report(props: { booking: Booking; problem: Problem; cleaner: string; ad
           {props.cleaner || t('unknown', 'inconnu')}.
         </p>
       </div>
+      {problem.kind === 'conduct' && (
+        <p className="font-semibold">
+          {problem.reported_by === booking.customer_id
+            ? t('Reported by the customer', 'Signalé par le client')
+            : t('Reported by the cleaner', 'Signalé par le préposé')}
+        </p>
+      )}
       <p className="whitespace-pre-wrap">{problem.details}</p>
       <Files bucket="booking-photos" paths={problem.photo_paths} label={t('Photo from the customer', 'Photo du client')} />
       <Files
@@ -180,7 +188,7 @@ function Report(props: { booking: Booking; problem: Problem; cleaner: string; ad
           }}
         >
           <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-            {problem.kind === 'left'
+            {problem.kind === 'left' || problem.kind === 'conduct'
               ? t('Your answer', 'Votre réponse')
               : t('Your answer, shown to the customer', 'Votre réponse, montrée au client')}
             <input

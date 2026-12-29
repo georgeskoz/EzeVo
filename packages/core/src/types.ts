@@ -270,7 +270,8 @@ export interface PriceRequest {
 
 export interface Problem {
   id: string
-  kind: 'missed' | 'damage' | 'left'
+  kind: 'missed' | 'damage' | 'left' | 'conduct'
+  reported_by: string
   details: string
   photo_paths: string[]
   created_at: string

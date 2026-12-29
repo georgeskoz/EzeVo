@@ -44,6 +44,8 @@ const en = {
   codeSent: (email: string) => `Enter the code we sent to ${email}.`,
   confirm: 'Confirm',
   otherEmail: 'Use another email',
+  password: 'Password',
+  passwordText: 'This address signs in with a password.',
   signOut: 'Sign out',
   signedInAs: (email: string) => `Signed in as ${email}`,
   continueWith: { apple: 'Continue with Apple', google: 'Continue with Google' },
@@ -130,6 +132,21 @@ const en = {
   you: 'You',
   seen: 'Seen',
   chatClosed: 'This conversation is closed.',
+  report: 'Report or block',
+  reportTitle: (name: string) => (name ? `Report ${name}` : 'Report this person'),
+  reportText:
+    'Tell us about rude, threatening or unwanted messages, or anything that made you feel unsafe. A person on our team reads it. The other person is not told.',
+  reportWhat: 'What happened?',
+  reportBlock: 'Also block this person',
+  reportBlockHelp:
+    'This conversation closes, and you are never matched again. A visit already accepted stays until one of you cancels it.',
+  reportSend: 'Send the report',
+  reportThanks: 'Thank you. We received your report.',
+  danger: 'In danger? Call 911 first.',
+
+  privacy: 'Privacy policy',
+  terms: 'Terms of use',
+  writeUs: 'Write to us',
   call: (name: string) => `Call ${name}`,
 
   previousMonth: 'Previous month',
@@ -237,6 +254,8 @@ const fr: SharedStrings = {
   codeSent: (email) => `Entrez le code envoyé à ${email}.`,
   confirm: 'Confirmer',
   otherEmail: 'Utiliser un autre courriel',
+  password: 'Mot de passe',
+  passwordText: 'Cette adresse se connecte avec un mot de passe.',
   signOut: 'Se déconnecter',
   signedInAs: (email) => `Session ouverte : ${email}`,
   continueWith: { apple: 'Continuer avec Apple', google: 'Continuer avec Google' },
@@ -325,6 +344,21 @@ const fr: SharedStrings = {
   you: 'Vous',
   seen: 'Vu',
   chatClosed: 'Cette conversation est fermée.',
+  report: 'Signaler ou bloquer',
+  reportTitle: (name) => (name ? `Signaler ${name}` : 'Signaler cette personne'),
+  reportText:
+    'Parlez-nous de messages grossiers, menaçants ou non désirés, ou de tout ce qui vous a inquiété. Une personne de notre équipe lit votre signalement. L’autre personne n’en est pas informée.',
+  reportWhat: 'Que s’est-il passé?',
+  reportBlock: 'Bloquer aussi cette personne',
+  reportBlockHelp:
+    'Cette conversation se ferme et vous ne serez plus jamais mis en contact. Une visite déjà acceptée reste prévue jusqu’à son annulation.',
+  reportSend: 'Envoyer le signalement',
+  reportThanks: 'Merci. Nous avons reçu votre signalement.',
+  danger: 'En danger? Appelez d’abord le 911.',
+
+  privacy: 'Politique de confidentialité',
+  terms: 'Conditions d’utilisation',
+  writeUs: 'Nous écrire',
   call: (name) => `Appeler ${name}`,
 
   previousMonth: 'Mois précédent',
