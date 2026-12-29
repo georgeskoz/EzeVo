@@ -13,6 +13,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: npx --yes deno@2 run -A scripts/stripe-trial.ts
+      - run: npx --yes deno@2 run -A scripts/stripe-probe.ts
         env:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
