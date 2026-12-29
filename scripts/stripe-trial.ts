@@ -66,6 +66,7 @@ await step('a cleaner’s account, and the page for bank and identity details', 
   const account = await createAccount(run, email)
   accounts.push(account)
   same(await isReady(account), false)
+  same((await ask('GET', `accounts/${account}`)).settings.payouts.schedule.delay_days, 7)
   same(new URL(await payoutPage(account, false, BACK)).protocol, 'https:')
 })
 

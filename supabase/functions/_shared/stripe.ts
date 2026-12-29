@@ -10,8 +10,8 @@ import { env } from './server.ts'
  */
 const ROUTE: 'direct' | 'destination' = 'direct'
 
-/** The days between a payment and the cleaner's payout: as long as damage can be reported. */
-const PAYOUTS = { interval: 'daily', delay_days: 7 }
+/** Stripe sets the days before a payout, 7 in Canada: as long as damage can be reported. */
+const PAYOUTS = { interval: 'daily' }
 
 const VERSION = '2026-12-16.endive'
 
@@ -133,14 +133,14 @@ export async function createAccount(cleanerId: string, email: string): Promise<s
       },
       defaults: {
         currency: 'cad',
-        profile: { product_description: 'Home cleaning' },
+        // Stripe asks for a website, and a cleaner seldom has one.
+        profile: { product_description: 'Home cleaning', business_url: 'https://toronto.ezevo.ca' },
         responsibilities: { fees_collector: 'application', losses_collector: 'stripe' },
       },
       metadata: { cleaner_id: cleanerId },
     }),
     { once: `account-${cleanerId}` },
   )
-  await stripe('POST', `accounts/${id}`, { settings: { payouts: { schedule: PAYOUTS } } })
   return id
 }
 

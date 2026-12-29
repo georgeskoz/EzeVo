@@ -225,12 +225,16 @@ Both have a Help page (`HelpPage` in `packages/mobile`), ready-made messages tha
   cancellation ends, and charged when the cleaner finishes. A late-cancellation fee is taken from
   the hold. Tips go to the cleaner in full.
 - Each payment is made to the cleaner's own Stripe account, and the platform receives its fee plus
-  the taxes (`ROUTE` in `supabase/functions/_shared/stripe.ts`). Payouts follow 7 days later.
+  the taxes (`ROUTE` in `supabase/functions/_shared/stripe.ts`). Stripe pays out 7 days
+  later: it chooses that delay, and we cannot change it, only stop and start payouts.
 - While a customer's report about a paid visit is open, that cleaner's payouts are on hold. Settling
   it in the admin site lets them go.
 - Without a working card when the visit should start, the booking is cancelled at no cost.
-- Open points: who must remit the sales tax is a question for an accountant. Stripe advises
-  against direct charges for older Express accounts, so check the account type before going live.
+- Cleaners' accounts are made with Stripe's version 2 of accounts, with Stripe carrying the losses
+  (`createAccount`). Stripe refuses new platforms anything else.
+- The "Stripe trial" action tries all of this against Stripe's test mode. It needs one cleaner's
+  account that a person has finished on Stripe's page.
+- Open point: who must remit the sales tax is a question for an accountant.
 
 ## How accounting works
 
@@ -268,5 +272,5 @@ Both have a Help page (`HelpPage` in `packages/mobile`), ready-made messages tha
 - From the master plan: reading names off documents by machine (a person checks them), sending a
   cleaner at once instead of at a booked time, arrival noticed by location, and search with promoted
   providers, which needs more than one open service.
-- Real charges, on purpose. Payments were tested against stand-ins, never against Stripe itself.
+- Real charges, on purpose.
 - Nothing has run on a real phone, or on the hosted services above.
