@@ -18,7 +18,7 @@ const en = {
   haveReadyList: [
     'Your ID, and a phone to take a selfie',
     'A criminal record check, less than 6 months old',
-    'Your insurance certificate',
+    'Your liability insurance certificate, $2 million or more',
     'Names and phones of two people you have worked for',
   ],
   haveReadyHelp: 'Missing one? Start anyway and add it later.',
@@ -145,7 +145,8 @@ const en = {
     selfie: 'Your face, in good light, so we can compare it with your ID.',
     record_check:
       'A Criminal Record Check from your police service or an accredited company, less than 6 months old.',
-    insurance: 'Commercial general liability insurance, with the end date showing.',
+    insurance:
+      'Required. Commercial general liability insurance of $2 million or more, in your name, with the end date showing.',
     profile_photo: 'Customers see this photo once you accept their job.',
   } as Record<DocumentKind, string>,
   consent:
@@ -427,7 +428,7 @@ const fr: Strings = {
   haveReadyList: [
     'Votre pièce d’identité, et un téléphone pour un égoportrait',
     'Une vérification du casier judiciaire de moins de 6 mois',
-    'Votre certificat d’assurance',
+    'Votre certificat d’assurance responsabilité, 2 millions de dollars ou plus',
     'Le nom et le téléphone de deux personnes pour qui vous avez travaillé',
   ],
   haveReadyHelp: 'Il vous en manque un? Commencez quand même et ajoutez-le plus tard.',
@@ -556,7 +557,8 @@ const fr: Strings = {
     selfie: 'Votre visage, bien éclairé, pour le comparer à votre pièce d’identité.',
     record_check:
       'Une vérification faite par votre service de police ou une entreprise accréditée, datant de moins de 6 mois.',
-    insurance: 'Assurance responsabilité civile générale des entreprises, avec la date de fin visible.',
+    insurance:
+      'Obligatoire. Assurance responsabilité civile générale des entreprises de 2 millions de dollars ou plus, à votre nom, avec la date de fin visible.',
     profile_photo: 'La clientèle voit cette photo une fois que vous acceptez son ménage.',
   },
   consent:
