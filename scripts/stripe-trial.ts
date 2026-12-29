@@ -73,7 +73,6 @@ await step('a cleaner’s account, and the page for bank and identity details', 
 // For weekly payouts from EzeVo's own balance: what Stripe accepts, and when money can move.
 for (const [name, merchant, losses] of [
   ['takes payments and transfers, Stripe carries losses', true, 'stripe'],
-  ['takes only transfers, EzeVo carries losses', false, 'application'],
 ] as const) {
   await step(`a cleaner’s account that ${name}`, async () => {
     const response = await fetch('https://api.stripe.com/v2/core/accounts', {
@@ -115,7 +114,7 @@ await step('a payment into EzeVo’s own balance', async () => {
     amount: '2000',
     currency: 'cad',
     payment_method: 'pm_card_visa',
-    'payment_method_types[]': 'card',
+    'allowed_payment_method_types[]': 'card',
     confirm: 'true',
     'expand[]': 'latest_charge.balance_transaction',
   })
