@@ -46,7 +46,7 @@ const en = {
       kicker: 'Calendar and pay',
       title: 'Your jobs and pay, in one place',
       text: 'See your month at a glance and follow what you earn, week by week.',
-      points: ['A month calendar of your jobs', 'A weekly goal you can follow', 'Paid to your bank 7 days after each job, tips included'],
+      points: ['A month calendar of your jobs', 'A weekly goal you can follow', 'Paid every Monday for the week before, tips included'],
     },
     {
       kicker: 'How it starts',
@@ -519,7 +519,7 @@ const fr: Strings = {
       kicker: 'Calendrier et revenus',
       title: 'Vos ménages et vos revenus, au même endroit',
       text: 'Voyez votre mois d’un coup d’œil et suivez vos revenus, semaine après semaine.',
-      points: ['Un calendrier du mois avec vos ménages', 'Un objectif par semaine, facile à suivre', 'Versé dans votre compte 7 jours après chaque ménage, pourboires compris'],
+      points: ['Un calendrier du mois avec vos ménages', 'Un objectif par semaine, facile à suivre', 'Payé chaque lundi pour la semaine précédente, pourboires compris'],
     },
     {
       kicker: 'Les débuts',
