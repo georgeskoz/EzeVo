@@ -76,6 +76,8 @@ async function stripeNews(key, url) {
     }
     return body
   }
+  // Enough to see that it is the right account.
+  console.log(`Stripe account ...${(await stripe('GET', 'account')).id.slice(-6)}`)
   const { data } = await stripe('GET', 'webhook_endpoints?limit=100')
   const ours = data.filter((endpoint) => endpoint.url === url)
   const saved = (await call('GET', 'secrets')).map((secret) => secret.name)
