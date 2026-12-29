@@ -360,7 +360,7 @@ test('a cleaner signs up, is approved, and does a job from offer to finish', asy
   await expect(page.getByRole('button', { name: /Finished/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /Looking for a cleaner/ })).toHaveCount(0)
   await page.getByRole('button', { name: /Finished/ }).click()
-  await expect(page.getByText('$187.30 with tax, at your repeat price.').last()).toBeVisible()
+  await expect(page.getByText('$187.30 in total, at your repeat price.').last()).toBeVisible()
   await page.getByRole('button', { name: 'Book this visit' }).click()
 
   // Then it can be the last

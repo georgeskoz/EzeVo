@@ -132,22 +132,6 @@ test('an Express request says how fast, and when cancelling costs', () => {
   expect(requested('fr')).toContain('Annulation gratuite jusqu’à ce que quelqu’un accepte.')
 })
 
-test('a repeat visit is asked about with its day and price, in both languages', () => {
-  const asked = (language: 'en' | 'fr') =>
-    toText(
-      write(
-        message({
-          kind: 'repeat_asked',
-          language,
-          data: { visit_date: '2027-01-22', window_start: 11, total_cents: 18730 },
-        }),
-      ),
-    )
-  expect(asked('en')).toContain('Friday, January 22, 11:00 AM to 1:00 PM, for $187.30 with tax')
-  expect(asked('en')).toContain('Nothing is booked until you do')
-  expect(asked('fr')).toMatch(/vendredi 22 janvier, de 11 h à 13 h, pour 187,30\s\$/)
-})
-
 test('a receipt shows our tax numbers, only for the taxes on it', () => {
   const numbers = { gst_hst: '123 RT0001', qst: '456 TQ0001' }
   const taxed = toText(write(message({ booking: { ...booking, tax_numbers: numbers } })))
@@ -181,4 +165,20 @@ test('a statement shows every payment and what the cleaner received, in both lan
     expect(warning).toContain('$24,500.00')
     expect(warning).toMatch(/24\s500,00/)
   }
+})
+
+test('a repeat visit is asked about with its day and price, in both languages', () => {
+  const asked = (language: 'en' | 'fr') =>
+    toText(
+      write(
+        message({
+          kind: 'repeat_asked',
+          language,
+          data: { visit_date: '2027-01-22', window_start: 11, total_cents: 18730 },
+        }),
+      ),
+    )
+  expect(asked('en')).toContain('Friday, January 22, 11:00 AM to 1:00 PM, for $187.30 in total')
+  expect(asked('en')).toContain('Nothing is booked until you do')
+  expect(asked('fr')).toMatch(/vendredi 22 janvier, de 11 h à 13 h, pour 187,30\s\$/)
 })

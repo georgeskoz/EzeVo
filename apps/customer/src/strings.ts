@@ -352,7 +352,7 @@ const en = {
   repeatText: 'After each visit, we ask if you want the next one. Nothing is booked until you say yes.',
   repeatTextAuto: 'After each visit we book the next one, and ask the same cleaner first. You chose this in your profile.',
   repeatAskTitle: 'Your next clean?',
-  repeatAskPrice: (price: string) => `${price} with tax, at your repeat price.`,
+  repeatAskPrice: (price: string) => `${price} in total, at your repeat price.`,
   repeatAskButton: 'Book this visit',
   repeatVisits: 'Repeat visits',
   autoRepeat: 'Book my next visits automatically',
@@ -751,7 +751,7 @@ const fr: Strings = {
   repeatTextAuto:
     'Après chaque visite, nous réservons la suivante et demandons d’abord à la même personne. Vous avez choisi cela dans votre profil.',
   repeatAskTitle: 'Votre prochain ménage?',
-  repeatAskPrice: (price) => `${price} taxes comprises, à votre prix de visite régulière.`,
+  repeatAskPrice: (price) => `${price} en tout, à votre prix de visite régulière.`,
   repeatAskButton: 'Réserver cette visite',
   repeatVisits: 'Visites régulières',
   autoRepeat: 'Réserver mes prochaines visites automatiquement',
