@@ -294,6 +294,7 @@ export function createSupabaseApi(client: SupabaseClient): Api {
       call('share_position', { p_booking: id, p_latitude: latitude, p_longitude: longitude }),
     stopSharingPosition: (id) => call('stop_sharing_position', { p_booking: id }),
 
+    getMyPayouts: () => run(client.rpc('get_my_payouts')),
     getPayoutStatus: () => run(client.rpc('get_my_payout_status')),
     payoutPage: async (back) => (await pay('payout_page', { back })).url,
     async checkPayouts() {
@@ -362,6 +363,8 @@ export function createSupabaseApi(client: SupabaseClient): Api {
     resolveProblem: (id, resolution) =>
       call('resolve_problem', { p_problem: id, p_resolution: resolution }),
     getPayments: () => run(client.rpc('get_payments')),
+    getPayouts: () => run(client.rpc('get_payouts')),
+    retryPayout: (id) => call('retry_payout', { p_payout: id }),
     refundPayment: (id, cents, reason) =>
       call('refund_payment', { p_payment: id, p_cents: cents, p_reason: reason }),
     setPaymentMode: (mode) => call('set_payment_mode', { p_mode: mode }),

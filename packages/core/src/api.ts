@@ -1,6 +1,7 @@
 import type { Books, Expense, TaxSettings } from './books'
 import type {
   AdminPayment,
+  AdminPayouts,
   AdminReview,
   AdminInput,
   AdminUser,
@@ -24,6 +25,7 @@ import type {
   Lang,
   Milestones,
   MyCleaner,
+  MyPayouts,
   NewPromotion,
   Offer,
   OfferChannel,
@@ -251,6 +253,7 @@ export interface Api {
   stopSharingPosition(bookingId: string): Promise<void>
 
   getPayoutStatus(): Promise<PayoutStatus>
+  getMyPayouts(): Promise<MyPayouts>
   /** Stripe's page for bank details, or for the cleaner's payouts once those are in. */
   payoutPage(back: string): Promise<string>
   checkPayouts(): Promise<void>
@@ -288,6 +291,9 @@ export interface Api {
   ): Promise<void>
   resolveProblem(problemId: string, resolution: string): Promise<void>
   getPayments(): Promise<AdminPayment[]>
+  getPayouts(): Promise<AdminPayouts>
+  /** After we stopped trying. */
+  retryPayout(payoutId: string): Promise<void>
   refundPayment(paymentId: string, cents: number, reason: string): Promise<void>
   setPaymentMode(mode: PaymentMode): Promise<void>
   /** What came in and went out between two days. Test payments are left out unless asked for. */

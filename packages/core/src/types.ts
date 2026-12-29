@@ -251,6 +251,37 @@ export interface SavedCard {
 /** 'held' while a customer's report about a paid visit is open. */
 export type PayoutStatus = 'none' | 'started' | 'ready' | 'held'
 
+export interface Payout {
+  id: string
+  /** The Monday it is for. It pays the visits before that day. */
+  week: string
+  amount_cents: number
+  sent_at: string | null
+}
+
+export interface MyPayouts {
+  next_day: string
+  next_cents: number
+  /** Waits until a report about the visit is settled. */
+  waiting_cents: number
+  /** The latest first. */
+  payouts: Payout[]
+}
+
+export interface AdminPayouts {
+  next_day: string
+  /** All we still owe the cleaners. */
+  owed_cents: number
+  waiting_cents: number
+  payouts: (Payout & {
+    cleaner: string
+    visits: number
+    /** We stopped trying: a person has to look. */
+    stuck: boolean
+    last_error: string | null
+  })[]
+}
+
 export interface JobPayment {
   /** The customer's card has not worked yet. */
   waiting: boolean

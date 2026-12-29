@@ -23,6 +23,7 @@ export interface Message {
     from?: string
     refund_cents?: number
     tip_cents?: number
+    payout_cents?: number
     same_cleaner_first?: boolean
     minutes?: number
   }
@@ -531,6 +532,14 @@ export function write(message: Message): Written {
           'Le problème signalé est réglé. L’argent disponible arrive dans votre compte comme d’habitude.',
         ),
       ])
+    case 'cleaner:payout_sent':
+      return quick(
+        say(`${cash(data.payout_cents)} is on its way to you`, `${cash(data.payout_cents)} en route vers vous`),
+        say(
+          'This is your weekly payout. It can take up to 7 days to reach your bank account. See the visits under Earnings.',
+          'C’est votre versement de la semaine. Il peut mettre jusqu’à 7 jours à arriver dans votre compte bancaire. Voyez les visites sous Revenus.',
+        ),
+      )
     case 'cleaner:tip':
       return quick(
         say(`You got a ${cash(data.tip_cents)} tip`, `Pourboire reçu : ${cash(data.tip_cents)}`),

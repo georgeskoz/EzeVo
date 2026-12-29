@@ -2,13 +2,14 @@
 import { env } from './server.ts'
 
 /**
- * direct:      the payment is made to the cleaner's own Stripe account, and the platform receives
- *              its part as a fee. The platform never holds the cleaner's money.
- * destination: the payment is made to the platform, which passes the cleaner's part on at once.
+ * platform: the payment is made to the platform, which sends each cleaner their part once a week.
+ * direct:   the payment is made to the cleaner's own Stripe account, and the platform receives its
+ *           part as a fee. The platform never holds the cleaner's money.
  *
  * A payment remembers the way it was made, so changing this never breaks one that is under way.
+ * The weekly payouts leave out what was paid direct.
  */
-const ROUTE: 'direct' | 'destination' = 'direct'
+const ROUTE: 'platform' | 'direct' = 'platform'
 
 /** Stripe sets the days before a payout, 7 in Canada: as long as damage can be reported. */
 const PAYOUTS = { interval: 'daily' }
@@ -115,6 +116,11 @@ export async function cardFrom(sessionId: string) {
 
 // --------------------------------------------------------------- cleaners
 
+/** Lets an account receive what the platform sends. */
+const TRANSFERS = {
+  recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
+}
+
 /**
  * New platforms make accounts with Stripe's version 2, which every other request here understands.
  * Stripe checks the cleaners and carries what an account cannot pay back. We pay Stripe's fees.
@@ -130,6 +136,7 @@ export async function createAccount(cleanerId: string, email: string): Promise<s
       configuration: {
         // 7349: cleaning and maintenance services
         merchant: { mcc: '7349', capabilities: { card_payments: { requested: true } } },
+        ...TRANSFERS,
       },
       defaults: {
         currency: 'cad',
@@ -147,6 +154,8 @@ export async function createAccount(cleanerId: string, email: string): Promise<s
 /** A page at Stripe for bank and identity details, or the cleaner's payouts once that is done. */
 export async function payoutPage(account: string, ready: boolean, back: string): Promise<string> {
   if (ready) return (await stripe('POST', `accounts/${account}/login_links`)).url
+  // For an account made before transfers were used. Asking again changes nothing.
+  await send('POST', `v2/core/accounts/${account}`, JSON.stringify({ configuration: TRANSFERS }))
   const link = await stripe('POST', 'account_links', {
     account,
     type: 'account_onboarding',
@@ -157,15 +166,24 @@ export async function payoutPage(account: string, ready: boolean, back: string):
 }
 
 export async function isReady(account: string): Promise<boolean> {
-  const { charges_enabled, payouts_enabled } = await stripe('GET', `accounts/${account}`)
-  return charges_enabled && payouts_enabled
+  const { charges_enabled, payouts_enabled, capabilities } = await stripe('GET', `accounts/${account}`)
+  const paid = ROUTE === 'direct' ? charges_enabled : capabilities?.transfers === 'active'
+  return paid && payouts_enabled
 }
 
 // --------------------------------------------------------------- payments
 
 export interface Work {
   id: string
-  op: 'hold' | 'charge' | 'capture' | 'release' | 'refund' | 'hold_payouts' | 'resume_payouts'
+  op:
+    | 'hold'
+    | 'charge'
+    | 'capture'
+    | 'release'
+    | 'refund'
+    | 'transfer'
+    | 'hold_payouts'
+    | 'resume_payouts'
   kind: 'visit' | 'late_fee' | 'tip' | 'payouts'
   reference: string | null
   amount_cents: number
@@ -185,8 +203,8 @@ const DESCRIPTIONS = { visit: 'Home cleaning', late_fee: 'Late cancellation', ti
 /** Holds the amount on the saved card, or takes it at once. */
 async function pay(work: Work) {
   if (!work.customer || !work.payment_method) throw new StripeError('No saved card', true, 'no_card')
-  if (!work.account) throw new Error('The cleaner has no Stripe account')
   const direct = ROUTE === 'direct'
+  if (direct && !work.account) throw new Error('The cleaner has no Stripe account')
   const account = direct ? work.account : null
   // A direct payment needs a copy of the card on the cleaner's account. It works once.
   const method = direct
@@ -210,10 +228,11 @@ async function pay(work: Work) {
       capture_method: work.op === 'hold' ? 'manual' : 'automatic',
       confirm: true,
       off_session: true,
-      application_fee_amount: work.platform_cents || undefined,
       description: `${DESCRIPTIONS[work.kind]} ${work.reference}`,
       metadata: { payment_id: work.id, reference: work.reference },
-      ...(!direct && { customer: work.customer, transfer_data: { destination: work.account } }),
+      ...(direct
+        ? { application_fee_amount: work.platform_cents || undefined }
+        : { customer: work.customer, transfer_group: work.id }),
     },
     { account, once: `${work.id}-pay` },
   )
@@ -222,8 +241,38 @@ async function pay(work: Work) {
   return { stripe_payment: payment.id as string, stripe_account: account }
 }
 
+/**
+ * Sends the cleaner their part of one payment. Tied to that payment, so it succeeds before Stripe
+ * has the customer's money ready, and can never be more than was paid.
+ */
+async function transfer(work: Work) {
+  if (!work.account) throw new Error('The cleaner has no Stripe account')
+  const payment = await stripe('GET', `payment_intents/${work.stripe_payment}`)
+  // An earlier try may have worked without our hearing of it.
+  const { data } = await stripe('GET', `transfers?limit=100&transfer_group=${payment.transfer_group}`)
+  const known = data.find((t: { metadata: { item_id?: string } }) => t.metadata.item_id === work.id)
+  const made =
+    known ??
+    (await stripe(
+      'POST',
+      'transfers',
+      {
+        amount: work.amount_cents,
+        currency: 'cad',
+        destination: work.account,
+        source_transaction: payment.latest_charge,
+        description: `${DESCRIPTIONS[work.kind]} ${work.reference}`,
+        metadata: { item_id: work.id, reference: work.reference },
+      },
+      // Stripe remembers a refusal, and tries are an hour apart, so each hour has its own name.
+      { once: `${work.id}-transfer-${Math.floor(Date.now() / 3_600_000)}` },
+    ))
+  return { stripe_transfer: made.id as string }
+}
+
 export async function carryOut(work: Work) {
   if (work.op === 'hold' || work.op === 'charge') return pay(work)
+  if (work.op === 'transfer') return transfer(work)
   if (work.op === 'hold_payouts' || work.op === 'resume_payouts') {
     // Asking twice changes nothing, and a remembered answer to an earlier hold would be wrong.
     const schedule = work.op === 'hold_payouts' ? { interval: 'manual' } : PAYOUTS
@@ -237,21 +286,24 @@ export async function carryOut(work: Work) {
     await stripe(
       'POST',
       `payment_intents/${work.stripe_payment}/capture`,
-      { amount_to_capture: work.amount_cents, application_fee_amount: work.platform_cents },
+      {
+        amount_to_capture: work.amount_cents,
+        application_fee_amount: account ? work.platform_cents : undefined,
+      },
       options,
     )
   } else if (work.op === 'release') {
     await stripe('POST', `payment_intents/${work.stripe_payment}/cancel`, {}, options)
   } else {
-    // The platform and the cleaner each give back their share.
+    // The platform and the cleaner each give back their share. Without an account the platform pays,
+    // and the database takes the cleaner's share off what they are still to receive.
     await stripe(
       'POST',
       'refunds',
       {
         payment_intent: work.stripe_payment,
         amount: work.amount_cents,
-        refund_application_fee: work.kind === 'tip' ? undefined : true,
-        reverse_transfer: account ? undefined : true,
+        refund_application_fee: account && work.kind !== 'tip' ? true : undefined,
       },
       options,
     )
