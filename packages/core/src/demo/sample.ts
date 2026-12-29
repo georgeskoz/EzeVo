@@ -44,6 +44,8 @@ const VISITS: Sample[] = [
   visit(SAMPLE_CUSTOMER.id, 'Sam Sample', -39, 2, 'deep'),
   { ...visit('demo-noor', 'Noor Sample', 5, 2), open: true },
   { ...visit('demo-lee', 'Lee Sample', 0, 1), open: true, express: true },
+  visit('demo-noor', 'Noor Sample', 4, 2, 'standard', 13),
+  visit('demo-lee', 'Lee Sample', 11, 1, 'standard', 9),
 ]
 
 /** Made-up visits, so that the preview opens on more than empty pages: Ana's, and one on offer. */

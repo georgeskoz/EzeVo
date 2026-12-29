@@ -11,6 +11,23 @@ function shiftMonth(month: string, by: number) {
   return new Date(Date.UTC(year, m - 1 + by, 1)).toISOString().slice(0, 7)
 }
 
+/** What is on a day, for a calendar that shows more than a choice. */
+export interface DayMark {
+  look: 'job' | 'off' | 'free'
+  /** Dots under the number, such as one for each job. */
+  dots: number
+  /** One more dot, in orange. */
+  offer: boolean
+  /** The same in words. */
+  label: string
+}
+
+const MARKED = {
+  job: { box: 'bg-sun', text: 'font-bold text-ink' },
+  off: { box: 'bg-quiet', text: 'font-medium text-muted line-through' },
+  free: { box: '', text: 'font-medium text-ink' },
+}
+
 /**
  * A month at a time, up to the furthest day we take bookings. One day is chosen, or with `many`,
  * any number of them.
@@ -22,13 +39,18 @@ export function Calendar(props: {
   /** Tomorrow, unless given. */
   first?: string
   onChange: (date: string) => void
+  /** With `marks`, the month is that of `value`, and the page picks a day when it changes. */
+  marks?: Record<string, DayMark>
+  onMonth?: (month: string) => void
 }) {
   const t = useSharedStrings()
   const lang = useLanguage((s) => s.lang)
-  const { many } = props
+  const { many, marks } = props
   const first = props.first ?? addDays(today(), 1)
   const last = addDays(today(), MAX_DAYS_AHEAD)
-  const [month, setMonth] = useState(monthOf(props.value ?? first))
+  const [own, setOwn] = useState(monthOf(props.value ?? first))
+  const month = props.onMonth && props.value ? monthOf(props.value) : own
+  const setMonth = props.onMonth ?? setOwn
 
   const start = `${month}-01`
   const blanks = new Date(`${start}T12:00:00Z`).getUTCDay()
@@ -73,23 +95,35 @@ export function Calendar(props: {
         ))}
         {days.map((day) => {
           const open = day >= first && day <= last
+          const mark = marks?.[day]
+          const plain = mark && MARKED[mark.look]
           const on = many ? many.includes(day) : day === props.value
           return (
-            <View key={day} className="w-[14.28%] items-center">
+            <View key={day} className={`w-[14.28%] items-center ${marks ? 'py-0.5' : ''}`}>
               <Pressable
                 role={many ? 'checkbox' : 'radio'}
                 aria-checked={on}
                 aria-disabled={!open}
-                aria-label={formatDate(day, lang)}
+                aria-label={[formatDate(day, lang), mark?.label].filter(Boolean).join(', ')}
                 disabled={!open}
                 onPress={() => props.onChange(day)}
-                className={`h-11 w-11 items-center justify-center rounded-[15px] ${on ? 'bg-pick' : ''} ${FOCUS}`}
+                className={`h-11 w-11 items-center justify-center rounded-[15px] ${on ? 'bg-pick' : (plain?.box ?? '')} ${
+                  marks && day === today() && !on ? 'border-2 border-ink' : ''
+                } ${FOCUS}`}
               >
                 <Text
-                  className={`text-base ${on ? 'font-bold text-white' : open ? 'font-medium text-ink' : 'font-body text-field'}`}
+                  className={`text-base ${on ? 'font-bold text-white' : !open ? 'font-body text-field' : (plain?.text ?? 'font-medium text-ink')}`}
                 >
                   {Number(day.slice(8))}
                 </Text>
+                {mark && (mark.dots > 0 || mark.offer) && (
+                  <View className="absolute bottom-1 flex-row gap-0.5" aria-hidden>
+                    {Array.from({ length: Math.min(mark.dots, 4) }, (_, i) => (
+                      <View key={i} className={`h-[5px] w-[5px] rounded-full ${on ? 'bg-sun' : 'bg-ink'}`} />
+                    ))}
+                    {mark.offer && <View className="h-[5px] w-[5px] rounded-full bg-express" />}
+                  </View>
+                )}
               </Pressable>
             </View>
           )
