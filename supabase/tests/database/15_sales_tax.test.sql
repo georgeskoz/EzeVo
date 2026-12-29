@@ -156,6 +156,7 @@ delete from payments;
 update bookings set quote = '{"lines": [], "subtotal": 18000, "taxes": [{"code": "hst", "cents": 2340}], "total": 20340, "minutes": 60}',
   total_cents = 20340, promo_cents = 2000, pay_cents = 15000 where id = '80000000-0000-0000-0000-000000000001';
 create temp table m as select (date_trunc('month', pg_temp.day(0)) - interval '1 month')::date as start;
+grant select on m to authenticated;
 insert into v select 'visit', pg_temp.pay('80000000-0000-0000-0000-000000000001', 'visit', 20340, 5340, true, start + interval '5 days 12 hours') from m;
 insert into v select 'tip', pg_temp.pay('80000000-0000-0000-0000-000000000001', 'tip', 1000, 0, true, start + interval '6 days') from m;
 insert into refunds (payment_id, amount_cents, reason, status, done_at)
@@ -180,6 +181,24 @@ select results_eq($$ select user_id, app, data ->> 'legal_name', jsonb_array_len
   'one email, to the one who earned');
 select private.queue_statements((start + interval '1 month')::date) from m;
 select is((select count(*)::int from private.outbox), 1, 'and none for a month without money');
+
+-- Weekly payouts, by the day they were sent
+insert into private.payouts (cleaner_id, week, amount_cents, live, sent_at)
+select '00000000-0000-0000-0000-000000000004'::uuid, start + 7, 8500, true, start + interval '1 month 2 days 12 hours' from m
+union all select '00000000-0000-0000-0000-000000000004'::uuid, start + 14, 100, true, null from m;
+select pg_temp.act_as(4);
+select is(get_statement_payouts() #- '{0,id}', (select jsonb_build_array(jsonb_build_object(
+  'day', (start + interval '1 month 2 days')::date, 'cents', 8500, 'test', false)) from m), 'the cleaner sees what was sent, and not what is still on its way');
+reset role;
+select pg_temp.act_as(5);
+select is(get_statement_payouts(), '[]', 'and nobody else''s');
+reset role;
+set local role anon;
+select throws_ok($$ select get_statement_payouts() $$, '42501', null, 'a visitor sees none');
+reset role;
+select private.queue_statements((start + interval '1 month')::date) from m;
+select results_eq($$ select jsonb_array_length(data -> 'lines'), data #>> '{payouts,0,cents}' from private.outbox
+  where data -> 'payouts' <> '[]' $$, $$ values (0, '8500') $$, 'a month with only a payout gets a statement');
 select is(take_messages() -> 0 ->> 'email', 'ana@example.com', 'it is ready to send');
 select is((select count(*)::int from cron.job where jobname in ('check-sales-limit', 'queue-statements')), 2, 'both run by themselves');
 

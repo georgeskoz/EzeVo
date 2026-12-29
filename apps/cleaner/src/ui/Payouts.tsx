@@ -1,3 +1,4 @@
+import { formatDate, formatMoney } from '@marketplace/core'
 import {
   Body,
   Button,
@@ -5,6 +6,8 @@ import {
   ErrorText,
   Heading,
   K,
+  PriceRow,
+  Rule,
   Tile,
   api,
   errorText,
@@ -18,7 +21,7 @@ import { useStrings } from '../data'
 
 /** Bank details at Stripe. Until they are in, a cleaner gets no offers that need paying. */
 export function Payouts({ onlyWhenMissing }: { onlyWhenMissing?: boolean }) {
-  const { t } = useStrings()
+  const { lang, t } = useStrings()
   const { paymentMode } = useCatalogue()
   const status = useQuery({
     queryKey: ['payout-status'],
@@ -36,6 +39,14 @@ export function Payouts({ onlyWhenMissing }: { onlyWhenMissing?: boolean }) {
         },
       ),
   })
+  const paid = useQuery({
+    queryKey: ['my-payouts'],
+    queryFn: () => api.getMyPayouts(),
+    enabled: status === 'ready' && !onlyWhenMissing,
+    refetchOnMount: 'always',
+  }).data
+  const money = (cents: number) => formatMoney(cents, lang, true)
+  const day = (date: string) => formatDate(date, lang, { month: 'long', day: 'numeric' })
   if (!status || (onlyWhenMissing && status === 'ready')) return null
   return (
     <Card>
@@ -46,6 +57,20 @@ export function Payouts({ onlyWhenMissing }: { onlyWhenMissing?: boolean }) {
         </View>
       </View>
       <Body>{{ none: t.getPaidNone, started: t.getPaidStarted, ready: t.getPaidReady, held: t.getPaidHeld }[status]}</Body>
+      {paid && (
+        <>
+          <PriceRow strong label={t.nextPayout(day(paid.next_day))} amount={money(paid.next_cents)} />
+          {paid.waiting_cents > 0 && <Body>{t.payoutWaiting(money(paid.waiting_cents))}</Body>}
+          {paid.payouts.length > 0 && <Rule />}
+          {paid.payouts.slice(0, 8).map((p) => (
+            <PriceRow
+              key={p.id}
+              label={`${t.weekBefore(day(p.week))}${p.sent_at ? '' : `, ${t.payoutOnItsWay}`}`}
+              amount={money(p.amount_cents)}
+            />
+          ))}
+        </>
+      )}
       <ErrorText>{open.error && errorText(open.error, t)}</ErrorText>
       <Button
         small

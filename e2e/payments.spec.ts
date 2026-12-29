@@ -117,7 +117,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
     await expect(page.getByText('$50.00 refunded.')).toBeVisible({ timeout: 1_000 })
   }).toPass({ timeout: 30_000 })
 
-  // A report holds the cleaner's payouts until the owner settles it
+  // What the cleaner is owed waits until the owner settles a report: $113.06 of the visit, and the tip
   const payouts = async (words: string) => {
     await cleaner.goto(CLEANER)
     await cleaner.getByRole('link', { name: 'Earnings' }).click()
@@ -127,11 +127,12 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await page.getByLabel(/what happened/i).fill('The tub')
   await page.getByRole('button', { name: 'Send the report' }).click()
   await expect(page.getByText('We received your report.')).toBeVisible()
-  await expect(() => payouts('Your payouts wait until we settle it.')).toPass({ timeout: 30_000 })
+  await expect(() => payouts('$143.06 waits until we settle a customer’s report.')).toPass({ timeout: 30_000 })
   await admin.getByRole('button', { name: 'Bookings' }).click()
   await admin.getByLabel(/Your answer/).fill('We refunded $50')
   await admin.getByRole('button', { name: 'Settle' }).click()
-  await expect(() => payouts('7 days after each job.')).toPass({ timeout: 30_000 })
+  await expect(() => payouts('$143.06')).toPass({ timeout: 30_000 })
+  await expect(cleaner.getByText('waits until we settle')).toHaveCount(0)
 
   // The statement: $195 less 25%, the tip, and the cleaner's part of the refund
   await cleaner.getByRole('button', { name: /\$143\.06$/ }).click()
@@ -139,10 +140,30 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await expect(cleaner.getByText('These are test payments, not real income.')).toBeVisible()
   await expect(cleaner.getByText('−$33.19').first()).toBeVisible()
   await expect(cleaner.getByText(/in sales tax\. EzeVo sends it/)).toBeVisible()
+  await expect(cleaner.getByText('Sent to you')).toHaveCount(0)
   expect(sql(`select sum(pay) from private.statement_lines((select user_id from cleaners where email = '${cleanerEmail}'))`))
     .toBe('14306')
 
+  // Monday comes
+  sql(`update payments set captured_at = captured_at - interval '7 days' where status = 'captured';
+       delete from private.payout_runs`)
+  const week = cleaner.getByText(/^Week before/)
+  await expect(async () => {
+    await payouts('Next payout')
+    await expect(week).toBeVisible({ timeout: 1_000 })
+    await expect(week).not.toContainText('being sent', { timeout: 100 })
+  }).toPass({ timeout: 45_000 })
+  await admin.getByRole('button', { name: 'Payments' }).click()
+  await expect(admin.getByRole('row', { name: /Bea.*\$143\.06.*Sent/ })).toBeVisible()
+
+  // The payout is on this month's statement, apart from what was earned
+  const thisMonth = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'America/Toronto' })
+  await cleaner.getByRole('button', { name: new RegExp(`^${thisMonth.format(new Date())}, `) }).click()
+  await expect(cleaner.getByText('Sent to you')).toBeVisible()
+  await expect(cleaner.getByText('What you earned in a week is sent the Monday after')).toBeVisible()
+
   // The owner blocks the customer, and lets someone else into the admin site
+  await admin.getByRole('button', { name: 'Bookings' }).click()
   const customer = admin.getByRole('row', { name: /Finished/ }).first()
   await customer.getByRole('button', { name: 'Block' }).click()
   await customer.getByLabel('Reason, for our records').fill('Test')
@@ -163,7 +184,7 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   await row.getByRole('button', { name: /^Yes, remove/ }).click()
   await expect(row).toHaveCount(0)
 
-  // What Stripe was asked for: every payment on the cleaner's own account
+  // What Stripe was asked for: every payment into EzeVo's own balance, then the cleaner's part
   const log = await (await fetch('http://localhost:4110/log')).json()
   expect(log.filter((x: { invalid?: string }) => x.invalid)).toEqual([])
   const sent = (end: string) =>
@@ -171,16 +192,23 @@ test('a visit is held, paid, tipped and refunded', async ({ page, browser }) => 
   const account = sql(`select stripe_account from cleaner_accounts a join cleaners c
     on c.user_id = a.cleaner_id where c.email = '${cleanerEmail}'`)
   expect(sent('/capture').at(-1)).toMatchObject({
-    account,
-    form: { amount_to_capture: '22035', application_fee_amount: '7410' },
+    account: '',
+    form: { amount_to_capture: '22035' },
   })
   const tip = sent('payment_intents').at(-1)
-  expect(tip).toMatchObject({ account, form: { amount: '3000', capture_method: 'automatic' } })
+  expect(tip).toMatchObject({ account: '', form: { amount: '3000', capture_method: 'automatic' } })
   expect(tip.form).not.toHaveProperty('application_fee_amount')
   expect(sent('refunds').at(-1)).toMatchObject({
-    account,
-    form: { amount: '5000', refund_application_fee: 'true' },
+    account: '',
+    form: { amount: '5000' },
   })
+  const transfers = sent('transfers').filter((x: { method: string }) => x.method === 'POST')
+  expect(
+    transfers.map((x: { form: { amount: string; destination: string } }) => [x.form.amount, x.form.destination]).sort(),
+  ).toEqual([
+    ['11306', account],
+    ['3000', account],
+  ])
 
   // The customer deletes the account: the card goes at Stripe too, and the payment stays
   await page.goto(CUSTOMER)

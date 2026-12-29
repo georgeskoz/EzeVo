@@ -331,7 +331,11 @@ const en = {
   getPaidStarted: 'Stripe still needs something from you before you can get job offers.',
   getPaidHeld:
     'A customer reported a problem. Your payouts wait until we settle it. You can keep taking jobs.',
-  getPaidReady: 'Payouts go to your bank account 7 days after each job.',
+  getPaidReady: 'Every Monday we send you your part of the week before. It can take up to 7 days to reach your bank account.',
+  nextPayout: (day: string) => `Next payout, ${day}`,
+  payoutWaiting: (amount: string) => `${amount} waits until we settle a customer’s report.`,
+  weekBefore: (day: string) => `Week before ${day}`,
+  payoutOnItsWay: 'being sent',
   addBank: 'Add bank details',
   finishBank: 'Finish the bank details',
   openPayouts: 'See my payouts',
@@ -358,7 +362,9 @@ const en = {
   ourFee: 'EzeVo’s fee',
   yourPay: 'Your pay for the cleans',
   tips: 'Tips',
-  youReceived: 'You received',
+  youEarned: 'You earned',
+  sentToYou: 'Sent to you',
+  payoutsText: 'What you earned in a week is sent the Monday after, so payouts and earnings of a month can differ.',
   yearSoFar: (year: string) => `Since January 1, ${year}`,
   lineKinds: { visit: 'Clean', late_fee: 'Late cancellation', refund: 'Refund', tip: 'Tip' },
   statementTax: (amount: string) =>
@@ -767,7 +773,12 @@ const fr: Strings = {
   getPaidStarted: 'Stripe a encore besoin d’une information avant que vous receviez des offres.',
   getPaidHeld:
     'Un problème a été signalé. Vos versements attendent que nous le réglions. Vous pouvez continuer à accepter des ménages.',
-  getPaidReady: 'L’argent arrive dans votre compte bancaire 7 jours après chaque ménage.',
+  getPaidReady:
+    'Chaque lundi, nous vous envoyons votre part de la semaine précédente. Elle peut mettre jusqu’à 7 jours à arriver dans votre compte bancaire.',
+  nextPayout: (day) => `Prochain versement, ${day}`,
+  payoutWaiting: (amount) => `${amount} en attente, le temps de régler un problème signalé.`,
+  weekBefore: (day) => `Semaine avant le ${day}`,
+  payoutOnItsWay: 'en cours d’envoi',
   addBank: 'Ajouter mes coordonnées bancaires',
   finishBank: 'Terminer les coordonnées bancaires',
   openPayouts: 'Voir mes versements',
@@ -794,7 +805,9 @@ const fr: Strings = {
   ourFee: 'Frais d’EzeVo',
   yourPay: 'Votre paie pour les ménages',
   tips: 'Pourboires',
-  youReceived: 'Vous avez reçu',
+  youEarned: 'Vous avez gagné',
+  sentToYou: 'Vos versements',
+  payoutsText: 'Ce que vous gagnez dans une semaine est versé le lundi suivant. Les versements et les gains d’un mois peuvent donc différer.',
   yearSoFar: (year) => `Depuis le 1er janvier ${year}`,
   lineKinds: { visit: 'Ménage', late_fee: 'Annulation tardive', refund: 'Remboursement', tip: 'Pourboire' },
   statementTax: (amount) =>

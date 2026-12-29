@@ -46,6 +46,11 @@ Deno.serve(async (request) => {
     case 'payment_intent.canceled':
       await rpc('payment_news', { p_stripe_payment: item.id, p_event: 'expired' })
       break
+    case 'charge.dispute.closed':
+      if (item.status !== 'lost') {
+        await rpc('payment_news', { p_stripe_payment: item.payment_intent, p_event: 'dispute_won' })
+      }
+      break
     case 'charge.dispute.created':
       await rpc('payment_news', { p_stripe_payment: item.payment_intent, p_event: 'disputed' })
       break

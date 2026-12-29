@@ -119,6 +119,13 @@ export function useIncome() {
 export const useStatementLines = () =>
   useQuery({ queryKey: ['statement'], queryFn: () => api.getStatementLines(), refetchOnMount: 'always' })
 
+export const useStatementPayouts = () =>
+  useQuery({
+    queryKey: ['statement-payouts'],
+    queryFn: () => api.getStatementPayouts(),
+    refetchOnMount: 'always',
+  })
+
 export type Income = ReturnType<typeof useIncome>['list']
 
 export const perHour = (work: Pick<Offer, 'pay_cents' | 'minutes'>, lang: Lang) =>

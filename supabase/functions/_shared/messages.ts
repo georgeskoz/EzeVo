@@ -23,6 +23,7 @@ export interface Message {
     from?: string
     refund_cents?: number
     tip_cents?: number
+    payout_cents?: number
     same_cleaner_first?: boolean
     minutes?: number
     // A cleaner's monthly statement
@@ -41,6 +42,7 @@ export interface Message {
     }[]
     year_price?: number
     year_pay?: number
+    payouts?: { day: string; cents: number }[]
     // The $30,000 limit
     sales_cents?: number
     passed?: boolean
@@ -575,6 +577,7 @@ export function write(message: Message): Written {
         new Intl.DateTimeFormat(locale(lang), { month: 'short', day: 'numeric', timeZone: 'UTC' })
           .format(new Date(`${date}T12:00:00Z`))
       const tax = sum('tax')
+      const payouts = data.payouts ?? []
       return {
         ...email(
           say(`Your statement for ${month}`, `Votre relevé : ${month}`),
@@ -591,6 +594,14 @@ export function write(message: Message): Written {
                   say(
                     `Customers also paid ${cash(tax)} in sales tax. ${APP_NAME} sends it to the government. It is not part of your pay.`,
                     `Les clients ont aussi payé ${cash(tax)} de taxes. ${APP_NAME} les verse au gouvernement. Elles ne font pas partie de votre paie.`,
+                  ),
+                ]
+              : []),
+            ...(payouts.length
+              ? [
+                  say(
+                    'What you earned in a week is sent to you the Monday after, so payouts and earnings of a month can differ.',
+                    'Ce que vous gagnez dans une semaine est versé le lundi suivant. Les versements et les gains d’un mois peuvent donc différer.',
                   ),
                 ]
               : []),
@@ -611,15 +622,19 @@ export function write(message: Message): Written {
             { label: say('Price of your cleans', 'Prix de vos ménages'), value: cash(sum('price')) },
             { label: say(`${APP_NAME}’s fee`, `Frais d’${APP_NAME}`), value: cash(-sum('fee')) },
             { label: say('Tips', 'Pourboires'), value: cash(sum('pay', tips)) },
-            { label: say('You received', 'Vous avez reçu'), value: cash(sum('pay')), bold: true },
+            { label: say('You earned', 'Vous avez gagné'), value: cash(sum('pay')), bold: true },
             {
               label: say('Since January 1: price of your cleans', 'Depuis le 1er janvier : prix de vos ménages'),
               value: cash(data.year_price),
             },
             {
-              label: say('Since January 1: you received', 'Depuis le 1er janvier : vous avez reçu'),
+              label: say('Since January 1: you earned', 'Depuis le 1er janvier : vous avez gagné'),
               value: cash(data.year_pay),
             },
+            ...payouts.map((p) => ({
+              label: say(`Sent to you on ${short(p.day)}`, `Versé le ${short(p.day)}`),
+              value: cash(p.cents),
+            })),
           ],
         ),
         emailOnly: true,
@@ -644,6 +659,14 @@ export function write(message: Message): Written {
         ],
       )
     }
+    case 'cleaner:payout_sent':
+      return quick(
+        say(`${cash(data.payout_cents)} is on its way to you`, `${cash(data.payout_cents)} en route vers vous`),
+        say(
+          'This is your weekly payout. It can take up to 7 days to reach your bank account. See the visits under Earnings.',
+          'C’est votre versement de la semaine. Il peut mettre jusqu’à 7 jours à arriver dans votre compte bancaire. Voyez les visites sous Revenus.',
+        ),
+      )
     case 'cleaner:tip':
       return quick(
         say(`You got a ${cash(data.tip_cents)} tip`, `Pourboire reçu : ${cash(data.tip_cents)}`),

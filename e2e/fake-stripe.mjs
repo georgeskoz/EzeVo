@@ -48,13 +48,29 @@ function answer(method, path, form, account) {
     return { url: `${HERE}/bank/${form.get('account')}?back=${encodeURIComponent(form.get('return_url'))}` }
   }
   if (name === 'accounts') return action ? { url: `${HERE}/payouts` } : thing
+  if (path === 'transfers') {
+    const paid = [...things.values()].find((t) => t.latest_charge === form.get('source_transaction'))
+    if (amount > paid.amount) return refuse('transfer_too_large', 'Too much', 'invalid_request_error')
+    return make('tr', { amount, transfer_group: paid.transfer_group, metadata: { item_id: form.get('metadata[item_id]') } })
+  }
+  if (path.startsWith('transfers?')) {
+    const group = new URLSearchParams(path.split('?')[1]).get('transfer_group')
+    return { data: [...things.values()].filter((t) => t.id.startsWith('tr_') && t.transfer_group === group) }
+  }
+  if (name === 'payment_intents' && method === 'GET') return thing
   if (path === 'payment_methods') return make('pm', { card: things.get(form.get('payment_method')).card, account })
   if (path === 'payment_intents') {
     const card = things.get(form.get('payment_method'))
     if (card.account !== account) return refuse('resource_missing', 'No such payment method', 'invalid_request_error')
     if (card.card.last4 === '0002') return refuse('card_declined', 'Your card was declined.')
     const held = form.get('capture_method') === 'manual'
-    return make('pi', { amount, account, status: held ? 'requires_capture' : 'succeeded' })
+    return make('pi', {
+      amount,
+      account,
+      status: held ? 'requires_capture' : 'succeeded',
+      transfer_group: form.get('transfer_group'),
+      latest_charge: `ch_${count}${Date.now()}`,
+    })
   }
   if (name === 'payment_intents' && thing?.status === 'requires_capture' && thing.account === account) {
     if (action === 'capture' && amount > thing.amount) return refuse('amount_too_large', 'Too much')
@@ -89,7 +105,8 @@ createServer(async (request, response) => {
     return go(session.back)
   }
   if (kind === 'bank') {
-    Object.assign(things.get(id), { charges_enabled: true, payouts_enabled: true })
+    const capabilities = { transfers: 'active' }
+    Object.assign(things.get(id), { charges_enabled: true, payouts_enabled: true, capabilities })
     await tell('account.updated', { id })
     return go(url.searchParams.get('back'))
   }
@@ -101,9 +118,10 @@ createServer(async (request, response) => {
     const { id: account } = make('acct', { charges_enabled: false, payouts_enabled: false })
     return json(200, { id: account })
   }
+  if (url.pathname.startsWith('/v2/core/accounts/')) return json(200, {})
   if (kind !== 'v1') return html('Payouts')
 
-  const path = url.pathname.slice('/v1/'.length)
+  const path = request.method === 'GET' ? request.url.slice('/v1/'.length) : url.pathname.slice('/v1/'.length)
   const account = request.headers['stripe-account'] ?? ''
   if (MOCK) {
     const checked = await fetch(`${MOCK}${request.url}`, {

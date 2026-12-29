@@ -70,82 +70,86 @@ await step('a cleaner’s account, and the page for bank and identity details', 
   same(new URL(await payoutPage(account, false, BACK)).protocol, 'https:')
 })
 
-// Only a person can fill in Stripe's page, so the payments need an account that someone finished.
-const account = await step('a cleaner’s account that is ready for payments', async () => {
-  const { data } = await ask('GET', 'accounts?limit=100')
-  for (const { charges_enabled, payouts_enabled, country, controller } of data) {
-    console.log(`      ${country}, charges ${charges_enabled}, payouts ${payouts_enabled}, ` +
-      `dashboard ${controller?.stripe_dashboard?.type}, losses ${controller?.losses?.payments}, fees ${controller?.fees?.payer}`)
-  }
-  const ready = data.find((a: { charges_enabled: boolean; country: string }) => a.charges_enabled && a.country === 'CA')
-  if (!ready) throw new Error('none yet: finish Stripe’s page as a cleaner in the app first')
-  return ready.id as string
+const card = (await ask('POST', 'payment_methods/pm_card_visa/attach', { customer })).id
+const work = (values: Partial<Work>): Work => ({
+  id: crypto.randomUUID(),
+  op: 'hold',
+  kind: 'visit',
+  reference: 'TRIAL',
+  amount_cents: 20_000,
+  platform_cents: 7_600,
+  stripe_payment: null,
+  stripe_account: null,
+  customer,
+  payment_method: card,
+  account: null,
+  ...values,
+})
+type Paid = { stripe_payment: string; stripe_account: null }
+const payment = (id: string) =>
+  ask('GET', `payment_intents/${id}?expand[]=latest_charge.balance_transaction`)
+
+const paid = await step('hold $200, then charge $150 of it, into EzeVo’s own balance', async () => {
+  const held = (await carryOut(work({}))) as Paid
+  same(held.stripe_account, null)
+  same((await payment(held.stripe_payment)).status, 'requires_capture')
+  await carryOut(work({ ...held, op: 'capture', amount_cents: 15_000, platform_cents: 5_700 }))
+  same((await payment(held.stripe_payment)).amount_received, 15_000)
+  await until('the balance', async () => !!(await payment(held.stripe_payment)).latest_charge.balance_transaction)
+  const { created, available_on, fee } = (await payment(held.stripe_payment)).latest_charge.balance_transaction
+  const { settings } = await ask('GET', 'account')
+  console.log(`      available after ${Math.round((available_on - created) / 86400)} days, fee ${fee}, ` +
+    `EzeVo’s own payouts ${JSON.stringify(settings?.payouts?.schedule)}`)
+  return held
+})
+if (paid) {
+  await step('refund $50 of it', async () => {
+    await carryOut(work({ ...paid, op: 'refund', amount_cents: 5_000, platform_cents: 0 }))
+    same((await payment(paid.stripe_payment)).latest_charge.amount_refunded, 5_000)
+  })
+}
+await step('hold, then let go', async () => {
+  const held = (await carryOut(work({}))) as Paid
+  await carryOut(work({ ...held, op: 'release' }))
+  same((await payment(held.stripe_payment)).status, 'canceled')
+})
+await step('a tip, and its refund', async () => {
+  const tip = work({ op: 'charge', kind: 'tip', amount_cents: 1_500, platform_cents: 0 })
+  const tipped = (await carryOut(tip)) as Paid
+  same((await payment(tipped.stripe_payment)).amount_received, 1_500)
+  await carryOut(work({ ...tipped, op: 'refund', kind: 'tip', amount_cents: 1_500, platform_cents: 0 }))
+})
+await step('the same request twice charges once', async () => {
+  const twice = work({ op: 'charge', amount_cents: 3_000, platform_cents: 1_000 })
+  const [a, b] = [await carryOut(twice), await carryOut(twice)] as Paid[]
+  same(a?.stripe_payment, b?.stripe_payment)
+})
+await step('a card the bank refuses', async () => {
+  const bad = (await ask('POST', 'payment_methods/pm_card_chargeCustomerFail/attach', { customer })).id
+  const refused = await carryOut(work({ payment_method: bad })).catch((error) => error)
+  same(refused instanceof StripeError && refused.refused, true)
+})
+await step('Stripe’s news reaches EzeVo, and EzeVo accepts the signature', async () => {
+  const news = () => ask('GET', 'events?type=payment_intent.canceled&limit=1')
+  await until('it to arrive', async () => (await news()).data[0]?.pending_webhooks === 0)
 })
 
-if (account) {
-  const card = (await ask('POST', 'payment_methods/pm_card_visa/attach', { customer })).id
-  const work = (values: Partial<Work>): Work => ({
-    id: crypto.randomUUID(),
-    op: 'hold',
-    kind: 'visit',
-    reference: 'TRIAL',
-    amount_cents: 20_000,
-    platform_cents: 7_600,
-    stripe_payment: null,
-    stripe_account: null,
-    customer,
-    payment_method: card,
-    account,
-    ...values,
-  })
-  const payment = (id: string) => ask('GET', `payment_intents/${id}?expand[]=latest_charge`, undefined, account)
+// Only a person can fill in Stripe's page, so sending money needs an account that someone finished.
+const account = await step('a cleaner’s account that is ready to be paid', async () => {
+  const { data } = await ask('GET', 'accounts?limit=100')
+  for (const { payouts_enabled, capabilities } of data) {
+    console.log(`      payouts ${payouts_enabled}, transfers ${capabilities?.transfers}`)
+  }
+  for (const { id } of data) if (await isReady(id)) return id as string
+  throw new Error('none yet: finish Stripe’s page as a cleaner in the app first')
+})
 
-  await step('hold $200, then charge $150 of it, with EzeVo’s share', async () => {
-    const held = (await carryOut(work({}))) as { stripe_payment: string; stripe_account: string }
-    same((await payment(held.stripe_payment)).status, 'requires_capture')
-    await carryOut(work({ ...held, op: 'capture', amount_cents: 15_000, platform_cents: 5_700 }))
-    const paid = await payment(held.stripe_payment)
-    same(paid.status, 'succeeded')
-    same(paid.amount_received, 15_000)
-    same(paid.latest_charge.application_fee_amount, 5_700)
-
-    await carryOut(work({ ...held, op: 'refund', amount_cents: 5_000, platform_cents: 0 }))
-    same((await payment(held.stripe_payment)).latest_charge.amount_refunded, 5_000)
-    const fees = await ask('GET', `application_fees?charge=${paid.latest_charge.id}`)
-    same(fees.data[0]?.amount_refunded, 1_900)
-  })
-  await step('hold, then let go', async () => {
-    const held = (await carryOut(work({}))) as { stripe_payment: string; stripe_account: string }
-    await carryOut(work({ ...held, op: 'release' }))
-    same((await payment(held.stripe_payment)).status, 'canceled')
-  })
-  await step('a tip that goes to the cleaner in full, and its refund', async () => {
-    const tip = work({ op: 'charge', kind: 'tip', amount_cents: 1_500, platform_cents: 0 })
-    const paid = (await carryOut(tip)) as { stripe_payment: string; stripe_account: string }
-    same((await payment(paid.stripe_payment)).amount_received, 1_500)
-    await carryOut(work({ ...paid, op: 'refund', kind: 'tip', amount_cents: 1_500, platform_cents: 0 }))
-  })
-  await step('the same request twice charges once', async () => {
-    const twice = work({ op: 'charge', amount_cents: 3_000, platform_cents: 1_000 })
-    const [a, b] = [await carryOut(twice), await carryOut(twice)] as { stripe_payment: string }[]
-    same(a?.stripe_payment, b?.stripe_payment)
-  })
-  await step('a card the bank refuses', async () => {
-    const bad = (await ask('POST', 'payment_methods/pm_card_chargeCustomerFail/attach', { customer })).id
-    const refused = await carryOut(work({ payment_method: bad })).catch((error) => error)
-    same(refused instanceof StripeError && refused.refused, true)
-  })
-  await step('stop a cleaner’s payouts, and start them again', async () => {
-    const schedule = async () => (await ask('GET', `accounts/${account}`)).settings.payouts.schedule
-    await carryOut(work({ op: 'hold_payouts', kind: 'payouts' }))
-    same((await schedule()).interval, 'manual')
-    await carryOut(work({ op: 'resume_payouts', kind: 'payouts' }))
-    const { interval, delay_days } = await schedule()
-    same(`${interval} ${delay_days}`, 'daily 7')
-  })
-  await step('Stripe’s news reaches EzeVo, and EzeVo accepts the signature', async () => {
-    const news = () => ask('GET', 'events?type=payment_intent.canceled&limit=1', undefined, account)
-    await until('it to arrive', async () => (await news()).data[0]?.pending_webhooks === 0)
+if (account && paid) {
+  await step('send the cleaner their $62 of it, once', async () => {
+    const send = work({ ...paid, op: 'transfer', amount_cents: 6_200, account })
+    const [a, b] = [await carryOut(send), await carryOut(send)] as { stripe_transfer: string }[]
+    same(a?.stripe_transfer, b?.stripe_transfer)
+    same((await ask('GET', `transfers/${a?.stripe_transfer}`)).amount, 6_200)
   })
 }
 
