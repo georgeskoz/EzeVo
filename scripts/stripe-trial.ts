@@ -70,6 +70,61 @@ await step('a cleaner’s account, and the page for bank and identity details', 
   same(new URL(await payoutPage(account, false, BACK)).protocol, 'https:')
 })
 
+// For weekly payouts from EzeVo's own balance: what Stripe accepts, and when money can move.
+for (const [name, merchant, losses] of [
+  ['takes payments and transfers, Stripe carries losses', true, 'stripe'],
+] as const) {
+  await step(`a cleaner’s account that ${name}`, async () => {
+    const response = await fetch('https://api.stripe.com/v2/core/accounts', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${KEY}`,
+        'Stripe-Version': '2026-12-16.endive',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contact_email: email,
+        dashboard: 'express',
+        identity: { country: 'CA', entity_type: 'individual' },
+        configuration: {
+          ...(merchant && {
+            merchant: { mcc: '7349', capabilities: { card_payments: { requested: true } } },
+          }),
+          recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
+        },
+        defaults: {
+          currency: 'cad',
+          responsibilities: { fees_collector: 'application', losses_collector: losses },
+        },
+      }),
+    })
+    const { id, error } = await response.json()
+    if (!response.ok) throw new Error(error?.message)
+    accounts.push(id)
+    const { settings } = await ask('POST', `accounts/${id}`, {
+      'settings[payouts][schedule][interval]': 'weekly',
+      'settings[payouts][schedule][weekly_anchor]': 'monday',
+    })
+    const { capabilities } = await ask('GET', `accounts/${id}`)
+    console.log(`      ${JSON.stringify({ capabilities, schedule: settings.payouts.schedule })}`)
+  })
+}
+await step('a payment into EzeVo’s own balance', async () => {
+  const paid = await ask('POST', 'payment_intents', {
+    amount: '2000',
+    currency: 'cad',
+    payment_method: 'pm_card_visa',
+    'allowed_payment_method_types[]': 'card',
+    confirm: 'true',
+    'expand[]': 'latest_charge.balance_transaction',
+  })
+  const { created, available_on, fee } = paid.latest_charge.balance_transaction
+  const { settings } = await ask('GET', 'account')
+  console.log(`      available after ${Math.round((available_on - created) / 86400)} days, fee ${fee}, ` +
+    `EzeVo’s own payouts ${JSON.stringify(settings?.payouts?.schedule)}`)
+  await ask('POST', 'refunds', { payment_intent: paid.id })
+})
+
 // Only a person can fill in Stripe's page, so the payments need an account that someone finished.
 const account = await step('a cleaner’s account that is ready for payments', async () => {
   const { data } = await ask('GET', 'accounts?limit=100')
