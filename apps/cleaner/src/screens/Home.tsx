@@ -23,9 +23,11 @@ import {
   Title,
   api,
   errorText,
+  useCatalogue,
   usePhoneNotifications,
   useRoomy,
   useTappedNotification,
+  useTerms,
   useUser,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
@@ -75,7 +77,20 @@ const ICONS: Record<StepId, IconName> = {
 /** The application so far, with one button for whatever comes next. */
 function Application({ cleaner, email, navigation }: Props) {
   const { t } = useStrings()
-  const send = useMutation({ mutationFn: () => api.submitApplication(), onSuccess: refreshCleaner })
+  const catalogue = useCatalogue()
+  const inQuebec = catalogue.areas.some(
+    (a) =>
+      cleaner.areas.includes(a.id) &&
+      catalogue.cities.find((c) => c.id === a.city_id)?.province === 'QC',
+  )
+  const terms = useTerms(useUser(), inQuebec)
+  const send = useMutation({
+    mutationFn: async () => {
+      await terms.accept()
+      await api.submitApplication()
+    },
+    onSuccess: refreshCleaner,
+  })
   const missing = missingSteps(cleaner)
   const [next] = missing
   const done = STEPS.length - missing.length
@@ -114,7 +129,7 @@ function Application({ cleaner, email, navigation }: Props) {
               onPress={() => navigation.navigate('Step', { step: next })}
             />
           ) : (
-            <Button label={t.send} busy={send.isPending} onPress={() => send.mutate()} />
+            <Button label={t.send} busy={send.isPending} disabled={terms.waiting} onPress={() => send.mutate()} />
           )}
         </>
       }
@@ -145,6 +160,7 @@ function Application({ cleaner, email, navigation }: Props) {
           },
         ]}
       />
+      {!next && terms.card}
       <Body muted small>
         {t.notYet}
       </Body>

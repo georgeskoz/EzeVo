@@ -30,6 +30,8 @@ export interface DemoBooking extends Booking {
   /** Cleaners who said no, or gave the job back. */
   refused_by: string[]
   preferred_cleaner_id: string | null
+  /** One of the two blocked the other. */
+  blocked?: boolean
 }
 
 export interface DemoMessage {
@@ -62,6 +64,8 @@ export interface DemoState {
   mailingAddress: string | null
   /** Customers whose next repeat visits are booked without asking. */
   autoRepeats?: string[]
+  /** Accepted terms: person, kind and version. */
+  terms?: string[]
   /** By cleaner. */
   daysOff: Record<string, string[]>
 }

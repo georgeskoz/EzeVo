@@ -25,6 +25,8 @@ export function Finish(props: { booking: Booking; onReport: (kind: 'missed' | 'd
     mutationFn: () => api.confirmJob(booking.id),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['bookings'] }),
   })
+  // A report about the cleaner is between the customer and our team, not about this visit.
+  const reports = booking.problems.filter((p) => p.kind !== 'conduct')
   const age = Date.now() - Date.parse(booking.finished_at ?? '')
   const missed = (
     <Button small kind="plain" label={t.somethingMissed} onPress={() => onReport('missed')} />
@@ -57,7 +59,7 @@ export function Finish(props: { booking: Booking; onReport: (kind: 'missed' | 'd
           })}
         </View>
       )}
-      {booking.problems.map((p) => (
+      {reports.map((p) => (
         <Note key={p.id} icon="chat">
           <Body strong>{p.resolution ? t.reportAnswer(p.resolution) : t.reportSent}</Body>
           <Body>“{p.details}”</Body>
@@ -68,7 +70,7 @@ export function Finish(props: { booking: Booking; onReport: (kind: 'missed' | 'd
           <Body strong>{t.confirmed}</Body>
         </Note>
       ) : (
-        booking.problems.length === 0 && (
+        reports.length === 0 && (
           <>
             <ErrorText>{confirm.error && errorText(confirm.error, t)}</ErrorText>
             <Button

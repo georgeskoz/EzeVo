@@ -200,7 +200,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
     }
   }
   const chatIsOpen = (b: DemoBooking | undefined) =>
-    !!b?.cleaner_id && b.status !== 'requested' && b.status !== 'no_match'
+    !!b?.cleaner_id && !b.blocked && b.status !== 'requested' && b.status !== 'no_match'
 
   // The preview takes the money at once. The real server holds it first, the day before.
   const charge = (
@@ -666,6 +666,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         booking(state, id, 'finished').problems.push({
           id: `${id}-${Date.now()}`,
           kind,
+          reported_by: user?.id ?? '',
           details,
           photo_paths,
           created_at: now(),
@@ -708,6 +709,13 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         for (const b of state.bookings) if (b.plan?.id === planId) b.plan.stopped_at = now()
       }),
     getPosition: async (id) => readState().positions[id] ?? null,
+
+    hasAcceptedTerms: async (kind, version) =>
+      (readState().terms ?? []).includes(`${user?.id} ${kind} ${version}`),
+    acceptTerms: async (kind, version) =>
+      changeState((state) => {
+        state.terms = [...(state.terms ?? []), `${user?.id} ${kind} ${version}`]
+      }),
 
     getOfferChoices: async () => readState().offerChoices[user?.id ?? ''] ?? null,
     saveOfferChoices: async ({ email, sms, phone }) =>
@@ -779,6 +787,22 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
           created_at: now(),
           read: false,
         })
+      }),
+    reportPerson: async (id, details, block) =>
+      changeState((state) => {
+        const b = state.bookings.find((x) => x.id === id)
+        if (!b?.cleaner_id) throw new ApiError('job_changed')
+        b.problems.push({
+          id: `${id}-${Date.now()}`,
+          kind: 'conduct',
+          reported_by: user?.id ?? '',
+          details,
+          photo_paths: [],
+          created_at: now(),
+          resolved_at: null,
+          resolution: null,
+        })
+        if (block) b.blocked = true
       }),
     async getUnread() {
       const unread: Record<string, number> = {}
@@ -1049,6 +1073,7 @@ export function createDemoApi(role: 'customer' | 'cleaner' | 'admin'): Api {
         b.problems.push({
           id: `${id}-left`,
           kind: 'left',
+          reported_by: b.cleaner_id ?? '',
           details: reason,
           photo_paths: [],
           created_at: now(),

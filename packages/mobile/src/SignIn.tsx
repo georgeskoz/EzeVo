@@ -1,3 +1,4 @@
+import { isReviewer } from '@marketplace/core'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -24,7 +25,10 @@ export function useSignIn() {
     },
   })
 
+  const withPassword = isReviewer(address)
+
   return {
+    withPassword,
     email,
     setEmail,
     code,
@@ -32,7 +36,7 @@ export function useSignIn() {
     problem,
     send,
     verify,
-    sentText: isDemo ? t.demoCode : t.codeSent(address),
+    sentText: isDemo ? t.demoCode : withPassword ? t.passwordText : t.codeSent(address),
     submitEmail() {
       const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
       setProblem(valid ? null : t.emailInvalid)
@@ -68,6 +72,21 @@ export function EmailField({ signIn }: { signIn: SigningIn }) {
 
 export function CodeField({ signIn }: { signIn: SigningIn }) {
   const t = useSharedStrings()
+  if (signIn.withPassword) {
+    return (
+      <Field
+        key="password"
+        label={t.password}
+        value={signIn.code}
+        onChangeText={signIn.setCode}
+        autoCapitalize="none"
+        autoCorrect={false}
+        secureTextEntry
+        autoFocus
+        onSubmitEditing={() => signIn.verify.mutate()}
+      />
+    )
+  }
   return (
     <Field
       key="code"

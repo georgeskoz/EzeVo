@@ -4,6 +4,7 @@ import { isPro } from './connect'
 import { Icon } from './Icon'
 import { useSharedStrings } from './language'
 import { K } from './look'
+import { Links } from './Links'
 import { Body, FOCUS, Screen } from './ui'
 
 export interface Question {
@@ -41,6 +42,7 @@ export function HelpPage(props: { text: string; questions: Question[]; onBack: (
           )
         })}
       </View>
+      <Links />
     </Screen>
   )
 }
