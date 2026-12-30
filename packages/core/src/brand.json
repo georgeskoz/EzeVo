@@ -1,1 +1,2 @@
-{ "name": "EzeVo", "slug": "ezevo", "scheme": "ezevo", "domain": "ezevo.ca" }
+{ "name": "EzeVo", "slug": "ezevo", "scheme": "ezevo", "domain": "ezevo.ca",
+  "reviewers": { "customer": "appreview@ezevo.ca", "cleaner": "appreview.pro@ezevo.ca" } }

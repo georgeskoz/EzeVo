@@ -46,6 +46,10 @@ export interface Message {
     // The $30,000 limit
     sales_cents?: number
     passed?: boolean
+    // The next repeat visit, while it waits for a yes
+    visit_date?: string
+    window_start?: number
+    total_cents?: number
   }
   booking: MessageBooking | null
 }
@@ -66,6 +70,7 @@ export interface MessageBooking {
   cleaner_name: string | null
   cancellation_fee_cents: number | null
   // For customers
+  contact_name?: string
   street?: string
   unit?: string | null
   quote?: {
@@ -270,6 +275,17 @@ export function write(message: Message): Written {
         ],
         [...visit(), ...price()],
       )
+    case 'customer:repeat_asked': {
+      const next = `${day(data.visit_date ?? '', lang)}, ${hours(data.window_start ?? 0, lang)}`
+      return quick(
+        say('Shall we book your next clean?', 'Réservons-nous votre prochain ménage?'),
+        say(
+          `${next}, for ${cash(data.total_cents)} in total. Open the app to say yes.`,
+          `${next}, pour ${cash(data.total_cents)} en tout. Ouvrez l’application pour dire oui.`,
+        ),
+        say('Nothing is booked until you do.', 'Rien n’est réservé d’ici là.'),
+      )
+    }
     case 'customer:accepted':
       return email(
         say(`${name} accepted your clean`, `${name} fera votre ménage`),
@@ -281,7 +297,12 @@ export function write(message: Message): Written {
           ),
           cancelRule,
         ],
-        [...visit(), ...price()],
+        [
+          ...(b?.contact_name ? [{ label: say('Client', 'Client ou cliente'), value: b.contact_name }] : []),
+          ...(b?.cleaner_name ? [{ label: say('Cleaning by', 'Ménage fait par'), value: b.cleaner_name }] : []),
+          ...visit(),
+          ...price(),
+        ],
       )
     case 'customer:no_match':
       return email(say('Nobody could take this time', 'Personne n’était libre à ce moment'), [

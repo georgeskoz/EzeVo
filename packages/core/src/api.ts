@@ -36,6 +36,7 @@ import type {
   Position,
   Promotions,
   Rating,
+  Repeats,
   Review,
   SavedCard,
   ServiceStatus,
@@ -76,6 +77,7 @@ export const DATABASE_ERRORS = [
   'application_incomplete',
   'offer_gone',
   'time_conflict',
+  'access_code_required',
   'job_changed',
   'not_today',
   'price_pending',
@@ -184,12 +186,20 @@ export interface Api {
     photos: Photo[],
   ): Promise<void>
 
+  getRepeats(): Promise<Repeats>
+  /** Books the next visit on the day the customer saw. Returns its booking. */
+  requestNextVisit(planId: string, visitDate: string): Promise<string>
+  /** Turned on, it also books the next visits that wait for an answer. */
+  setAutoRepeat(on: boolean): Promise<void>
   /** Ends a weekly or monthly clean. The visit already booked stays. */
   stopRepeating(planId: string): Promise<void>
   /** Where the cleaner is, while they are on the way and share it. */
   getPosition(bookingId: string): Promise<Position | null>
 
   /** Null for someone who was never asked. */
+  hasAcceptedTerms(kind: 'customer' | 'cleaner', version: string): Promise<boolean>
+  acceptTerms(kind: 'customer' | 'cleaner', version: string, language: Lang): Promise<void>
+
   getOfferChoices(): Promise<OfferChoices | null>
   saveOfferChoices(
     choices: OfferChoices & { city_id: string; language: Lang; place: 'booking' | 'offers_page' },
@@ -216,6 +226,8 @@ export interface Api {
   /** Also marks the other side's messages as read. */
   getChat(bookingId: string): Promise<Chat>
   sendChatMessage(bookingId: string, message: { id: string; body: string }): Promise<void>
+  /** Tells our team about the other person in a booking. Blocked, the two are never matched again. */
+  reportPerson(bookingId: string, details: string, block: boolean): Promise<void>
   /** How many messages wait for this person, by booking. */
   getUnread(): Promise<Record<string, number>>
 

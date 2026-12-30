@@ -8,7 +8,7 @@ const env = (name) => (process.env[name] ?? '').trim()
 // Where people may be sent back to after a page at Stripe, Google or Apple.
 const read = (file) =>
   JSON.parse(readFileSync(new URL(`../packages/core/src/${file}`, import.meta.url), 'utf8'))
-const { domain } = read('brand.json')
+const { domain, reviewers } = read('brand.json')
 const WEBSITES = ['', 'www.', ...read('sites.json').map((site) => `${site.name}.`)].map(
   (name) => `https://${name}${domain}/`,
 )
@@ -195,6 +195,15 @@ async function setup() {
   }
   await call('PATCH', 'config/auth', signIn)
   console.log(resend ? 'Sign-in emails go through Resend.' : 'No RESEND_API_KEY yet: people cannot sign in.')
+
+  const password = env('REVIEW_PASSWORD')
+  if (password) {
+    // Never the password itself, in the log or in an error.
+    if (password.length < 12) throw new Error('REVIEW_PASSWORD needs 12 characters or more')
+    const values = [reviewers.customer, reviewers.cleaner, password].map(quoted).join(', ')
+    await query(`select private.set_review_accounts(${values})`)
+  }
+  console.log(password ? "The app stores' reviewers can sign in." : 'No REVIEW_PASSWORD yet: reviewers cannot sign in.')
 
   const owner = env('OWNER_EMAIL')
   if (owner) {

@@ -22,6 +22,7 @@ import {
   isBeta,
   queryClient,
   useCatalogue,
+  useTerms,
   useUser,
 } from '@marketplace/mobile'
 import { useMutation } from '@tanstack/react-query'
@@ -57,6 +58,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const [priceNote, setPriceNote] = useState<string | null>(null)
   const needsCard = catalogue.paymentMode !== 'off'
   const card = useCard(needsCard ? user : null)
+  const terms = useTerms(user, catalogue.cities.find((c) => c.id === cityId)?.province === 'QC')
   // Only on arrival: sending the request empties the form too.
   useEffect(() => {
     const page = unfinished(useDraft.getState().draft)
@@ -68,6 +70,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
   const request = useMutation({
     mutationFn: async () => {
       setPriceNote(null)
+      await terms.accept()
       const isMove = draft.cleanType === 'move'
       const photos = isMove
         ? await Promise.all(draft.photos.map((p) => api.uploadPhoto(draft.requestId, p)))
@@ -168,7 +171,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
                 icon={express ? 'bolt' : undefined}
                 label={express ? t.requestExpress : t.request}
                 busy={request.isPending}
-                disabled={(needsCard && !card.data) || (!!draft.promoCode && promotion.isFetching)}
+                disabled={terms.waiting || (needsCard && !card.data) || (!!draft.promoCode && promotion.isFetching)}
                 onPress={() => request.mutate()}
               />
               <Body muted small center>
@@ -224,6 +227,7 @@ export function ReviewScreen({ navigation }: ScreenProps<'Review'>) {
           <OfferChecks address={address} value={offers} onChange={setOffers} />
         </Card>
       )}
+      {terms.card}
       {user && needsCard && (
         <PaymentCard user={user} help={express ? t.cardHelpExpress : t.cardHelp(setting('free_cancel_hours'))} />
       )}

@@ -305,7 +305,8 @@ export interface PriceRequest {
 
 export interface Problem {
   id: string
-  kind: 'missed' | 'damage' | 'left'
+  kind: 'missed' | 'damage' | 'left' | 'conduct'
+  reported_by: string
   details: string
   photo_paths: string[]
   created_at: string
@@ -602,6 +603,23 @@ export interface HistoryEntry {
   city_id: string | null
   old_value: string | null
   new_value: string
+}
+
+/** The next visit of a weekly or monthly clean, booked once the customer says yes. */
+export interface NextRepeat {
+  plan_id: string
+  /** The visit it follows. */
+  booking_id: string
+  visit_date: string
+  window_start: number
+  total_cents: number
+}
+
+export interface Repeats {
+  /** The customer wants every next visit booked without being asked. */
+  automatic: boolean
+  /** The soonest first. */
+  next: NextRepeat[]
 }
 
 /** What someone agreed to receive. Nothing is agreed to until they say so. */
